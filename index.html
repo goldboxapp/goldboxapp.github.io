@@ -2231,13 +2231,41 @@ $("bkFile").addEventListener("change", function () {
   }).catch(function () { $("bkMsg").textContent = "Couldn't restore that file."; });
 });
 
+/* ---------- The same place after a refresh ----------
+   Keeps the tab, the chosen month and day, what is open and how far you scrolled, on this device, for half an hour.
+   After that Goldbox opens on the tab you used last, at the top. */
+var placing = false, placeT = null;
+function setOpen() { return [].slice.call($("view-settings").querySelectorAll("details")); }
+function keepPlace() {
+  clearTimeout(placeT); placeT = null; if (placing) return;
+  try { if (sessionStorage.getItem("gb-signedout")) return; } catch (e) {} /* signing out leaves nothing behind */
+  var o = {}; Object.keys(opened).forEach(function (k) { if (/^[mc]:/.test(k) && opened[k]) o[k] = true; });
+  lsSet("gb-at", { at: Date.now(), v: view, m: selM, d: selD, b: selB, s: slipM, o: o, set: view === "settings" ? setOpen().map(function (d) { return d.open ? 1 : 0; }) : [], y: Math.round(window.scrollY) });
+}
+function backToPlace() {
+  var p = lsGet("gb-at", null), ok = p && VIEWS.indexOf(p.v) >= 0 && Date.now() - p.at < 18e5 && p.at <= Date.now();
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  if (!ok) { setView(homeTab()); return; }
+  selM = p.m || ""; selD = p.d || ""; selB = p.b || ""; slipM = p.s || ""; Object.keys(p.o || {}).forEach(function (k) { opened[k] = true; });
+  setView(p.v); if (p.v === "settings") setOpen().forEach(function (d, i) { if (p.set && p.set[i]) d.open = true; });
+  if (!(p.y > 0)) return;
+  /* the page can still be growing: try for up to 3 seconds, and stop as soon as you touch it */
+  placing = true; var until = Date.now() + 3000, off = ["pointerdown", "touchstart", "wheel", "keydown"];
+  var stop = function () { placing = false; off.forEach(function (k) { document.removeEventListener(k, stop, true); }); };
+  off.forEach(function (k) { document.addEventListener(k, stop, true); });
+  (function go() { if (!placing) return; window.scrollTo(0, p.y); if (Math.abs(window.scrollY - p.y) < 2 && document.readyState === "complete" || Date.now() > until) { stop(); return; } setTimeout(go, 100); })();
+}
+window.addEventListener("scroll", function () { if (!placeT) placeT = setTimeout(keepPlace, 400); }, { passive: true });
+window.addEventListener("pagehide", keepPlace);
+document.addEventListener("visibilitychange", function () { if (document.hidden) keepPlace(); });
+
 /* ---------- New versions ----------
    Asks for a new version on return and every 15 minutes, and starts again by itself, never while a window is open or something is being typed. */
 var busyAt = 0; ["pointerdown", "keydown"].forEach(function (k) { document.addEventListener(k, function () { busyAt = Date.now(); }, true); });
 function newer(reg) {
   if (window.caches) caches.keys().then(function (k) { var v = Math.max.apply(null, k.map(function (x) { return +(/^goldbox-v(\d+)-/.exec(x) || [0, 0])[1]; }).concat(0)); if (v) $("verSay").textContent = "Goldbox version " + v + ". New versions load by themselves."; }).catch(function () {});
   var sw = navigator.serviceWorker, had = !!sw.controller, wait = null, last = Date.now();
-  var again = function () { clearTimeout(wait); var a = document.activeElement; if (dlg.open || (a && /^(INPUT|SELECT)$/.test(a.tagName)) || navigator.onLine === false || (!document.hidden && Date.now() - busyAt < 8000)) { wait = setTimeout(again, 3000); return; } location.reload(); };
+  var again = function () { clearTimeout(wait); var a = document.activeElement; if (dlg.open || (a && /^(INPUT|SELECT)$/.test(a.tagName)) || navigator.onLine === false || (!document.hidden && Date.now() - busyAt < 8000)) { wait = setTimeout(again, 3000); return; } keepPlace(); location.reload(); };
   sw.addEventListener("controllerchange", function () { if (!had) { had = true; return; } again(); });
   var ask = function () { last = Date.now(); reg.update().catch(function () {}); };
   document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - last > 6e4) ask(); }); setInterval(function () { if (!document.hidden) ask(); }, 9e5);
@@ -2245,7 +2273,7 @@ function newer(reg) {
 
 /* ---------- Start ---------- */
 (function start() {
-  setView(homeTab()); paintTheme();
+  backToPlace(); paintTheme();
   try { if (sessionStorage.getItem("gb-signedout")) { sessionStorage.removeItem("gb-signedout"); toast("Signed out. Your numbers are safe in your account."); } } catch (e) {}
   startSync();
   if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").then(newer).catch(function () {});
