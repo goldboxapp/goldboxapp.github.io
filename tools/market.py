@@ -1,0 +1,138 @@
+"""Makes market.json: public market figures for Goldbox. Run by .github/workflows/market.yml, or by hand: python3 tools/market.py
+It knows nothing about the owner: every index on the list is fetched for everyone, and which one is used is only chosen inside the app.
+Indexes are kept by month, started at 100. A source that fails leaves the old figures as they were."""
+import csv, datetime as dt, io, json, os, re, sys, time, urllib.parse, urllib.request
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "market.json")
+START = "2015-12"
+# words that make an event worth showing for a market: the strong ones anywhere, the others only among business news
+US = (r"stock markets?|stock exchange|S&P 500|Nasdaq|Dow Jones|Wall Street|bear market|sell-?off", r"Federal Reserve|interest rates?|inflation|tariffs?|recession|\bbanks?\b|unemployment|bond|debt|oil prices?|trade war|shares|default|credit rating")
+IL = (r"shekel|Tel Aviv Stock|Bank of Israel|Israeli economy|Israel's credit", r"Israel\w*")
+COIN = (r"bitcoin|cryptocurrenc\w+|crypto exchange|ethereum", r"\bcrypto\b|blockchain")
+# key: name, Yahoo symbol, counted in shekels, words for the news
+INDEX = {
+    "sp500": ("S&P 500", "^SP500TR", False, US),
+    "ndx": ("Nasdaq 100", "QQQ", False, US),
+    "world": ("World shares (MSCI World)", "URTH", False, US),
+    "ta125": ("Tel Aviv 125", "^TA125.TA", True, IL),
+    "btc": ("Bitcoin", "BTC-USD", False, COIN),
+}
+# funds: key: name, Yahoo symbol, the index it follows or "", flags. h = currency hedged, d = in dollars and listed abroad (else Tel Aviv, in agorot),
+# u = no index above but moves with the dollar. Several makers and kinds on purpose, so the list says nothing about anyone
+FUNDS = {
+    "hrl": ("Harel S&P 500", "HRL-F25.TA", "sp500", ""), "ibi": ("I.B.I. S&P 500", "IBI-F65.TA", "sp500", ""), "ibih": ("I.B.I. S&P 500, hedged", "IBI-F179.TA", "sp500", "h"),
+    "ksm": ("KSM S&P 500", "KSM-F80.TA", "sp500", ""), "ksmh": ("KSM S&P 500, hedged", "KSM-F82.TA", "sp500", "h"), "more": ("More S&P 500", "MORE-S1.TA", "sp500", ""), "moreh": ("More S&P 500, hedged", "MORE-S2.TA", "sp500", "h"),
+    "mtf": ("MTF S&P 500", "MTF-F23.TA", "sp500", ""), "mtfh": ("MTF S&P 500, hedged", "MTF-F52.TA", "sp500", "h"), "tch": ("Tachlit S&P 500", "TCH-F76.TA", "sp500", ""), "tchh": ("Tachlit S&P 500, hedged", "TCH-F11.TA", "sp500", "h"),
+    "moren": ("More Nasdaq 100", "MORE-S3.TA", "ndx", ""), "mtfnh": ("MTF Nasdaq 100, hedged", "MTF-F96.TA", "ndx", "h"),
+    "ksmw": ("KSM MSCI World", "KSM-F67.TA", "world", ""), "ksmwh": ("KSM MSCI World, hedged", "KSM-F143.TA", "world", "h"), "tchwh": ("Tachlit MSCI World, hedged", "TCH-F102.TA", "world", "h"),
+    "ksm35": ("KSM Tel Aviv 35", "KSM-F59.TA", "", ""), "tchcy": ("Tachlit Cyber Security", "TCH-F63.TA", "", "u"), "hrlen": ("Harel S&P Energy", "HRL-F96.TA", "", "u"),
+    "cspx": ("iShares S&P 500 (CSPX)", "CSPX.L", "sp500", "d"), "soxx": ("US chip makers (SOXX)", "SOXX", "", "du"), "hack": ("US cyber security (HACK)", "HACK", "", "du"), "vtv": ("US value shares (VTV)", "VTV", "", "du"), "ewy": ("South Korea (EWY)", "EWY", "", "d"),
+}
+FXNEWS = IL
+DROP, FXDROP, KEEP = -.02, -.02, 6
+MONTHS = "January February March April May June July August September October November December".split()
+
+def get(url, ua="Mozilla/5.0"):
+    for wait in (6, 20, 60, 0):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": ua}), timeout=40) as r: return r.read().decode("utf8", "replace")
+        except Exception as e:
+            err = e; after = getattr(e, "headers", None) and e.headers.get("retry-after") or ""; time.sleep(max(wait, min(int(after), 300)) if after.isdigit() else wait)
+    raise err
+
+def yahoo(sym):
+    """{day: close with dividends}, in the exchange's own days"""
+    p1 = int(dt.datetime(2015, 11, 1, tzinfo=dt.timezone.utc).timestamp())
+    q = json.loads(get(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?period1={p1}&period2={int(time.time())}&interval=1d&events=div"))["chart"]["result"][0]
+    off, ind = q["meta"].get("gmtoffset", 0), q["indicators"]
+    v = (ind.get("adjclose") or [{}])[0].get("adjclose") or ind["quote"][0]["close"]
+    return {dt.datetime.fromtimestamp(t + off, dt.timezone.utc).date().isoformat(): x for t, x in zip(q["timestamp"], v) if x}
+
+def boi():
+    """the Bank of Israel's representative rate, the one brokers and funds in Israel count with"""
+    rows = list(csv.DictReader(io.StringIO(get("https://edge.boi.gov.il/FusionEdgeServer/sdmx/v2/data/dataflow/BOI.STATISTICS/EXR/1.0/RER_USD_ILS?startperiod=2015-11-01&format=csv"))))
+    return {r["TIME_PERIOD"]: float(r["OBS_VALUE"]) for r in rows if r["OBS_VALUE"]}
+
+def months(days, scale=True):
+    """{month: [last close of the month, last close up to the 21st]}, only months that are over (the 21st alone while a month runs)"""
+    today, out, first = dt.date.today().isoformat(), {}, None
+    for d in sorted(days):
+        m = d[:7]
+        if m < START or d >= today: continue
+        first = first or days[d]; k = 100 / first if scale else 1; c = out.setdefault(m, [None, None])
+        if m < today[:7]: c[0] = round(days[d] * k, 4)
+        if d[8:] <= "21" and (m < today[:7] or today[8:] > "21"): c[1] = round(days[d] * k, 4)
+    return {m: c for m, c in out.items() if c != [None, None]}
+
+PAGES = {}
+def days_of(m):
+    """[(day, section, line)] of Wikipedia's Current events for a month: one request, free to reuse with credit (CC BY-SA 4.0)"""
+    if m not in PAGES:
+        y, n = int(m[:4]), int(m[5:]); last = (dt.date(y + n // 12, n % 12 + 1, 1) - dt.timedelta(1)).day; time.sleep(1)
+        q = urllib.parse.urlencode({"action": "query", "prop": "revisions", "rvprop": "content", "rvslots": "main", "format": "json", "formatversion": 2, "titles": "|".join(f"Portal:Current events/{y} {MONTHS[n - 1]} {d}" for d in range(1, last + 1))})
+        out = []
+        for pg in json.loads(get("https://en.wikipedia.org/w/api.php?" + q, "market-figures-bot/1.0 (one small run a month)"))["query"]["pages"]:
+            if "revisions" not in pg: continue
+            day, sec = f"{m}-{int(pg['title'].split()[-1]):02d}", ""
+            for line in pg["revisions"][0]["slots"]["main"]["content"].splitlines():
+                h = re.match(r"\s*(?:'''|;)\s*([^'*\[]+?)\s*(?:'''|$)", line)
+                if h: sec = h[1]
+                elif line.lstrip().startswith("*") and "[http" in line: out.append((day, sec, line))
+        PAGES[m] = sorted(out, key=lambda x: x[0])
+    return PAGES[m]
+
+def plain(line):
+    """wiki text to (words, address of the first source, its name)"""
+    t = re.sub(r"<ref.*?(?:/>|</ref>)|<!--.*?-->|\{\{[^{}]*\}\}", "", line); src = re.search(r"\[(https://\S+)\s+([^\]]*)\]", t)
+    t = re.sub(r"\[https?://[^\]]*\]", "", t); t = re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]", r"\1", t); t = " ".join(re.sub(r"'{2,}|^[*\s]+|<[^>]+>", "", t).split())
+    return (t, src[1], re.sub(r"''+|[()]", "", src[2]).strip()) if src else (t, "", "")
+
+def news(words, m):
+    """what happened that month and has to do with this market: the strongest matches, at most two a week"""
+    strong, weak = words; found = []
+    for day, sec, line in days_of(m):
+        t, u, who = plain(line)
+        if not u or len(t) < 30: continue
+        hits = lambda w: len({x.lower() for x in re.findall(w, t, re.I)})
+        score = 3 * hits(strong) + (hits(weak) if "conom" in sec or "usiness" in sec else 0)
+        if score: found.append((-score, day, t, u, who))
+    per, out = {}, []
+    for sc, day, t, u, who in sorted(found):
+        w = min(3, (int(day[8:]) - 1) // 7)
+        if per.get(w, 0) >= 2: continue
+        per[w] = per.get(w, 0) + 1; out.append({"t": t if len(t) <= 260 else t[:260].rsplit(" ", 1)[0] + "…", "u": u, "s": who or urllib.parse.urlparse(u).hostname.replace("www.", ""), "d": day})
+        if len(out) == KEEP: break
+    return sorted(out, key=lambda x: x["d"])
+
+def main():
+    old = json.load(open(OUT, encoding="utf8")) if os.path.exists(OUT) else {}
+    new = {"at": old.get("at", ""), "fx": old.get("fx", {}), "i": dict(old.get("i", {})), "news": old.get("news", {})}; bad = []
+    try: new["fx"] = months(boi(), False)
+    except Exception as e: bad.append(f"dollar rate: {e}")
+    for k, (name, sym, ils, _) in INDEX.items():
+        try: new["i"][k] = {"n": name, **({"ils": 1} if ils else {}), "m": months(yahoo(sym))}
+        except Exception as e: bad.append(f"{name}: {e}")
+    for k, (name, sym, of, fl) in FUNDS.items():
+        try:
+            days = yahoo(sym); ms = months(days); d0 = min(d for d in days if d[:7] >= START)
+            ends = [ms[m][0] for m in sorted(ms) if ms[m][0]]
+            if any(not .6 < b / a < 1.6 for a, b in zip(ends, ends[1:])): raise ValueError("a jump that can't be right, such as a split")
+            abroad = "d" in fl  # p: the price of one unit when the series stood at 100, in shekels, or in dollars for a fund abroad
+            new["i"][k] = {"n": name, **({"ab": 1} if abroad else {"ils": 1}), **({"of": of} if of else {}), **({"hg": 1} if "h" in fl else {}), **({"us": 1} if "u" in fl else {}), "p": round(days[d0] / (1 if abroad else 100), 4), "m": ms}
+        except Exception as e: bad.append(f"{name}: {e}")
+    todo = [(k, INDEX[k][3], new["i"][k]["m"], DROP) for k in INDEX if k in new["i"]] + [("fx", FXNEWS, new["fx"], FXDROP)]
+    for k, words, ms, lim in todo:
+        ends = sorted(m for m in ms if ms[m][0]); box = new["news"].setdefault(k, {})
+        for a, b in list(zip(ends, ends[1:]))[-60:]:
+            p = ms[b][0] / ms[a][0] - 1
+            if p > lim or box.get(b, {}).get("l"): continue
+            try: l = news(words, b)
+            except Exception as e: bad.append(f"news {k} {b}: {e}"); continue
+            if l: box[b] = {"p": round(p, 4), "l": l}
+    new["i"] = {k: new["i"][k] for k in [*INDEX, *FUNDS] if k in new["i"]}
+    if {k: v for k, v in new.items() if k != "at"} != {k: v for k, v in old.items() if k != "at"}:
+        new["at"] = dt.date.today().isoformat(); json.dump(new, open(OUT, "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":")); print("updated")
+    else: print("nothing new")
+    for b in bad: print("FAILED", b)
+    if bad and not new["i"].get("sp500"): sys.exit(1)
+
+if __name__ == "__main__": main()
