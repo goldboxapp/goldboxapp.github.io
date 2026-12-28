@@ -3579,22 +3579,27 @@ function openWeek(w, read) {
 }
 
 /* ---------- Check in and out: the month on the Work screen ---------- */
-function shiftWords(z, d) { var x = z.x; return !x ? canSame(d) && !hidden ? "Planned: " + planText(planOf(d)) : "Not filled in" : !x.a ? KIND[shiftOf(x.d).x][0] : x.bad ? "In at " + (hidden ? "•••" : noOut(shiftOf(x.d)).a) + ", no check-out" : [hidden ? "" : shiftOf(x.d).s.map(function (p) { return p.a + (p.b ? " to " + p.b : ", still at work"); }).join(" and "), hm(x.h), z.q[0] > .001 ? hm(z.q[0]) + " at 125%" : "", z.q[1] > .001 ? hm(z.q[1]) + " at 150%" : "", z.q[2] > .001 ? hm(z.q[2]) + " on Shabbat" : ""].filter(Boolean).join(", "); }
+function shiftWords(z, d) { var x = z.x; return !x ? canSame(d) && !hidden ? "Planned: " + planText(planOf(d)) : planOf(d) === 0 ? "Off" : (planOf(d) || {}).x ? AWAY[planOf(d).x] : attOf(payM(d)) ? "In your attendance report" : "Not filled in" : !x.a ? KIND[shiftOf(x.d).x][0] : x.bad ? "In at " + (hidden ? "•••" : noOut(shiftOf(x.d)).a) + ", no check-out" : [hidden ? "" : shiftOf(x.d).s.map(function (p) { return p.a + (p.b ? " to " + p.b : ", still at work"); }).join(" and "), hm(x.h), z.q[0] > .001 ? hm(z.q[0]) + " at 125%" : "", z.q[1] > .001 ? hm(z.q[1]) + " at 150%" : "", z.q[2] > .001 ? hm(z.q[2]) + " on Shabbat" : ""].filter(Boolean).join(", "); }
 /* v: the amount on the right, or a word */
 function shiftRow(d, z, v) { return "<button class='row ln' style='width:100%;min-height:58px;text-align:left' data-day='" + d + "'><span style='flex:1'><span style='display:block'>" + DAYN[dow(d)] + ", " + dayText(d) + "</span><span class='s mute'>" + shiftWords(z, d) + "</span></span><b style='white-space:nowrap'>" + v + "</b><i class='go'>" + ARR(1) + "</i></button>"; }
 /* only what belongs to this payslip: base pay of its calendar month, and overtime of the report's month. So the rows add up to the big number */
+/* what a day added to the ordinary pay, which is the same every workday and said once above the list. to: the payslip its overtime goes on, when that isn't this one */
+function dayAdded(d, z, to) {
+  var x = z.x, w = function (t) { return "<span class='s mute' style='font-weight:600'>" + t + "</span>"; }; if (!x) return canSame(d) ? "Confirm" : toFill(payM(d)).indexOf(d) >= 0 ? "Fill in" : ""; if (x.bad) return "Fill in";
+  if (!x.a) return isSick(d) && weekday(d) ? w(sickPart(d) ? sickPart(d) < 1 ? "Half pay" : "Full pay" : "No pay") : ""; return z.ot >= 1 ? "+" + fmt(z.ot) + (to ? "<br>" + w("in " + to) : "") : w("No overtime");
+}
 function shiftList(m) {
   var W = payWin(m), t = todayKey(), G = [[monAdd(m, 1) + "-01", W[1] < monEnd(m) ? dayAdd(W[1], 1) : "", monEnd(m), "Overtime from here goes on " + monName(monAdd(m, 1)) + "'s payslip"], ["", m + "-01" > W[0] ? m + "-01" : W[0], W[1], ""], ["", W[0] < m + "-01" ? W[0] : "", dayAdd(m + "-01", -1), "Only the overtime is on " + monName(m) + "'s payslip"]];
-  return G.map(function (g) {
+  var day = fixOf(m) / dayRange(m + "-01", monEnd(m)).filter(weekday).length, out = G.map(function (g) {
     if (!g[1]) return ""; var l = dayRange(g[1], g[2] < t ? g[2] : t).filter(function (d) { return shiftOf(d) || weekday(d) && d < t; }).reverse(); if (!l.length) return "";
-    return "<div class='card'><b>" + dayText(g[1]) + " to " + dayText(g[2]) + "</b>" + (g[3] ? "<p class='s mute'>" + g[3] + "</p>" : "") + l.map(function (d) { var z = madeOn(d), v = (d.slice(0, 7) === m ? z.fix : 0) + (d >= W[0] && d <= W[1] ? z.ot : 0); return shiftRow(d, z, fmt(v)); }).join("") + "</div>";
-  }).join("");
+    return "<div class='card'><b>" + dayText(g[1]) + " to " + dayText(g[2]) + "</b>" + (g[3] ? "<p class='s mute'>" + g[3] + "</p>" : "") + l.map(function (d) { var z = madeOn(d); return shiftRow(d, z, dayAdded(d, z, d > W[1] ? MN[monAdd(m, 1).slice(5) - 1] : "")); }).join("") + "</div>";
+  }).join(""); return out && (day ? "<div class='card'><b>Each workday brings " + fmt(day) + "</b><p class='s mute'>That is its part of your monthly pay. Beside each day is what its overtime added.</p></div>" : "") + out;
 }
 function liveFace(m) {
   var e = estimate(m), mon = monName(m), W = payWin(m);
   $("slipBox").innerHTML = (e.base ? "<button class='lsay' data-key='cuts'><span><b>About " + fmt(e.all) + " in all for " + mon + "</b><small>Before tax" + (e.plan >= 1 ? ", with your planned shifts" : e.more >= 1 ? ", if you go on like this" : "") + "</small></span>" + gl("months") + "</button>" : "<button class='lsay' data-key='cuts'><span>Your base salary is missing<small>Add a payslip that has it to see money here</small></span>" + gl("slip") + "</button>") +
     takenLines([["Monthly pay", e.made, "wallet", Math.floor(e.gone + .001) + " of " + e.wd + " workdays"], ["Overtime", e.ot, "hours", W.map(function (d) { return +d.slice(8) + " " + MN[d.slice(5, 7) - 1].slice(0, 3); }).join(" to ")], ["Still to come", Math.max(0, e.all - e.soFar), "months", "a guess"]]);
-  $("slipKeys").innerHTML = key("cuts", "Your pay", "How it adds up", "wallet") + key("hours", "Hours", hm(e.h), "hours") + key("off", "Days off", null, "sun") + key("look", "Your days", "What each brought", "days");
+  $("slipKeys").innerHTML = key("cuts", "Your pay", "How it adds up", "wallet") + key("hours", "Hours", hm(e.h), "hours") + key("off", "Days off", null, "sun") + key("look", "Your days", "What each added", "days");
 }
 function livePanes(m, add) {
   var prev = monAdd(m, -1), l = shiftList(m);
