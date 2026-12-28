@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Privacy: the page may only talk to itself, Google sign-in, the database and the font server -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com; frame-src https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Goldbox</title>
+<meta name="description" content="A private garden that grows with your money.">
+<meta name="theme-color" content="#10201C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Goldbox">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800;900&display=swap" rel="stylesheet">
+<script>
+/* theme before paint: night unless you chose day or auto */
+(function () { try { var t = localStorage.getItem("gb-theme") || "night"; if (t === "auto") t = matchMedia("(prefers-color-scheme: light)").matches ? "day" : "night"; document.documentElement.dataset.theme = t; } catch (e) {} })();
+</script>
+<style>
+:root{--bg:#10201C;--card:#1B312B;--line:#2F463F;--ink:#EAF3EF;--mute:#A9BDB6;--gold:#F2B632;--on:#10201C;--coral:#E8764F;--coralT:#F0906D;--mint:#9CCFBF;--beam:#1F3A33;--floor:#17302A;--shelf:#8A6413;--stem:#3C6F61;--leafB:#5E9C8A;--field:#10201C;
+ --investments:#4E8A7A;--pension:#F2B632;--bank:#B9E0D4;--crypto:#E8764F;--accent:#F2B632}
+[data-theme=day]{--bg:#DDEBE5;--card:#F3F9F6;--line:#B9D0C7;--ink:#10201C;--mute:#446057;--coralT:#A8401B;--mint:#3F8A74;--beam:#C6DBD3;--floor:#CBE0D7;--stem:#3C6F61;--field:#FFFFFF;--bank:#7FBCAA;--accent:#7A5505}
+*{box-sizing:border-box}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Red Hat Display",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;text-align:left;cursor:pointer}
+h1,h2,p{margin:0}
+b{font-weight:800}
+[hidden]{display:none!important}
+:focus{outline:none}.kb :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+main{flex:1;display:flex;flex-direction:column;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+main>section{flex:1;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 20px 0}
+.top>div:first-child{min-width:0}.big{font-size:clamp(32px,10.2vw,40px);line-height:1.1;font-weight:900;letter-spacing:-.5px}
+.sub{color:var(--mute);margin-top:4px}
+.ico{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;position:relative;flex:none}
+.ico svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dot{position:absolute;right:6px;top:6px;width:10px;height:10px;border-radius:5px;background:var(--mute);border:2px solid var(--bg)}
+.dot[data-s=ok]{background:#5FC79B}.dot[data-s=pend]{background:var(--gold)}.dot[data-s=err]{background:var(--coral)}
+.seg{display:flex;gap:20px;padding:4px 20px 0}
+.seg button{height:44px;font-weight:700;color:var(--mute)}
+.seg [aria-pressed=true]{color:var(--ink);font-weight:800;box-shadow:inset 0 -3px var(--gold)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:3}
+nav div{max-width:560px;margin:0 auto;display:flex}
+nav button{flex:1;height:58px;text-align:center;font-weight:700;color:var(--mute)}
+nav [aria-current]{color:var(--accent);font-weight:800}
+.card{background:var(--card);border-radius:20px;padding:14px 16px;margin:0 12px 12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.btn{height:50px;border-radius:14px;background:var(--gold);color:var(--on);font-weight:800;padding:0 20px;text-align:center}
+.btn.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.btn.wide{width:100%}.btn:disabled{opacity:.5}
+.mute{color:var(--mute)}.s{font-size:14px}.bad{color:var(--coralT)}.good{color:var(--accent)}
+#garden{flex:1;min-height:380px;position:relative}
+#garden svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#garden .plant{cursor:pointer}
+#garden text{font-weight:900;fill:var(--ink);text-anchor:middle}
+#garden text.n{font-weight:700;fill:var(--mute)}
+@keyframes pop{from{transform:scale(0)}}
+.new{animation:pop .5s cubic-bezier(.3,1.6,.6,1) backwards;transform-box:fill-box}
+.list{padding:0 12px}
+.mon{width:100%;background:var(--card);border-radius:20px;padding:14px 16px;margin-bottom:10px;display:block}
+.bar{height:12px;border-radius:3px;background:var(--mint)}
+.cat{width:100%;padding:9px 0;display:block}
+.track{position:relative;height:12px;border-radius:3px;background:var(--line);margin-top:6px}
+.track i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--mint)}
+.track i.over{background:var(--coral)}
+.track u{position:absolute;top:-4px;width:3px;height:20px;background:var(--ink);border-radius:1px}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92dvh;background:var(--card);color:var(--ink);border-radius:24px 24px 0 0;overflow:auto;overscroll-behavior:contain}
+@media(min-width:600px){dialog{margin:auto;border-radius:24px}}
+dialog::backdrop{background:#000a}
+.dlg{padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+.dlg h2{font-size:26px;line-height:1.15;font-weight:900}
+.num{width:100%;height:64px;border:2px solid var(--gold);border-radius:14px;background:var(--field);padding:0 14px;font-size:30px;font-weight:800;margin-top:14px}
+.fld{display:grid;grid-template-columns:1fr 150px;align-items:center;min-height:58px;border-bottom:1px solid var(--line)}
+.fld input,.fld select{width:100%;height:46px;border:0;border-radius:10px;background:var(--field);padding:0 12px;text-align:right;font-weight:800;font-size:18px}
+details{border-bottom:1px solid var(--line);margin:0 20px}
+summary{list-style:none;min-height:56px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:800;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary span{color:var(--mute);font-weight:500;font-size:14px;text-align:right}
+details>div{padding:2px 0 18px}
+.chips{display:flex;gap:8px}.chips button{flex:1;height:46px;border-radius:12px;background:var(--card);text-align:center;font-weight:700}
+.chips [aria-pressed=true]{background:var(--gold);color:var(--on)}
+.file{position:relative;display:block}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.file .btn{display:grid;place-items:center}
+.file:focus-within .btn{outline:3px solid var(--gold);outline-offset:2px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;font-weight:700;z-index:9;max-width:calc(100% - 24px);display:flex;gap:16px}
+#toast button{text-decoration:underline;font-weight:800}
+#banner{margin:12px 12px 0}
+.empty{padding:40px 20px;text-align:center;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.new{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><div><h1 class="big" id="title"></h1><p class="sub" id="kicker"></p></div>
+<div style="display:flex;flex:none"><button class="ico" id="eye" aria-label="Hide amounts"></button><button class="ico" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="dot" id="syncDot"></span></button></div></div>
+<div id="banner" class="card row" hidden><span id="bannerMsg">Sign in to keep your garden safe and see it on every device.</span><button class="btn" data-signin>Sign in</button></div>
+<main>
+<section id="view-garden"><div class="seg" id="lens"><button data-l="all">Everything</button><button data-l="long">Long-term only</button></div><div id="garden"></div><div class="card row" id="due" style="margin-top:12px"></div></section>
+<section id="view-months" hidden><div id="chart" style="margin-top:14px"></div><div class="list" id="months" style="padding-top:12px"></div></section>
+<section id="view-spending" hidden><div id="spend"></div></section>
+<section id="view-settings" hidden style="padding-top:10px">
+ <details><summary>Account <span id="syncState"></span></summary><div><p id="acct"></p><p id="syncMsg" class="s mute" role="status"></p><p style="margin-top:12px"><button class="btn" data-signin id="signInBtn">Sign in with Google</button><button class="btn line" id="signOutBtn">Sign out</button></p></div></details>
+ <details><summary>Import <span id="impState"></span></summary><div><p class="mute">Files are read on this device and saved only to your own account. Importing the same file again adds nothing twice.</p>
+  <label class="file" style="margin-top:12px"><span class="btn wide">MoneyManager file (.xlsx)</span><input type="file" id="mmFile" accept=".xlsx,.csv,.tsv"></label>
+  <label class="file" style="margin-top:10px"><span class="btn wide">Finance sheet (.xlsx or .csv)</span><input type="file" id="shFile" accept=".xlsx,.csv,.tsv"></label>
+  <p id="impMsg" role="status" style="margin-top:12px;white-space:pre-line"></p></div></details>
+ <details><summary>Goal and leaves <span id="goalState"></span></summary><div><label class="fld"><span>Your goal<br><span class="s mute">The sun rises as you get closer</span></span><input id="goal" inputmode="numeric" placeholder="None"></label><label class="fld"><span>One pair of leaves is</span><input id="leaf" inputmode="numeric"></label></div></details>
+ <details><summary>When to ask you <span>Day of the month</span></summary><div id="dues"></div></details>
+ <details><summary>Theme <span id="themeState"></span></summary><div class="chips" id="themeSeg"><button data-th="night">Night</button><button data-th="day">Day</button><button data-th="auto">Auto</button></div></details>
+ <details><summary>Backup <span>Everything in one file</span></summary><div><p class="mute">The file holds your real numbers. Keep it somewhere private.</p><p style="margin-top:12px"><button class="btn wide" id="bkDown">Download backup</button></p><label class="file" style="margin-top:10px"><span class="btn line wide">Restore a backup</span><input type="file" id="bkFile" accept=".json"></label><p id="bkMsg" role="status" style="margin-top:12px"></p></div></details>
+ <p class="s mute" id="verSay" style="padding:20px">Goldbox</p>
+</section>
+</main>
+</div>
+<nav><div><button data-tab="garden">Garden</button><button data-tab="months">Months</button><button data-tab="spending">Spending</button></div></nav>
+<dialog id="dlg"><div class="dlg" id="dlgIn"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+"use strict";
+/* ---------- Basics ---------- */
+var $ = function (id) { return document.getElementById(id); };
+function pad(n) { return String(n).padStart(2, "0"); }
+function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function todayKey() { return ymd(new Date()); }
+function clean(o) { return JSON.parse(JSON.stringify(o)); }
+function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+function lsRaw(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function count(n, one, many) { return n.toLocaleString("en-US") + " " + (n === 1 ? one : many || one + "s"); }
+var MN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function monName(m, year) { var p = m.split("-"); return MN[p[1] - 1] + (year || p[0] !== todayKey().slice(0, 4) ? " " + p[0] : ""); }
+function monAdd(m, n) { var p = m.split("-"), d = new Date(+p[0], p[1] - 1 + n, 1); return d.getFullYear() + "-" + pad(d.getMonth() + 1); }
+/* amounts: whole shekels on screen, exact in the data. Hidden amounts show dots everywhere */
+var hidden = lsGet("gb-hide", false);
+function fmt(n) { return hidden ? "•••" : (n < 0 ? "−" : "") + Math.abs(Math.round(n)).toLocaleString("en-US"); }
+function sgn(n) { return hidden ? "•••" : (Math.round(n) > 0 ? "+" : "") + fmt(n); }
+/* accepts 84,200 and small sums such as 52000+300 */
+function parseAmt(s) {
+  s = String(s).replace(/[,\s₪]/g, "").replace(/−/g, "-"); if (!/^-?\d+(\.\d+)?([+-]\d+(\.\d+)?)*$/.test(s)) return null;
+  return Math.round(s.match(/[+-]?\d+(\.\d+)?/g).reduce(function (a, x) { return a + parseFloat(x); }, 0) * 100) / 100;
+}
+
+/* ---------- Data ----------
+   nums: one number of one pot in one month {id: "2026-12-bank", m, pot, val?, paid?}. val = what is in it, paid = what you put in that month.
+   tx:   one month of MoneyManager {id: "2026-12", rows: [{d, t, a, c, s, n, v, k}]}. k = e spent, i earned, t moved between own accounts.
+   sets: one document "main" {goal, leaf, dues}. */
+var POTS = [
+  { id: "investments", name: "Investments", long: true, paid: true },
+  { id: "pension", name: "Pension", long: true, paid: true },
+  { id: "bank", name: "Bank", long: false, paid: false },
+  { id: "crypto", name: "Crypto", long: true, paid: false }
+];
+function potOf(id) { return POTS.filter(function (p) { return p.id === id; })[0]; }
+/* what the app asks for and on which day. 31 = the last day of the month */
+var ASKS = [
+  { id: "investments", pot: "investments", f: "val", day: 1, q: "What are your investments worth?" },
+  { id: "crypto", pot: "crypto", f: "val", day: 1, q: "What is your crypto worth?" },
+  { id: "bank", pot: "bank", f: "val", day: 10, q: "What is in the bank?", hint: "After your paycheck, before the credit card" },
+  { id: "investments-paid", pot: "investments", f: "paid", day: 21, q: "What did you put into investments?" },
+  { id: "pension-paid", pot: "pension", f: "paid", day: 21, q: "What went into your pension?" },
+  { id: "pension", pot: "pension", f: "val", day: 31, q: "What is in your pension?" }
+];
+function askName(a) { return potOf(a.pot).name + (a.f === "paid" ? ", paid in" : ""); }
+var nums = lsGet("gb-nums", []), tx = lsGet("gb-tx", []), sets = lsGet("gb-sets", []);
+var COL = {
+  nums: { key: "gb-nums", one: "number", get: function () { return nums; }, set: function (v) { nums = v; } },
+  tx: { key: "gb-tx", one: "month of spending", many: "months of spending", get: function () { return tx; }, set: function (v) { tx = v; } },
+  sets: { key: "gb-sets", one: "setting", get: function () { return sets; }, set: function (v) { sets = v; } }
+};
+var COLS = Object.keys(COL), view = "garden", lens = lsGet("gb-lens", "all"), spendM = "", cloud = null, fbAuth = null, fbDb = null, fbPersist = false, authKnown = false;
+function pref() { return Object.assign({ goal: 0, leaf: 5000, dues: {} }, sets.filter(function (s) { return s.id === "main"; })[0]); }
+function setPref(o) { put("sets", Object.assign(clean(pref()), o, { id: "main" })); }
+
+/* ---------- Toast ---------- */
+var toastT = null;
+function toast(msg, undo) {
+  var t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, undo ? 7000 : 3500);
+  if (undo) { var b = document.createElement("button"); b.type = "button"; b.textContent = "Undo"; b.addEventListener("click", function () { t.hidden = true; undo(); }); t.appendChild(b); }
+}
+
+/* ---------- Writes: local first, then the account ---------- */
+var full = false;
+function persist(name) { if (!lsSet(COL[name].key, COL[name].get()) && !full) { full = true; toast("This device has no room left to keep a copy. Sign in so nothing is lost."); } }
+function putMany(name, objs) {
+  if (!objs.length) return;
+  var list = COL[name].get(), idx = {}; list.forEach(function (x, i) { idx[x.id] = i; });
+  var now = Date.now();
+  objs.forEach(function (o) { o.updatedAt = now; if (idx[o.id] != null) list[idx[o.id]] = o; else { idx[o.id] = list.length; list.push(o); } });
+  persist(name); renderAll();
+  if (cloud) cloudSet(name, objs); else notePendLocal(name, objs.map(function (o) { return o.id; }), false);
+}
+function put(name, obj) { putMany(name, [obj]); }
+function delMany(name, ids) {
+  if (!ids.length) return;
+  COL[name].set(COL[name].get().filter(function (x) { return ids.indexOf(x.id) < 0; }));
+  persist(name); renderAll();
+  if (cloud) cloudDel(name, ids); else notePendLocal(name, ids, true);
+}
+/* changes made while signed in but not connected (Firebase didn't load) go up on the next sign-in */
+function notePendLocal(name, ids, isDel) {
+  if (!lsRaw("gb-owner")) return;
+  var p = lsGet("gb-pend", { sets: {}, dels: {} }); p.sets[name] = p.sets[name] || []; p.dels[name] = p.dels[name] || [];
+  ids.forEach(function (id) {
+    var a = isDel ? p.dels[name] : p.sets[name], b = isDel ? p.sets[name] : p.dels[name];
+    if (a.indexOf(id) < 0) a.push(id); var j = b.indexOf(id); if (j >= 0) b.splice(j, 1);
+  });
+  lsSet("gb-pend", p);
+}
+
+/* ---------- Cloud sync (Firebase) ---------- */
+var FB_VER = "10.12.2"; /* same version in sw.js */
+/* Public by design: access to data is controlled by firestore.rules.txt. With an empty config the app works on this device only */
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC6ebp0OX1MediaO26C5SFczIKlv8uzRrU",
+  authDomain: "goldbox-2a1c7.firebaseapp.com",
+  projectId: "goldbox-2a1c7",
+  storageBucket: "goldbox-2a1c7.firebasestorage.app",
+  messagingSenderId: "1725873394",
+  appId: "1:1725873394:web:d07f84eed4d54188db246b"
+};
+/* Cheap sync (from Cinecopia, Hitbox and Fitbox): every write carries syncAt (server time). Lists are drawn from the on-device
+   cache, a small listener fetches only docs changed since the last visit, and a full check runs once a day.
+   Deletions can't show up in a "changed since" query, so deleted ids go into meta/sync for your other devices. */
+var SYNC_FULL_MS = 20 * 3600e3;
+var syncDels = [], syncSelfBig = false, unsubs = {}, cacheOnly = {}, fullBusy = {}, pendN = {}, syncErr = "", serverOk = false;
+function syncGet(k) { return lsGet(k, null) || {}; }
+function syncHi(docs, hi) { return docs.reduce(function (m, d) { var t = d.get("syncAt"); return t && t.toMillis ? Math.max(m, t.toMillis()) : m; }, hi || 0); }
+function stamp(data) { var o = Object.assign({}, data); o.syncAt = firebase.firestore.FieldValue.serverTimestamp(); return o; }
+function docOf(d) { var x = d.data(); delete x.syncAt; x.id = d.id; return x; }
+function skOf(name) { return "gb-sync-" + name + "-" + (cloud ? cloud.uid : ""); }
+function noteDeleted(name, ids) {
+  if (!cloud || !ids.length) return;
+  var FV = firebase.firestore.FieldValue, tagged = ids.map(function (id) { return name + "/" + id; });
+  var big = ids.length > 100 || syncDels.length + ids.length > 300;
+  if (big) syncSelfBig = true;
+  cloud.syncDoc.set(big ? { dels: [], bigAt: FV.serverTimestamp() } : { dels: FV.arrayUnion.apply(FV, tagged) }, { merge: true }).catch(function () {});
+}
+function noteRestored(name, ids) {
+  var back = ids.map(function (id) { return name + "/" + id; }).filter(function (t) { return syncDels.indexOf(t) >= 0; });
+  if (cloud && back.length) { var FV = firebase.firestore.FieldValue; cloud.syncDoc.set({ dels: FV.arrayRemove.apply(FV, back) }, { merge: true }).catch(function () {}); }
+}
+function saveFailed(e) { syncFail(e && e.code === "permission-denied" ? "Your account refused the save. Check that you signed in with the right Google account." : "Couldn't save to your account. It's kept on this device."); }
+function cloudSet(name, objs) {
+  var col = cloud.cols[name];
+  noteRestored(name, objs.map(function (o) { return o.id; }));
+  for (var i = 0; i < objs.length; i += 400) {
+    var b = fbDb.batch();
+    objs.slice(i, i + 400).forEach(function (o) { var d = clean(o); delete d.id; b.set(col.doc(o.id), stamp(d)); });
+    b.commit().then(function () { if (syncErr) syncFail(""); }).catch(saveFailed);
+  }
+}
+function cloudDel(name, ids) {
+  var col = cloud.cols[name];
+  for (var i = 0; i < ids.length; i += 400) { var b = fbDb.batch(); ids.slice(i, i + 400).forEach(function (id) { b.delete(col.doc(id)); }); b.commit().catch(saveFailed); }
+  noteDeleted(name, ids);
+}
+function fullSync(name) {
+  if (fullBusy[name] || !cloud) return fullBusy[name];
+  var col = cloud.cols[name], sk = skOf(name);
+  fullBusy[name] = col.get().then(function (s) {
+    if (!s.metadata.fromCache && cloud && cloud.cols[name] === col) { var st = syncGet(sk); st.full = Date.now(); st.hi = syncHi(s.docs, st.hi); st.n = s.size; lsSet(sk, st); }
+  }).catch(function () {}).then(function () { fullBusy[name] = null; });
+  return fullBusy[name];
+}
+function serverSync(name, cacheShort) {
+  var sk = skOf(name), st = syncGet(sk), col = cloud && cloud.cols[name]; if (!col) return;
+  var go = (!st.full || Date.now() - st.full > SYNC_FULL_MS || cacheShort) ? fullSync(name) : Promise.resolve();
+  Promise.resolve(go).then(function () {
+    if (!cloud || cloud.cols[name] !== col || !cacheOnly[name]) return;
+    if (unsubs["d-" + name]) unsubs["d-" + name]();
+    unsubs["d-" + name] = col.where("syncAt", ">", firebase.firestore.Timestamp.fromMillis(syncGet(sk).hi || 0)).onSnapshot(function (s) {
+      if (s.metadata.fromCache) return; var x = syncGet(sk); x.hi = syncHi(s.docs, x.hi); lsSet(sk, x);
+    }, function () {});
+  });
+}
+function watchSyncDoc() {
+  if (unsubs.sd) unsubs.sd();
+  unsubs.sd = cloud.syncDoc.onSnapshot({ includeMetadataChanges: true }, function (d) {
+    if (!d.metadata.fromCache && !serverOk) { serverOk = true; paintSync(); }
+    var x = d.exists ? d.data() : {}; syncDels = Array.isArray(x.dels) ? x.dels : [];
+    if (d.metadata.hasPendingWrites || !cloud) return;
+    var big = x.bigAt && x.bigAt.toMillis ? x.bigAt.toMillis() : 0, k = "gb-sync-big-" + cloud.uid, s2 = syncGet(k);
+    if (big > (s2.big || 0)) { s2.big = big; lsSet(k, s2); if (syncSelfBig) syncSelfBig = false; else { COLS.forEach(fullSync); return; } }
+    syncDels.forEach(function (t) {
+      var p = t.split("/"), name = p[0], id = p[1]; if (!COL[name]) return;
+      if (COL[name].get().some(function (o) { return o.id === id; })) cloud.cols[name].doc(id).get().catch(function () {});
+    });
+  }, listenFailed);
+}
+function listenFailed(err) { syncFail(err && err.code === "permission-denied" ? "The database refused access. This Google account isn't the owner's, or the rules aren't published yet." : "Sync stopped. Close and reopen Goldbox to reconnect."); }
+function listenCol(name, before, uploadAll, pend) {
+  var sk = skOf(name), st0 = syncGet(sk), first = true, col = cloud.cols[name];
+  cacheOnly[name] = fbPersist;
+  if (unsubs[name]) unsubs[name]();
+  unsubs[name] = col.onSnapshot(cacheOnly[name] ? { includeMetadataChanges: true, source: "cache" } : { includeMetadataChanges: true }, function (snap) {
+    pendN[name] = snap.docs.filter(function (d) { return d.metadata.hasPendingWrites; }).length; paintSync();
+    if (!first && !snap.docChanges().length) return;
+    COL[name].set(snap.docs.map(docOf)); persist(name);
+    if (cacheOnly[name]) { var st = syncGet(sk); st.n = snap.size; lsSet(sk, st); }
+    if (first) {
+      first = false;
+      if (cacheOnly[name]) serverSync(name, snap.size < (st0.n || 0));
+      var have = {}; COL[name].get().forEach(function (o) { have[o.id] = 1; });
+      var up = before.filter(function (o) { return uploadAll ? !have[o.id] : (pend.sets[name] || []).indexOf(o.id) >= 0; });
+      var dels = (pend.dels[name] || []).filter(function (id) { return have[id]; });
+      if (up.length) cloudSet(name, up);
+      if (dels.length) cloudDel(name, dels);
+    }
+    renderAll();
+  }, listenFailed);
+}
+function stopAll() { Object.keys(unsubs).forEach(function (k) { if (unsubs[k]) unsubs[k](); }); unsubs = {}; }
+function attachCloud(user) {
+  stopAll();
+  var ud = fbDb.collection("users").doc(user.uid), owner = lsRaw("gb-owner");
+  var uploadAll = !owner, other = owner && owner !== user.uid, pend = other ? { sets: {}, dels: {} } : lsGet("gb-pend", { sets: {}, dels: {} }), before = {};
+  cloud = { uid: user.uid, name: user.displayName || "", email: user.email || "", cols: {}, syncDoc: ud.collection("meta").doc("sync") };
+  COLS.forEach(function (n) { before[n] = other ? [] : COL[n].get().slice(); cloud.cols[n] = ud.collection(n); });
+  serverOk = false; syncErr = "";
+  try { localStorage.setItem("gb-owner", user.uid); localStorage.removeItem("gb-pend"); } catch (e) {}
+  watchSyncDoc();
+  COLS.forEach(function (n) { listenCol(n, before[n], uploadAll, pend); });
+  paintSync();
+}
+function detachCloud() { stopAll(); cloud = null; pendN = {}; serverOk = false; paintSync(); }
+
+/* ---------- Sync status ---------- */
+function say(t, bad) { $("syncMsg").textContent = t; $("syncMsg").classList.toggle("bad", !!bad); if (t && bad && view !== "settings") toast(t); }
+function syncFail(t) { syncErr = t; say(t, !!t); paintSync(); }
+function paintSync() {
+  var n = COLS.reduce(function (m, k) { return m + (pendN[k] || 0); }, 0), s = "", t;
+  if (!FIREBASE_CONFIG.apiKey) t = "On this device only";
+  else if (!cloud) { s = syncErr ? "err" : ""; t = authKnown || syncErr ? "Off. Saved on this device only" : "Connecting…"; }
+  else if (syncErr) { s = "err"; t = "Not working"; }
+  else if (navigator.onLine === false) t = n ? "Offline. " + count(n, "change") + " will sync later" : "Offline. Changes will sync later";
+  else if (n) { s = "pend"; t = "Saving…"; }
+  else if (!serverOk) { s = "pend"; t = "Checking your account…"; }
+  else { s = "ok"; t = "Up to date"; }
+  $("syncDot").dataset.s = s; $("gear").setAttribute("aria-label", "Settings. Sync: " + t); $("syncState").textContent = t;
+  $("acct").textContent = !FIREBASE_CONFIG.apiKey ? "Sign-in isn't connected yet." : cloud ? cloud.email || "Signed in" : authKnown ? "Not signed in" : "Connecting…";
+  $("signInBtn").hidden = !!cloud || !authKnown; $("signOutBtn").hidden = !cloud;
+  $("banner").hidden = !!cloud || !authKnown || view === "settings";
+}
+window.addEventListener("online", function () { paintSync(); if (!fbAuth) startSync(); });
+window.addEventListener("offline", paintSync);
+
+/* ---------- Sign-in ---------- */
+function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = function () { s.remove(); rej(new Error("load " + src)); }; document.head.appendChild(s); }); }
+var syncBusy = false;
+function startSync() {
+  if (syncBusy || fbAuth || !FIREBASE_CONFIG.apiKey) return; syncBusy = true;
+  var base = "https://www.gstatic.com/firebasejs/" + FB_VER + "/";
+  var load = window.firebase && firebase.auth && firebase.firestore ? Promise.resolve() : loadScript(base + "firebase-app-compat.js").then(function () { return Promise.all([loadScript(base + "firebase-auth-compat.js"), loadScript(base + "firebase-firestore-compat.js")]); });
+  load.then(function () {
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    fbDb = firebase.firestore(); if (window.GB_EMU) GB_EMU();
+    return fbDb.enablePersistence({ synchronizeTabs: true }).then(function () { fbPersist = true; }, function () { /* private mode: online only */ });
+  }).then(function () {
+    fbAuth = firebase.auth(); if (syncErr) syncFail("");
+    fbAuth.getRedirectResult().catch(signInFailed);
+    fbAuth.onAuthStateChanged(function (user) { authKnown = true; if (user) attachCloud(user); else detachCloud(); });
+  }).catch(function () { syncBusy = false; syncFail("Couldn't load sync. Check your connection. Goldbox still works on this device."); });
+}
+function signInFailed(err) {
+  var c = err && err.code;
+  if (!c || c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") { say(""); return; }
+  say(c === "auth/unauthorized-domain" ? "Google sign-in isn't allowed from this address yet (" + location.hostname + ")." :
+    c === "auth/network-request-failed" ? "No connection. Sign in once you're back online." : "Sign-in failed (" + c + ").", true);
+}
+function signIn() {
+  if (!fbAuth) return; say("");
+  var provider = new firebase.auth.GoogleAuthProvider();
+  fbAuth.signInWithPopup(provider).then(function () { say(""); }, function (err) {
+    if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) { fbAuth.signInWithRedirect(provider); return; }
+    signInFailed(err);
+  });
+}
+document.querySelectorAll("[data-signin]").forEach(function (b) { b.addEventListener("click", signIn); });
+/* Signing out leaves nothing of yours on this device: wait for every change to reach your account first */
+$("signOutBtn").addEventListener("click", function () {
+  if (!fbAuth) return; var btn = $("signOutBtn"); btn.disabled = true; say("Signing out…");
+  Promise.race([fbDb.waitForPendingWrites(), new Promise(function (_, no) { setTimeout(function () { no("slow"); }, 8000); })]).then(function () { return fbAuth.signOut(); }).then(function () {
+    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("gb-") === 0 && k !== "gb-theme") localStorage.removeItem(k); }); } catch (e) {}
+    return fbDb.terminate().then(function () { return fbDb.clearPersistence(); }).catch(function () {});
+  }).then(function () { try { sessionStorage.setItem("gb-signedout", "1"); } catch (e) {} location.reload(); },
+  function () { btn.disabled = false; say("Some changes haven't reached your account yet. Connect to the internet, wait a moment, then sign out again.", true); });
+});
+
+/* ---------- Sums ---------- */
+function numAt(m, pot) { return nums.filter(function (n) { return n.id === m + "-" + pot; })[0]; }
+/* every month from the first to the last with a number, each pot carrying its last known value forward */
+function series() {
+  var by = {}; nums.forEach(function (n) { by[n.id] = n; });
+  var ms = nums.filter(function (n) { return n.val != null || n.paid != null; }).map(function (n) { return n.m; }).sort(); if (!ms.length) return [];
+  var out = [], last = {}, begun = {}, m = ms[0], end = ms[ms.length - 1];
+  for (; m <= end; m = monAdd(m, 1)) {
+    var r = { m: m, v: {}, paid: {}, start: {}, has: {}, all: 0, long: 0 };
+    POTS.forEach(function (p) {
+      var n = by[m + "-" + p.id]; if (n && n.val != null) { last[p.id] = n.val; r.has[p.id] = true; }
+      r.v[p.id] = last[p.id] || 0; r.all += r.v[p.id]; if (p.long) r.long += r.v[p.id];
+      /* the first amount ever paid into a pot is what was already in it when you started, not a deposit of that month */
+      if (n && n.paid) { if (begun[p.id]) r.paid[p.id] = n.paid; else { begun[p.id] = 1; r.start[p.id] = n.paid; } }
+      else if (n && n.paid === 0) r.paid[p.id] = 0;
+    });
+    var pr = out[out.length - 1];
+    if (pr) {
+      r.dAll = r.all - pr.all; r.dLong = r.long - pr.long; r.d = {}; r.mine = 0; r.mineLong = 0;
+      POTS.forEach(function (p) { r.d[p.id] = r.v[p.id] - pr.v[p.id]; if (p.id === "bank") r.mine += r.d.bank; else { r.mine += r.paid[p.id] || 0; r.mineLong += r.paid[p.id] || 0; } });
+      r.noPaid = POTS.some(function (p) { return p.paid && r.has[p.id] && r.paid[p.id] == null && !r.start[p.id]; });
+    }
+    out.push(r);
+  }
+  return out;
+}
+/* all you ever paid in, and what came on top: the same sum as in the sheet */
+function lifetime(pot) {
+  var paid = 0, val = null, vm = ""; nums.forEach(function (n) { if (n.pot !== pot) return; paid += n.paid || 0; if (n.val != null && n.m > vm) { vm = n.m; val = n.val; } });
+  return { paid: paid, val: val || 0, grow: (val || 0) - paid };
+}
+function dueDate(a, m) { var p = m.split("-"), d = pref().dues[a.id] || a.day, end = new Date(+p[0], +p[1], 0).getDate(); return m + "-" + pad(Math.min(d, end)); }
+/* what is missing now (this month and the month before), else what comes next */
+function dueNow() {
+  var t = todayKey(), m = t.slice(0, 7), late = [], first = nums.reduce(function (a, n) { return !a || n.m < a ? n.m : a; }, "");
+  [monAdd(m, -1), m].forEach(function (mm) {
+    if (mm < m && (!first || mm < first)) return;
+    ASKS.forEach(function (a) { var n = numAt(mm, a.pot); if ((!n || n[a.f] == null) && dueDate(a, mm) <= t) late.push({ a: a, m: mm, on: dueDate(a, mm) }); });
+  });
+  if (late.length) return { late: late };
+  var next = []; [m, monAdd(m, 1)].forEach(function (mm) { ASKS.forEach(function (a) { var n = numAt(mm, a.pot); if (!n || n[a.f] == null) next.push({ a: a, m: mm, on: dueDate(a, mm) }); }); });
+  next.sort(function (x, y) { return x.on < y.on ? -1 : x.on > y.on ? 1 : 0; });
+  return { late: [], next: next.filter(function (x) { return x.on === next[0].on; }) };
+}
+
+/* ---------- Views ---------- */
+var VIEWS = ["garden", "months", "spending", "settings"];
+function setView(v) {
+  view = v; if (v !== "settings") lsSet("gb-tab", v); else $("view-settings").querySelectorAll("details[open]").forEach(function (d) { d.open = false; });
+  VIEWS.forEach(function (k) { $("view-" + k).hidden = k !== v; });
+  document.querySelectorAll("[data-tab]").forEach(function (b) { if (b.dataset.tab === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  renderAll(); paintSync(); window.scrollTo(0, 0);
+}
+document.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () { setView(b.dataset.tab); }); });
+$("gear").addEventListener("click", function () { setView(view === "settings" ? lsGet("gb-tab", "garden") : "settings"); });
+$("eye").addEventListener("click", function () { hidden = !hidden; lsSet("gb-hide", hidden); renderAll(); });
+document.addEventListener("keydown", function (e) { if (/^(Tab|Arrow)/.test(e.key)) document.documentElement.classList.add("kb"); }, true);
+document.addEventListener("pointerdown", function () { document.documentElement.classList.remove("kb"); }, true);
+function head(t, k) { $("title").textContent = t; $("kicker").textContent = k; }
+function renderAll() {
+  $("eye").innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' + (hidden ? '<path d="M4 4l16 16"/>' : "") + "</svg>";
+  $("eye").setAttribute("aria-label", hidden ? "Show amounts" : "Hide amounts");
+  if (view === "garden") renderGarden(); if (view === "months") renderMonths(); if (view === "spending") renderSpending(); if (view === "settings") renderSettings();
+}
+
+/* ---------- Garden ---------- */
+var lastLeaves = null;
+function leafPath(x, y, side, k, c, cls, delay) { return '<g transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") scale(" + (side * k).toFixed(2) + " " + k.toFixed(2) + ')"><path class="' + cls + '"' + (cls ? ' style="animation-delay:' + delay + 'ms;transform-origin:0 100%"' : "") + ' d="M0 0C6 -16 22 -18 34 -12 26 2 12 6 0 0Z" fill="' + c + '"/></g>'; }
+function renderGarden() {
+  var s = series(), r = s[s.length - 1], P = pref(), total = r ? r[lens] : 0, d = r ? (lens === "all" ? r.dAll : r.dLong) : null;
+  head(fmt(total) + " ₪", !r ? "Your garden is waiting for its first number" : d == null ? monName(r.m) : sgn(d) + " in " + monName(r.m));
+  $("lens").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.l === lens)); });
+  var box = $("garden"), W = 390, H = Math.max(380, Math.round(W * (box.clientHeight || 480) / (box.clientWidth || 390))), floor = H - 74, sky = 70;
+  var show = POTS.filter(function (p) { return lens === "all" || p.long; }), max = Math.max.apply(null, show.map(function (p) { return r ? r.v[p.id] : 0; }).concat(1));
+  var o = ""; for (var x = 0; x <= W; x += 78) o += '<path d="M' + x + " 0V" + floor + '" stroke="var(--beam)" stroke-width="4"/>'; for (var yb = 30; yb < floor; yb += 170) o += '<path d="M0 ' + yb + "H" + W + '" stroke="var(--beam)" stroke-width="4"/>';
+  var pct = P.goal ? Math.min(1, total / P.goal) : .8, sy = floor - 60 - (floor - 130) * pct;
+  o += '<circle cx="334" cy="' + sy.toFixed(0) + '" r="28" fill="var(--gold)"/>'; if (P.goal && !hidden) o += '<text x="334" y="' + (sy + 5).toFixed(0) + '" font-size="15" style="fill:#10201C">' + Math.floor(pct * 100) + "%</text>";
+  o += '<rect y="' + (floor - 2) + '" width="' + W + '" height="14" fill="var(--shelf)"/><rect y="' + (floor + 12) + '" width="' + W + '" height="62" fill="var(--floor)"/>';
+  var now = {}, slot = W / show.length;
+  show.forEach(function (p, i) {
+    var v = r ? r.v[p.id] : 0, cx = slot * (i + .5), share = Math.sqrt(Math.max(0, v) / max), pw = 24 + 17 * share, ph = pw * 1.2, y0 = floor - ph, ht = Math.max(v > 0 ? 24 : 0, Math.max(0, v) / max * (floor - ph - sky));
+    var n = v > 0 ? Math.max(1, Math.floor(v / P.leaf)) : 0, m = Math.min(n, 40), c = "var(--" + p.id + ")", k = Math.min(1.1, Math.max(.45, ht / Math.max(m, 1) / 17)) * (.75 + .25 * share), was = lastLeaves && lastLeaves[p.id] != null ? lastLeaves[p.id] : n;
+    now[p.id] = n;
+    var stem = function (t) { return cx + 8 * share * Math.sin(t * 6.283); }, st = "M" + cx + " " + y0.toFixed(1);
+    for (var j = 1; j <= 12 && ht; j++) st += "L" + stem(j / 12).toFixed(1) + " " + (y0 - ht * j / 12).toFixed(1);
+    var g = '<g class="plant" data-pot="' + p.id + '" role="button" tabindex="0" aria-label="' + p.name + ", " + (hidden ? "hidden" : fmt(v)) + '"><rect x="' + (cx - slot / 2) + '" y="0" width="' + slot + '" height="' + H + '" fill="transparent"/>';
+    g += '<path d="' + st + '" stroke="var(--stem)" stroke-width="' + (3 + 4 * share).toFixed(1) + '" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+    for (j = 0; j < m; j++) {
+      var t = (j + .7) / m, y = y0 - ht * t, kk = k * (1.1 - .4 * t), cls = j >= was ? "new" : "", dl = (j - was) * 90;
+      g += leafPath(stem(t), y, 1, kk, p.id === "pension" ? "#7DB8A6" : c, cls, dl) + leafPath(stem(t), y - 5, -1, kk, "var(--leafB)", cls, dl);
+      if (p.id === "pension" && j % 2 === 0) g += '<circle cx="' + (stem(t) + (j % 4 ? 25 : -25) * kk).toFixed(1) + '" cy="' + (y + 8 * kk).toFixed(1) + '" r="' + (7 * kk + 1).toFixed(1) + '" fill="var(--gold)"/>';
+    }
+    if (p.id === "investments" && ht > 60) { for (j = 0; j < 5; j++) g += '<circle cx="' + (stem(1) + 10 * Math.cos(j * 1.2566)).toFixed(1) + '" cy="' + (y0 - ht + 10 * Math.sin(j * 1.2566)).toFixed(1) + '" r="7.5" fill="var(--coral)"/>'; g += '<circle cx="' + stem(1).toFixed(1) + '" cy="' + (y0 - ht).toFixed(1) + '" r="6.5" fill="var(--gold)"/>'; }
+    g += '<path d="M' + (cx - pw) + " " + y0 + "H" + (cx + pw) + "L" + (cx + pw * .72) + " " + (floor - 2) + "H" + (cx - pw * .72) + 'Z" fill="#BF5532"/><rect x="' + (cx - pw - 4) + '" y="' + (y0 - 4) + '" width="' + (2 * pw + 8) + '" height="12" rx="3" fill="#E8764F"/>';
+    o += g + '<text class="n" x="' + cx + '" y="' + (floor + 34) + '" font-size="14">' + p.name + '</text><text x="' + cx + '" y="' + (floor + 55) + '" font-size="18">' + fmt(v) + "</text></g>";
+  });
+  box.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="xMidYMax slice">' + o + "</svg>"; if (r) lastLeaves = Object.assign(lastLeaves || {}, now);
+  renderDue();
+}
+function dayText(d) { var p = d.split("-"); return +p[2] + " " + MN[p[1] - 1]; }
+function names(l) { var n = l.map(function (x, i) { var t = askName(x.a); return i ? t.charAt(0).toLowerCase() + t.slice(1) : t; }); return n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0]; }
+function renderDue() {
+  var q = dueNow(), l = q.late.length ? q.late : q.next, one = q.late.length;
+  $("due").innerHTML = "<div><div class='s mute'>" + (one ? (l.length > 2 ? count(l.length, "number") + " to fill in" : "Ready to fill in, " + monName(l[0].m)) : "Next update, " + dayText(l[0].on)) + "</div><b>" + esc(l.length > 2 ? names(l.slice(0, 1)) + " first" : names(l)) + "</b></div><button class='btn' id='dueBtn'>Add</button>";
+  $("dueBtn").addEventListener("click", function () { askNext(l.slice()); });
+}
+$("lens").addEventListener("click", function (e) { var b = e.target.closest("[data-l]"); if (b) { lens = b.dataset.l; lsSet("gb-lens", lens); renderAll(); } });
+$("garden").addEventListener("click", function (e) { var g = e.target.closest("[data-pot]"); if (g) openPot(g.dataset.pot); });
+$("garden").addEventListener("keydown", function (e) { var g = e.target.closest("[data-pot]"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openPot(g.dataset.pot); } });
+window.addEventListener("resize", function () { if (view === "garden") renderGarden(); });
+
+/* ---------- Windows ---------- */
+var dlg = $("dlg");
+function openDlg(html) { $("dlgIn").innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
+function closeDlg() { if (dlg.open) dlg.close(); }
+dlg.addEventListener("click", function (e) { if (e.target === dlg || e.target.closest("[data-close]")) closeDlg(); });
+var X = "<button class='ico' data-close aria-label='Close' style='margin:-8px -10px 0 0'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M6 6l12 12M18 6 6 18'/></svg></button>";
+function saveNum(m, pot, f, v) {
+  var n = numAt(m, pot), o = n ? clean(n) : { id: m + "-" + pot, m: m, pot: pot }; if (v == null) delete o[f]; else o[f] = v;
+  if (o.val == null && o.paid == null) { if (n) delMany("nums", [o.id]); } else put("nums", o);
+}
+/* one question at a time */
+function askNext(list) {
+  if (!list.length) { closeDlg(); return; }
+  var x = list.shift(), a = x.a, prev = nums.filter(function (n) { return n.pot === a.pot && n.m < x.m && n[a.f] != null; }).sort(function (p, q) { return p.m < q.m ? 1 : -1; })[0], cur = numAt(x.m, a.pot);
+  openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>" + monName(x.m, true) + "</div><h2>" + a.q + "</h2></div>" + X + "</div>" + (a.hint ? "<p class='mute' style='margin-top:6px'>" + a.hint + "</p>" : "") +
+    "<form id='askF' method='dialog'><input class='num' id='askV' inputmode='text' enterkeyhint='done' autocomplete='off' aria-label='Amount' value='" + (cur && cur[a.f] != null ? cur[a.f] : "") + "'><p id='askS' class='mute' style='margin-top:10px'>" + (prev ? "Last time " + fmt(prev[a.f]) + ", in " + monName(prev.m) : "You can also type a sum, like 5000+300") + "</p>" +
+    "<div style='display:flex;gap:8px;margin-top:16px'><button class='btn' style='flex:1'>Save</button>" + (prev ? "<button type='button' class='btn line' id='askSame' style='flex:1'>Same as before</button>" : "") + "</div>" + (list.length ? "<button type='button' class='btn wide mute' id='askSkip' style='background:none;color:inherit;margin-top:6px'>Skip this one</button>" : "") + "</form>");
+  var inp = $("askV"), save = function (v) { var oldN = cur ? cur[a.f] : null; saveNum(x.m, a.pot, a.f, v); if (list.length) askNext(list); else { closeDlg(); toast("Saved", function () { saveNum(x.m, a.pot, a.f, oldN == null ? null : oldN); }); } };
+  inp.addEventListener("input", function () { var v = parseAmt(inp.value); if (v == null || !prev) return; var d = v - prev[a.f]; $("askS").textContent = d ? fmt(Math.abs(d)) + (d > 0 ? " more" : " less") + " than " + monName(prev.m) : "The same as " + monName(prev.m); });
+  $("askF").addEventListener("submit", function (e) { e.preventDefault(); var v = parseAmt(inp.value); if (v == null) { $("askS").textContent = "Type a number, like 84200"; $("askS").className = "bad"; return; } save(v); });
+  if (prev) $("askSame").addEventListener("click", function () { save(prev[a.f]); });
+  if (list.length) $("askSkip").addEventListener("click", function () { askNext(list); });
+  inp.focus();
+}
+function bars(vals, color, label) {
+  var mx = Math.max.apply(null, vals.map(Math.abs).concat(1)), n = vals.length, w = 350 / n;
+  return '<svg viewBox="0 0 350 110" style="display:block;width:100%;margin-top:14px" role="img" aria-label="' + label + '">' + vals.map(function (v, i) { var h = Math.max(2, Math.abs(v) / mx * 104); return '<rect x="' + (i * w + w * .12).toFixed(1) + '" y="' + (108 - h).toFixed(1) + '" width="' + (w * .76).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + color + '"/>'; }).join("") + "</svg>";
+}
+function openPot(id) {
+  var p = potOf(id), s = series(), r = s[s.length - 1], L = lifetime(id), leaf = pref().leaf, v = r ? r.v[id] : 0, l12 = s.slice(-24);
+  var h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + p.name + "</div><h2 style='font-size:36px'>" + fmt(v) + " ₪</h2></div>" + X + "</div>";
+  if (r && r.d) h += "<p style='margin-top:4px'><b class='good'>" + sgn(r.d[id]) + "</b> in " + monName(r.m) + ". " + fmt(leaf - (v % leaf + leaf) % leaf) + " ₪ to the next leaves.</p>";
+  if (l12.length > 1) h += bars(l12.map(function (x) { return x.v[id]; }), "var(--" + id + ")", p.name + " by month") + "<div class='row s mute'><span>" + monName(l12[0].m) + "</span><span>" + monName(r.m) + "</span></div>";
+  if (p.paid && L.paid) h += "<div style='margin-top:16px'><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>You paid in, all together</span><b>" + fmt(L.paid) + "</b></div><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>Growth on top</span><b>" + sgn(L.grow) + (hidden ? "" : " <span class='mute s'>" + (L.grow / L.paid * 100).toFixed(1) + "%</span>") + "</b></div></div>";
+  h += "<button class='btn wide' id='potEdit' style='margin-top:14px'>Update " + p.name.toLowerCase() + "</button>";
+  openDlg(h);
+  $("potEdit").addEventListener("click", function () { var m = todayKey().slice(0, 7); askNext(ASKS.filter(function (a) { return a.pot === id; }).map(function (a) { return { a: a, m: m }; })); });
+}
+
+/* ---------- Months ---------- */
+function flow(m) {
+  var t = todayKey(), o = { i: 0, e: 0, c: {}, rows: [], later: 0 }, doc = tx.filter(function (x) { return x.id === m; })[0]; if (!doc) return null;
+  doc.rows.forEach(function (r) { if (r.d > t) { o.later++; return; } o.rows.push(r); if (r.k === "t") return; o[r.k] += r.v; if (r.k === "e") o.c[r.c] = (o.c[r.c] || 0) + r.v; });
+  return o;
+}
+function renderMonths() {
+  var s = series(), r = s[s.length - 1]; head("Months", s.length ? count(s.length, "month") + " so far" : "Nothing here yet");
+  var l = s.slice(-36), h = "";
+  if (l.length > 1) {
+    var mx = Math.max.apply(null, l.map(function (x) { return x.all; })) * 1.05 || 1, base = l.map(function () { return 0; }), X1 = function (i) { return (i * 390 / (l.length - 1)).toFixed(1); };
+    ["pension", "investments", "crypto", "bank"].forEach(function (p) {
+      var up = l.map(function (x, i) { return base[i] + x.v[p]; }), Y = function (v) { return (190 - v / mx * 186).toFixed(1); };
+      h += '<polygon fill="var(--' + p + ')" points="' + up.map(function (v, i) { return X1(i) + "," + Y(v); }).join(" ") + " " + base.map(function (v, i) { return X1(i) + "," + Y(v); }).reverse().join(" ") + '"/>'; base = up;
+    });
+    h = '<svg viewBox="0 0 390 190" preserveAspectRatio="none" style="display:block;width:100%;height:190px" role="img" aria-label="Your total by month, split by pot">' + h + '</svg><div class="row s mute" style="padding:6px 20px"><span>' + monName(l[0].m) + "</span><span>" + monName(r.m) + '</span></div><div class="s" style="display:flex;gap:14px;flex-wrap:wrap;padding:2px 20px">' + POTS.map(function (p) { return '<span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--' + p.id + ')"></i>' + p.name + "</span>"; }).join("") + "</div>";
+  }
+  $("chart").innerHTML = h;
+  var now = todayKey().slice(0, 7), out = ""; if (!r || r.m < now) out += "<button class='btn wide' data-m='" + now + "' style='margin-bottom:10px'>Fill in " + monName(now) + "</button>";
+  s.slice().reverse().forEach(function (x) {
+    var f = flow(x.m), t = f && Math.max(f.i, f.e, 1);
+    out += "<button class='mon' data-m='" + x.m + "'><span class='row'><b style='font-size:20px'>" + monName(x.m) + "</b><b style='font-size:20px'>" + fmt(x.all) + "</b></span>" +
+      (x.d ? "<span class='row s mute' style='margin-top:2px'><span>" + (x.noPaid ? "Deposits not filled in" : "You " + sgn(x.mine) + ", markets " + sgn(x.dAll - x.mine)) + "</span><span class='" + (x.dAll < 0 ? "bad" : "good") + "' style='font-weight:800'>" + sgn(x.dAll) + "</span></span>" : "") +
+      (f && (f.i || f.e) ? "<span style='display:grid;gap:5px;margin-top:10px'><span class='bar' style='display:block;width:" + (f.i / t * 100).toFixed(1) + "%'></span><span class='bar' style='display:block;background:var(--coral);width:" + (f.e / t * 100).toFixed(1) + "%'></span></span><span class='row s' style='margin-top:6px'><span>Earned " + fmt(f.i) + "</span><span>Spent " + fmt(f.e) + "</span></span>" : "") + "</button>";
+  });
+  $("months").innerHTML = out || "";
+}
+$("months").addEventListener("click", function (e) { var b = e.target.closest("[data-m]"); if (b) openMonth(b.dataset.m); });
+function openMonth(m) {
+  openDlg("<div class='row' style='align-items:flex-start'><h2>" + monName(m, true) + "</h2>" + X + "</div><form id='monF' style='margin-top:8px'>" + ASKS.map(function (a) {
+    var n = numAt(m, a.pot); return "<label class='fld'><span>" + askName(a) + "</span><input data-a='" + a.id + "' autocomplete='off' inputmode='text' value='" + (n && n[a.f] != null ? n[a.f].toLocaleString("en-US") : "") + "' placeholder='Not yet'></label>";
+  }).join("") + "<p id='monS' class='bad' style='min-height:22px;margin-top:8px'></p><button class='btn wide'>Save " + monName(m) + "</button></form>");
+  $("monF").addEventListener("submit", function (e) {
+    e.preventDefault(); var bad = null, w = {}, before = [], same = true;
+    ASKS.forEach(function (a) { var t = $("monF").querySelector("[data-a='" + a.id + "']").value.trim(), v = t ? parseAmt(t) : null; if (t && v == null) bad = bad || a; var o = w[a.pot] = w[a.pot] || { id: m + "-" + a.pot, m: m, pot: a.pot }; if (v != null) o[a.f] = v; });
+    if (bad) { $("monS").textContent = askName(bad) + " isn't a number."; return; }
+    var set = [], del = [];
+    Object.keys(w).forEach(function (k) { var o = w[k], n = numAt(m, k); if (n) before.push(clean(n)); if ((n || {}).val === o.val && (n || {}).paid === o.paid) return; same = false; if (o.val == null && o.paid == null) { if (n) del.push(o.id); } else set.push(o); });
+    closeDlg(); if (same) return; putMany("nums", set); delMany("nums", del);
+    toast("Saved " + monName(m), function () { var ids = before.map(function (b) { return b.id; }); putMany("nums", before); delMany("nums", set.map(function (o) { return o.id; }).filter(function (i) { return ids.indexOf(i) < 0; })); });
+  });
+}
+
+/* ---------- Spending ---------- */
+function txMonths() { var t = todayKey().slice(0, 7); return tx.map(function (x) { return x.id; }).filter(function (m) { return m <= t; }).sort(); }
+function renderSpending() {
+  var ms = txMonths(); if (ms.indexOf(spendM) < 0) spendM = ms[ms.length - 1] || "";
+  if (!spendM) { head("Spending", ""); $("spend").innerHTML = "<div class='empty'><p>Bring in your MoneyManager file to see what you earn, spend and keep.</p><p style='margin-top:16px'><button class='btn' id='goImp'>Import a file</button></p></div>"; $("goImp").addEventListener("click", function () { setView("settings"); $("mmFile").closest("details").open = true; }); return; }
+  var i = ms.indexOf(spendM), f = flow(spendM), kept = f.i - f.e, before = ms.slice(Math.max(0, i - 6), i).map(flow), usual = {};
+  before.forEach(function (b) { Object.keys(b.c).forEach(function (c) { usual[c] = (usual[c] || 0) + b.c[c] / before.length; }); });
+  head(monName(spendM), kept >= 0 ? "You kept " + fmt(kept) + (f.i && !hidden ? ", " + Math.round(kept / f.i * 100) + "% of what you earned" : "") : "You spent " + fmt(-kept) + " more than you earned");
+  var cats = Object.keys(f.c).sort(function (a, b) { return f.c[b] - f.c[a]; }), mx = Math.max.apply(null, cats.map(function (c) { return Math.max(f.c[c], usual[c] || 0); }).concat(1)), t = Math.max(f.i, f.e, 1);
+  var h = "<div class='row' style='padding:10px 12px 0'><button class='btn line' id='spP'" + (i ? "" : " disabled") + ">Earlier</button><button class='btn line' id='spN'" + (i < ms.length - 1 ? "" : " disabled") + ">Later</button></div>";
+  h += "<div class='card' style='margin-top:12px'><div class='row'><span>Earned</span><b>" + fmt(f.i) + "</b></div><div class='bar' style='margin:6px 0 12px;width:" + f.i / t * 100 + "%'></div><div class='row'><span>Spent</span><b>" + fmt(f.e) + "</b></div><div class='bar' style='margin-top:6px;background:var(--coral);width:" + f.e / t * 100 + "%'></div></div><div style='padding:4px 20px 12px'>";
+  cats.forEach(function (c) { var u = usual[c] || 0; h += "<button class='cat' data-c='" + esc(c) + "'><span class='row'><span style='font-weight:700' dir='auto'>" + esc(c) + "</span><b>" + fmt(f.c[c]) + "</b></span><span class='track' style='display:block'><i class='" + (before.length && f.c[c] > u * 1.1 ? "over" : "") + "' style='width:" + (f.c[c] / mx * 100).toFixed(1) + "%'></i>" + (u ? "<u style='left:calc(" + (u / mx * 100).toFixed(1) + "% - 3px)'></u>" : "") + "</span></button>"; });
+  if (before.length && cats.length) h += "<p class='s mute' style='margin-top:8px'>The line is your average of the " + (before.length > 1 ? before.length + " months" : "month") + " before. Orange is over it.</p>";
+  if (f.later) h += "<p class='s mute' style='margin-top:8px'>" + count(f.later, "entry", "entries") + " with a later date " + (f.later === 1 ? "isn't" : "aren't") + " counted yet.</p>";
+  $("spend").innerHTML = h + "</div>";
+  $("spP").addEventListener("click", function () { spendM = ms[i - 1]; renderSpending(); }); $("spN").addEventListener("click", function () { spendM = ms[i + 1]; renderSpending(); });
+}
+$("spend").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-c]"); if (!b) return; var c = b.dataset.c, f = flow(spendM), l = f.rows.filter(function (r) { return r.k === "e" && r.c === c; });
+  openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>" + monName(spendM, true) + "</div><h2 dir='auto'>" + esc(c) + "</h2></div>" + X + "</div><p style='margin:4px 0 10px'><b>" + fmt(f.c[c]) + " ₪</b> in " + count(l.length, "entry", "entries") + "</p>" + l.map(function (r) { return "<div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span style='min-width:0;overflow-wrap:anywhere'><span dir='auto' style='display:block'>" + esc(r.n || r.s || c) + "</span><span class='s mute'>" + dayText(r.d) + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "") + "</span></span><b>" + fmt(r.v) + "</b></div>"; }).join(""));
+});
+
+/* ---------- Reading files: .xlsx (a zip of XML), .csv and .tsv, all on this device ---------- */
+function unzip(buf) {
+  var dv = new DataView(buf), u8 = new Uint8Array(buf), e = buf.byteLength - 22, files = {}, td = new TextDecoder();
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error("zip");
+  var n = dv.getUint16(e + 10, true), p = dv.getUint32(e + 16, true);
+  for (var i = 0; i < n; i++) {
+    var nl = dv.getUint16(p + 28, true), name = td.decode(u8.subarray(p + 46, p + 46 + nl)), lo = dv.getUint32(p + 42, true);
+    var st = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true);
+    files[name.replace(/^\//, "")] = { m: dv.getUint16(p + 10, true), d: u8.subarray(st, st + dv.getUint32(p + 20, true)) };
+    p += 46 + nl + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true);
+  }
+  return function (name) {
+    var f = files[name]; if (!f) return Promise.resolve("");
+    if (!f.m) return Promise.resolve(td.decode(f.d));
+    return new Response(new Blob([f.d]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+  };
+}
+function colNo(ref) { var c = 0, s = /^[A-Z]+/.exec(ref)[0]; for (var i = 0; i < s.length; i++) c = c * 26 + s.charCodeAt(i) - 64; return c - 1; }
+function readXlsx(buf) {
+  var get = unzip(buf), X2 = function (t) { return new DOMParser().parseFromString(t, "application/xml"); }, txt = function (el) { return Array.prototype.filter.call(el.getElementsByTagNameNS("*", "t"), function (t) { return t.parentNode.localName !== "rPh"; }).map(function (t) { return t.textContent; }).join(""); };
+  return Promise.all([get("xl/workbook.xml"), get("xl/_rels/workbook.xml.rels"), get("xl/sharedStrings.xml")]).then(function (a) {
+    var sh = X2(a[0]).getElementsByTagNameNS("*", "sheet")[0]; if (!sh) throw new Error("sheet");
+    var rid = sh.getAttribute("r:id"), path = "worksheets/sheet1.xml"; Array.prototype.forEach.call(X2(a[1]).getElementsByTagNameNS("*", "Relationship"), function (r) { if (r.getAttribute("Id") === rid) path = r.getAttribute("Target"); });
+    var ss = a[2] ? Array.prototype.map.call(X2(a[2]).getElementsByTagNameNS("*", "si"), txt) : [];
+    return get(path.charAt(0) === "/" ? path.slice(1) : "xl/" + path).then(function (t) {
+      return Array.prototype.map.call(X2(t).getElementsByTagNameNS("*", "row"), function (row) {
+        var out = []; Array.prototype.forEach.call(row.getElementsByTagNameNS("*", "c"), function (c, i) {
+          var ty = c.getAttribute("t"), v = c.getElementsByTagNameNS("*", "v")[0], ref = c.getAttribute("r"), k = ref ? colNo(ref) : i;
+          out[k] = ty === "inlineStr" ? txt(c) : !v ? "" : ty === "s" ? ss[+v.textContent] : ty === "str" || ty === "e" || ty === "d" ? v.textContent : +v.textContent;
+        });
+        for (var j = 0; j < out.length; j++) if (out[j] == null) out[j] = ""; return out;
+      });
+    });
+  });
+}
+function readText(t) {
+  t = t.replace(/^\uFEFF/, ""); var line = t.split("\n", 1)[0], sep = line.indexOf("\t") >= 0 ? "\t" : ",", rows = [[]], cell = "", q = false;
+  for (var i = 0; i < t.length; i++) { var c = t[i]; if (q) { if (c === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; } else if (c === '"') q = true; else if (c === sep) { rows[rows.length - 1].push(cell); cell = ""; } else if (c === "\n") { rows[rows.length - 1].push(cell.replace(/\r$/, "")); cell = ""; rows.push([]); } else cell += c; }
+  rows[rows.length - 1].push(cell); return rows;
+}
+function readTable(f) { return f.arrayBuffer().then(function (b) { var u = new Uint8Array(b, 0, Math.min(2, b.byteLength)); return u[0] === 80 && u[1] === 75 ? readXlsx(b) : readText(new TextDecoder().decode(b)); }); }
+/* Excel counts days from 30 December 1899. Text dates: 2026-12-28 or 12/28/2026 (MoneyManager's order) */
+function dateOf(v) {
+  if (typeof v === "number") { var d = new Date(Math.round((v - 25569) * 864e5)); return v > 20000 && v < 80000 ? d.toISOString().slice(0, 19) : null; }
+  var s = String(v).trim(), a = /^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d:\d\d(?::\d\d)?))?/.exec(s); if (a) return a[1] + "-" + a[2] + "-" + a[3] + "T" + (a[4] || "00:00:00");
+  a = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?: (\d\d:\d\d(?::\d\d)?))?/.exec(s); return a && a[1] <= 12 ? a[3] + "-" + pad(a[1]) + "-" + pad(a[2]) + "T" + (a[4] || "00:00:00") : null;
+}
+function amtOf(v) { return typeof v === "number" ? v : v === "" || v == null ? null : parseAmt(v); }
+
+/* ---------- Import: MoneyManager ----------
+   The file is the truth for the days it covers: those days are replaced, everything outside them stays. So importing twice changes nothing. */
+function mmParse(rows) {
+  var hi = rows.findIndex(function (r) { return r.indexOf("Date") >= 0 && r.indexOf("Income/Expense") >= 0 && r.indexOf("Category") >= 0; }); if (hi < 0) return null;
+  var h = rows[hi], at = function (n) { return h.indexOf(n); }, cA = at("Account"), cAm = at("ILS") >= 0 ? at("ILS") : at("Amount"), out = [], bad = 0, foreign = 0;
+  rows.slice(hi + 1).forEach(function (r) {
+    if (!r.some(function (x) { return x !== "" && x != null; })) return;
+    var d = dateOf(r[at("Date")]), v = amtOf(r[cAm]), ty = String(r[at("Income/Expense")] || ""), k = /^exp/i.test(ty) ? "e" : /^inc/i.test(ty) ? "i" : /^transfer/i.test(ty) ? "t" : ""; if (!d || v == null || !k) { bad++; return; }
+    var cu = at("Currency") >= 0 ? r[at("Currency")] : ""; if (cu && cu !== "ILS" && at("ILS") < 0) { foreign++; return; }
+    var o = { d: d.slice(0, 10), t: d.slice(11, 19), a: String(r[cA] || "").trim(), c: String(r[at("Category")] || "Other").trim(), v: v, k: k };
+    var s = String(r[at("Subcategory")] || "").trim(), n = String(r[at("Note")] || "").trim(), x = at("Description") >= 0 ? String(r[at("Description")] || "").trim() : ""; if (s) o.s = s; if (n) o.n = n; if (x) o.x = x; out.push(o);
+  });
+  return { rows: out, bad: bad, foreign: foreign };
+}
+function mmImport(p) {
+  var by = {}, lo = "9", hi = "0"; p.rows.forEach(function (r) { if (r.d < lo) lo = r.d; if (r.d > hi) hi = r.d; });
+  p.rows.forEach(function (r) { var m = r.d.slice(0, 7); (by[m] = by[m] || []).push(r); });
+  tx.forEach(function (x) { if (by[x.id] || (x.id >= lo.slice(0, 7) && x.id <= hi.slice(0, 7))) by[x.id] = (by[x.id] || []).concat(x.rows.filter(function (r) { return r.d < lo || r.d > hi; })); });
+  var set = [], del = [];
+  Object.keys(by).forEach(function (m) {
+    by[m].sort(function (a, b) { return a.d + a.t < b.d + b.t ? 1 : a.d + a.t > b.d + b.t ? -1 : 0; }); var old = tx.filter(function (x) { return x.id === m; })[0];
+    if (!by[m].length) { if (old) del.push(m); } else if (!old || canon(old.rows) !== canon(by[m])) set.push({ id: m, rows: by[m] });
+  });
+  putMany("tx", set); delMany("tx", del); return { months: set.length + del.length, lo: lo, hi: hi };
+}
+/* the account gives fields back in another order, so compare them sorted */
+function canon(rows) { return JSON.stringify(rows.map(function (r) { return ["d", "t", "a", "c", "s", "n", "x", "v", "k"].map(function (k) { return r[k] == null ? "" : r[k]; }); })); }
+function importMsg(t, bad) { $("impMsg").textContent = t; $("impMsg").className = bad ? "bad" : ""; }
+function onFile(id, fn) { $(id).addEventListener("change", function () { var f = $(id).files[0]; $(id).value = ""; if (!f) return; importMsg("Reading…"); readTable(f).then(fn).catch(function () { importMsg("Couldn't read that file. Choose the .xlsx you exported.", true); }); }); }
+onFile("mmFile", function (rows) {
+  var p = mmParse(rows); if (!p || !p.rows.length) { importMsg("That doesn't look like a MoneyManager export.", true); return; }
+  var r = mmImport(p), n = { e: 0, i: 0, t: 0 }; p.rows.forEach(function (x) { n[x.k]++; });
+  importMsg(count(p.rows.length, "entry", "entries") + " read: " + n.e.toLocaleString("en-US") + " spent, " + n.i + " earned, " + n.t + " moved.\nFrom " + dayText(r.lo) + " " + r.lo.slice(0, 4) + " to " + dayText(r.hi) + " " + r.hi.slice(0, 4) + ".\n" + (r.months ? count(r.months, "month") + " updated." : "Nothing new.") + (p.bad ? "\n" + count(p.bad, "row") + " couldn't be read." : "") + (p.foreign ? "\n" + count(p.foreign, "row") + " in another currency left out." : ""), p.bad > 0);
+});
+
+/* ---------- Import: the finance sheet ----------
+   Row with the names of the columns, then one row for each month (01-2025). Checks its own total against the sheet's. */
+function shParse(rows) {
+  var low = function (x) { return String(x).trim().toLowerCase(); }, hi = rows.findIndex(function (r) { return r.some(function (x) { return low(x) === "date"; }) && r.some(function (x) { return /^invest/.test(low(x)); }); }); if (hi < 0) return null;
+  var h = rows[hi].map(low), at = function (re) { return h.findIndex(function (x) { return re.test(x); }); };
+  var C = { date: at(/^date$/), bank: at(/^(account|bank)/), investments: at(/^invest/), crypto: at(/^crypto/), pension: at(/^pension/), total: at(/^total \(/), ip: at(/^monthly contrib/), pp: at(/^monthly pension/) }, out = [], ok = 0, off = [];
+  rows.slice(hi + 1).forEach(function (r) {
+    var m = /^(\d\d?)[-/](\d{4})$/.exec(String(r[C.date]).trim()), d = m ? m[2] + "-" + pad(m[1]) : (dateOf(r[C.date]) || "").slice(0, 7); if (!d) return;
+    var g = function (k) { return C[k] < 0 ? null : amtOf(r[C[k]]); }, v = { bank: g("bank"), investments: g("investments"), crypto: g("crypto"), pension: g("pension") }, ip = g("ip"), pp = g("pp"), all = [v.bank, v.investments, v.crypto, v.pension, ip, pp];
+    if (!all.some(function (x) { return x; })) return; /* empty months, and the line of zeros at the top */
+    POTS.forEach(function (p) { var o = { id: d + "-" + p.id, m: d, pot: p.id }, paid = p.id === "investments" ? ip : p.id === "pension" ? pp : null; if (v[p.id] != null) o.val = v[p.id]; if (paid != null) o.paid = paid; if (o.val != null || o.paid != null) out.push(o); });
+    var t = g("total"); if (t != null) { if (Math.abs(t - (v.investments || 0) - (v.crypto || 0) - (v.pension || 0)) < 1) ok++; else off.push(d); }
+  });
+  return { nums: out, ok: ok, off: off };
+}
+onFile("shFile", function (rows) {
+  var p = shParse(rows); if (!p || !p.nums.length) { importMsg("That doesn't look like your finance sheet. It needs a row with Date, Account, Investment, Crypto and Pension.", true); return; }
+  var ch = p.nums.filter(function (o) { var n = numAt(o.m, o.pot); return !n || (o.val != null && n.val !== o.val) || (o.paid != null && n.paid !== o.paid); }).map(function (o) { return Object.assign({}, numAt(o.m, o.pot), o); });
+  putMany("nums", ch); var ms = {}; p.nums.forEach(function (o) { ms[o.m] = 1; }); var i = lifetime("investments"), q = lifetime("pension"), k = Object.keys(ms).length;
+  importMsg(count(k, "month") + " read, " + (ch.length ? count(ch.length, "number") + " updated." : "nothing new.") + "\n" + (p.off.length ? "The total differs from the sheet in " + p.off.map(function (m) { return monName(m, true); }).join(", ") + "." : "All " + p.ok + " monthly totals match the sheet.") + "\nInvestments: " + fmt(i.paid) + " paid in, " + sgn(i.grow) + " growth.\nPension: " + fmt(q.paid) + " paid in, " + sgn(q.grow) + " growth.\nCompare these with the lines beside your sheet.", p.off.length > 0);
+});
+
+/* ---------- Settings ---------- */
+function renderSettings() {
+  var P = pref(), th = lsRaw("gb-theme") || "night"; head("Settings", "");
+  $("goalState").textContent = P.goal ? fmt(P.goal) + " ₪" : "No goal yet"; $("goal").value = P.goal ? P.goal.toLocaleString("en-US") : ""; $("leaf").value = P.leaf.toLocaleString("en-US");
+  $("impState").textContent = tx.length || nums.length ? count(tx.length, "month") + " of spending" : "Bring in your history";
+  $("dues").innerHTML = ASKS.map(function (a) { var d = P.dues[a.id] || a.day, o = ""; for (var i = 1; i <= 28; i++) o += "<option" + (i === d ? " selected" : "") + ">" + i + "</option>"; return "<label class='fld'><span>" + askName(a) + "</span><select data-due='" + a.id + "'>" + o + "<option value='31'" + (d === 31 ? " selected" : "") + ">Last day</option></select></label>"; }).join("");
+  $("themeState").textContent = { night: "Night", day: "Day", auto: "Auto" }[th]; $("themeSeg").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.th === th)); });
+}
+$("goal").addEventListener("change", function () { var v = $("goal").value.trim() ? parseAmt($("goal").value) : 0; if (v == null || v < 0) { toast("Type a number, or leave it empty"); renderSettings(); return; } setPref({ goal: v }); });
+$("leaf").addEventListener("change", function () { var v = parseAmt($("leaf").value); if (!v || v < 100) { toast("Use 100 or more"); renderSettings(); return; } lastLeaves = null; setPref({ leaf: v }); });
+$("dues").addEventListener("change", function (e) { var s = e.target.closest("[data-due]"); if (!s) return; var d = clean(pref().dues); d[s.dataset.due] = +s.value; setPref({ dues: d }); });
+function paintTheme() {
+  var t = lsRaw("gb-theme") || "night"; if (t === "auto") t = matchMedia("(prefers-color-scheme: light)").matches ? "day" : "night";
+  document.documentElement.dataset.theme = t; document.querySelector('meta[name="theme-color"]').setAttribute("content", t === "day" ? "#DDEBE5" : "#10201C");
+}
+$("themeSeg").addEventListener("click", function (e) { var b = e.target.closest("[data-th]"); if (!b) return; try { localStorage.setItem("gb-theme", b.dataset.th); } catch (x) {} paintTheme(); renderSettings(); });
+matchMedia("(prefers-color-scheme: light)").addEventListener("change", paintTheme);
+
+/* ---------- Backup ---------- */
+$("bkDown").addEventListener("click", function () {
+  var blob = new Blob([JSON.stringify({ app: "goldbox", v: 1, at: new Date().toISOString(), nums: nums, tx: tx, sets: sets })], { type: "application/json" }), a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "goldbox-backup-" + todayKey() + ".json"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  $("bkMsg").textContent = "Backup made: " + count(nums.length, "number") + " and " + count(tx.length, "month") + " of spending.";
+});
+/* merges, never wipes: what is in the app but not in the file stays */
+$("bkFile").addEventListener("change", function () {
+  var f = $("bkFile").files[0]; $("bkFile").value = ""; if (!f) return;
+  f.text().then(function (t) {
+    var j; try { j = JSON.parse(t); } catch (e) { j = null; }
+    if (!j || j.app !== "goldbox" || !Array.isArray(j.nums)) { $("bkMsg").textContent = "That isn't a Goldbox backup."; return; }
+    var isN = function (x) { return x == null || (typeof x === "number" && isFinite(x)); };
+    var n = j.nums.filter(function (o) { return o && /^\d{4}-\d\d$/.test(o.m) && potOf(o.pot) && o.id === o.m + "-" + o.pot && isN(o.val) && isN(o.paid); });
+    var x = (j.tx || []).filter(function (o) { return o && /^\d{4}-\d\d$/.test(o.id) && Array.isArray(o.rows) && o.rows.every(function (r) { return r && /^\d{4}-\d\d-\d\d$/.test(r.d) && typeof r.v === "number" && /^[eit]$/.test(r.k); }); });
+    var s = (j.sets || []).filter(function (o) { return o && o.id === "main" && isN(o.goal) && typeof o.leaf === "number" && o.leaf >= 100; });
+    putMany("nums", n); putMany("tx", x); putMany("sets", s); $("bkMsg").textContent = "Restored " + count(n.length, "number") + " and " + count(x.length, "month") + " of spending. Anything not in the backup was left as it is.";
+  }).catch(function () { $("bkMsg").textContent = "Couldn't restore that file."; });
+});
+
+/* ---------- New versions ----------
+   Asks for a new version on return and every 15 minutes, and starts again by itself, never while a window is open or something is being typed. */
+var busyAt = 0; ["pointerdown", "keydown"].forEach(function (k) { document.addEventListener(k, function () { busyAt = Date.now(); }, true); });
+function newer(reg) {
+  if (window.caches) caches.keys().then(function (k) { var v = Math.max.apply(null, k.map(function (x) { return +(/^goldbox-v(\d+)-/.exec(x) || [0, 0])[1]; }).concat(0)); if (v) $("verSay").textContent = "Goldbox version " + v + ". New versions load by themselves."; }).catch(function () {});
+  var sw = navigator.serviceWorker, had = !!sw.controller, wait = null, last = Date.now();
+  var again = function () { clearTimeout(wait); var a = document.activeElement; if (dlg.open || (a && /^(INPUT|SELECT)$/.test(a.tagName)) || navigator.onLine === false || (!document.hidden && Date.now() - busyAt < 8000)) { wait = setTimeout(again, 3000); return; } location.reload(); };
+  sw.addEventListener("controllerchange", function () { if (!had) { had = true; return; } again(); });
+  var ask = function () { last = Date.now(); reg.update().catch(function () {}); };
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - last > 6e4) ask(); }); setInterval(function () { if (!document.hidden) ask(); }, 9e5);
+}
+
+/* ---------- Start ---------- */
+(function start() {
+  var t = lsGet("gb-tab", "garden"); setView(VIEWS.indexOf(t) >= 0 ? t : "garden"); paintTheme();
+  try { if (sessionStorage.getItem("gb-signedout")) { sessionStorage.removeItem("gb-signedout"); toast("Signed out. Your garden is safe in your account."); } } catch (e) {}
+  startSync();
+  if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").then(newer).catch(function () {});
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { renderAll(); paintSync(); } });
+})();
+</script>
+</body>
+</html>
