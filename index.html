@@ -81,7 +81,13 @@ summary>span:first-child{flex:1;min-width:0}
 summary .v{color:var(--mute);font-weight:500;font-size:14px;text-align:right}
 .grp{background:var(--card);border-radius:20px;padding:0 16px;margin:0 12px 12px}
 .grp>details+details{border-top:1px solid var(--line)}.grp>details>div{padding:2px 0 18px}
-.sec{margin:0 12px 12px}.sec>summary{padding:0 8px;font-size:18px}.sec>div{padding-top:2px}.sec.inner{margin:0 0 4px}.sec.inner>summary{font-size:16px}
+/* a folding section is one card from its title to its end; one inside another (details.in) is a box in the other shade, so every beginning and end shows */
+.sec{margin:0 12px 12px;background:var(--card);border-radius:20px;--p:16px;padding:0 var(--p)}.sec>summary{font-size:18px;padding:4px 0}.sec>div{padding:14px 0 16px}
+.sec[open]>summary,details.in[open]>summary{border-bottom:1px solid var(--line)}.sec>div>.card{background:none;border-radius:0;padding:0!important}
+details.in{background:var(--bg);border-radius:14px;margin:8px 0;padding:0 14px;--field:var(--card)}details.in>summary{padding:4px 0;min-height:52px}details.in>div{padding:10px 0 12px}
+details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 8px;padding:0 10px}
+.sec .item{background:var(--bg)}details.in .item{background:var(--card)}.sec .item:last-child{margin-bottom:0}
+@media(max-width:350px){.sec{--p:12px}details.in .ln b{white-space:normal}details.in{padding:0 10px}details.in select{max-width:150px!important}}
 .item{background:var(--card);border-radius:16px;margin-bottom:8px}.item>summary{padding:8px 16px;min-height:60px}.item>div{padding:0 16px 16px}
 .item .track{display:block}
 .ln{border-top:1px solid var(--line);padding:10px 0}.sec .card .ln:first-child{border-top:0}.ln>span{min-width:0;overflow-wrap:anywhere}.ln b{white-space:nowrap}
@@ -625,7 +631,7 @@ function openPot(id) {
   var gc = p.paid ? compare(id) : null; if (gc) h += line("Grew since " + monName(gc.from, true), "<b>" + pc(gc.mine) + "</b>", gc.idx != null ? "The " + idxName(gc.k) + " made " + pc(gc.idx) + (hedged(gc.k) ? " in dollars, and your fund is hedged" : " in shekels") : "");
   if (id === "investments") h += buysHtml(r);
   if (id === "bank" && r && r.parts) h += "<div style='margin-top:14px'>" + PARTS.map(function (q) { return line(q.name, "<b>" + fmt(r.parts[q.id]) + "</b>"); }).join("") + "</div>";
-  if (s.length > 1) h += "<div style='border-top:1px solid var(--line);margin-top:" + (p.paid && L.paid ? 0 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { return line(monName(x.m), "<b>" + fmt(x.v[id]) + "</b>", x.d ? chg(x.d[id]) + inOut(x, id) : ""); }).join(""), { cls: "in" }) + "</div>";
+  if (s.length > 1) h += "<div style='margin-top:" + (p.paid && L.paid ? 8 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { return line(monName(x.m), "<b>" + fmt(x.v[id]) + "</b>", x.d ? chg(x.d[id]) + inOut(x, id) : ""); }).join(""), { cls: "in" }) + "</div>";
   h += "<button class='btn wide' id='potEdit' style='margin-top:14px'>Update " + p.name.toLowerCase() + "</button>";
   openDlg(h);
   $("potEdit").addEventListener("click", function () { var t = todayKey(), m = t.slice(0, 7), back = +t.slice(8) <= 15 ? monAdd(m, -1) : m; /* early in a month you are still filling in the one before */ askNext(ASKS.filter(function (a) { return a.pot === id; }).map(function (a) { return { a: a, m: back }; })); });
@@ -786,7 +792,7 @@ function growSection() {
   if (inv) h += growRow("Investments", inv, inv.k ? idxName(inv.k) + (hedged(inv.k) ? ", hedged" : "") : "");
   if (pen) h += growRow("Pension", pen, [own(pen), pen.k ? idxName(pen.k) + (hedged(pen.k) ? ", hedged" : "") : ""].filter(Boolean).join(", "));
   if (cr) h += growRow("Crypto", cr, [own(cr), "Bitcoin"].filter(Boolean).join(", ") + ". Yours is the whole change, with anything you bought or sold");
-  h += "</div><div style='border-top:1px solid var(--line)'>" + (inv ? gapHtml("investments", inv) : "") + "</div>" + (pen ? "<div style='border-top:1px solid var(--line)'>" + gapHtml("pension", pen) + "</div>" : "") + "<p class='s mute' style='padding-top:8px'>Money you put in isn't counted as growth. The bank isn't here, because it changes with pay and spending.</p>";
+  h += "</div><div>" + (inv ? gapHtml("investments", inv) : "") + "</div>" + (pen ? "<div>" + gapHtml("pension", pen) + "</div>" : "") + "<p class='s mute' style='padding-top:8px'>Money you put in isn't counted as growth. The bank isn't here, because it changes with pay and spending.</p>";
   var pick = function (id, v, k, t) {
     return "<label class='row' style='min-height:54px'><span>" + t + "</span><select data-set='" + id + "' style='height:46px;border:0;border-radius:10px;background:var(--field);padding:0 10px;font-weight:800;max-width:190px'>" + fundList(v) + "<option value='other'" + (v === "other" ? " selected" : "") + ">Something else</option></select></label>" +
       (k && !market.i[plain(k)].ils ? "<label class='row' style='min-height:44px'><span class='s mute'>Currency hedged, so the dollar rate doesn't count</span><input type='checkbox' data-hedge='" + (id === "inv" ? "invH" : "penH") + "' style='width:24px;height:24px;flex:none;accent-color:var(--gold)'" + (hedged(k) ? " checked" : "") + "></label>" : "");
@@ -794,7 +800,7 @@ function growSection() {
   if (market) h += "<div class='ln' style='margin-top:6px'>" + (inv ? pick("inv", P.inv || "sp500", inv.k, "You invest in") : "") + (pen ? pick("penIs", P.penIs || "sp500", pen.k, "Your pension follows") : "") + "</div>";
   if (inv && inv.alt != null) h += "<div class='ln' style='margin-top:6px'><p class='s mute'>The same deposits on the same months, all in " + (fund(inv.k) ? "the fund" : "the index") + "</p><div class='row'><span>Would be worth</span><b>" + fmt(inv.alt) + "</b></div><div class='row'><span>Yours are worth</span><b>" + fmt(inv.v) + "</b></div><div class='row'><span>Difference</span><b>" + sgn(inv.v - inv.alt) + "</b></div></div>";
   h += vsHtml(versus());
-  if (inv) h += "<div style='border-top:1px solid var(--line);margin-top:6px'>" + fold("growm", "<span>Month by month</span>", inv.l.slice().reverse().map(function (s) { return growRow(monName(s.b), { mine: s.r, idx: s.i }, s.blank ? "No deposit filled in" : ""); }).join(""), { cls: "in" }) + "</div>";
+  if (inv) h += "<div>" + fold("growm", "<span>Yours and the market, month by month</span>", inv.l.slice().reverse().map(function (s) { return growRow(monName(s.b), { mine: s.r, idx: s.i }, s.blank ? "No deposit filled in" : ""); }).join(""), { cls: "in" }) + "</div>";
   return fold("grow", "<span>Your growth and the market</span>" + (inv ? "<span class='v'>" + pc(inv.mine) + "</span>" : ""), h + "</div>", { open: true });
 }
 $("months").addEventListener("click", function (e) {
@@ -837,8 +843,8 @@ function vsHtml(c) {
   if (!same) h += "<p class='s mute' style='margin-top:6px'>They hold different shares, so one can swing much more than the other.</p>";
   h += "<div style='margin-top:14px'>" + growChart(c) + "</div>";
   if (c.wa) h += "<div class='ln' style='margin-top:12px'><p class='s mute'>Your money and deposits, by " + monName(c.wm, true) + "</p><div class='row'><span>In your fund</span><b>" + fmt(c.wa) + "</b></div><div class='row'><span>In the other</span><b>" + fmt(c.wb) + "</b></div><div class='row'><span>Difference</span><b>" + chg(c.wa - c.wb) + "</b></div></div>";
-  h += "<div style='border-top:1px solid var(--line)'>" + fold("vsm", "<span>Month by month</span><span class='v'>Yours won " + won + " of " + c.months.length + "</span>", "<div class='s mute' style='display:grid;grid-template-columns:1fr 72px 72px;gap:0 8px;padding-bottom:6px'><span></span><span style='text-align:right'>Yours</span><span style='text-align:right'>Other</span></div>" + c.months.slice().reverse().map(function (m) { return growRow(monName(m.m), { mine: m.a, idx: m.b }, ""); }).join(""), { cls: "in" }) + "</div>";
-  return "<div style='border-top:1px solid var(--line);margin-top:6px'>" + fold("vs", "<span>Your fund and another one</span><span class='v'>" + pts(d) + "</span>", h + "<p class='s mute'>What was, not what will be. Changing funds can cost tax and fees that aren't counted here.</p>", { cls: "in" }) + "</div>";
+  h += "<div>" + fold("vsm", "<span>Month by month</span><span class='v'>Yours won " + won + " of " + c.months.length + "</span>", "<div class='s mute' style='display:grid;grid-template-columns:1fr 72px 72px;gap:0 8px;padding-bottom:6px'><span></span><span style='text-align:right'>Yours</span><span style='text-align:right'>Other</span></div>" + c.months.slice().reverse().map(function (m) { return growRow(monName(m.m), { mine: m.a, idx: m.b }, ""); }).join(""), { cls: "in" }) + "</div>";
+  return "<div>" + fold("vs", "<span>Your fund and another one</span><span class='v'>" + pts(d) + "</span>", h + "<p class='s mute'>What was, not what will be. Changing funds can cost tax and fees that aren't counted here.</p>", { cls: "in" }) + "</div>";
 }
 
 /* ---------- Purchases ----------
@@ -850,7 +856,7 @@ function buysHtml(r) {
   h += rows.slice(0, 6).join("") + (rows.length > 6 ? fold("buys-old", "<span>Older</span><span class='v'>" + (rows.length - 6) + "</span>", rows.slice(6).join(""), { cls: "in" }) : "");
   if (l.length && !all) h += "<p class='s mute' style='padding:6px 0'>" + (l.some(function (b) { return b.o; }) ? "Fill in the units of every purchase" : "Add the units you had before your first purchase here") + ", and Goldbox can check your total against the fund's price.</p>";
   if (l.length && all && !fund(k)) h += "<p class='s mute' style='padding:6px 0'>Choose your fund under Months, Your growth and the market, to check these against its price.</p>";
-  return "<div style='border-top:1px solid var(--line);margin-top:10px'>" + fold("buys", "<span>What you bought</span>" + (l.length ? "<span class='v'>" + count(l.filter(function (b) { return !b.o; }).length, "purchase") + "</span>" : ""), h + "<button class='btn line wide' data-buy='' style='margin-top:8px'>Add a purchase</button>", { cls: "in" }) + "</div>";
+  return "<div>" + fold("buys", "<span>What you bought</span>" + (l.length ? "<span class='v'>" + count(l.filter(function (b) { return !b.o; }).length, "purchase") + "</span>" : ""), h + "<button class='btn line wide' data-buy='' style='margin-top:8px'>Add a purchase</button>", { cls: "in" }) + "</div>";
 }
 function openBuy(id) {
   var l = pref().buys || [], b = l.filter(function (x) { return x.id === id; })[0], n = b || { d: todayKey() };
@@ -934,7 +940,7 @@ function growthChart(s) {
     h += '<polygon fill="var(--' + p + ')" points="' + up.map(function (v, i) { return X1(i) + "," + Y(v); }).join(" ") + " " + base.map(function (v, i) { return X1(i) + "," + Y(v); }).reverse().join(" ") + '"/>'; base = up;
   });
   h = '<svg viewBox="0 0 390 190" preserveAspectRatio="none" style="display:block;width:100%;height:190px" role="img" aria-label="Your total by month, split by pot">' + h + '</svg><div class="row s mute" style="padding:6px 20px"><span>' + monName(l[0].m) + "</span><span>" + monName(l[l.length - 1].m) + '</span></div><div class="s" style="display:flex;gap:14px;flex-wrap:wrap;padding:2px 20px">' + POTS.map(function (p) { return '<span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--' + p.id + ')"></i>' + p.name + "</span>"; }).join("") + "</div>";
-  return fold("chart", "<span>Growth over time</span>", "<div style='margin:0 -12px'>" + h + "</div>");
+  return fold("chart", "<span>Growth over time</span>", "<div style='margin:0 calc(var(--p) * -1)'>" + h + "</div>");
 }
 /* how much of a pot's change was put in, the rest is the market. Moving money to investments also lowers the bank, so the total counts it once */
 function inOut(x, id) { return x.paid[id] ? ": " + fmt(x.paid[id]) + (id === "pension" ? " paid in, " : " moved in, ") + chg(x.d[id] - x.paid[id]) + " market" : ""; }
@@ -1041,7 +1047,7 @@ function renderSpending() {
       l.slice(0, 8).map(function (r) { return entryLine(r, dayText(r.d) + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "")); }).join("") + (l.length > 8 ? "<button class='btn line wide' data-c='" + esc(c) + "'>See all " + l.length + "</button>" : ""), { cls: "item", name: "cat" });
   };
   var few = cats.length > 7 ? 6 : cats.length, rest = cats.slice(few);
-  var body = cats.slice(0, few).map(item).join("") + (rest.length ? fold("small", "<span>" + rest.length + " smaller ones</span><span class='v'>" + fmt(rest.reduce(function (a, c) { return a + f.c[c]; }, 0)) + "</span>", rest.map(item).join(""), { cls: "sec inner" }) : "");
+  var body = cats.slice(0, few).map(item).join("") + (rest.length ? fold("small", "<span>" + rest.length + " smaller ones</span><span class='v'>" + fmt(rest.reduce(function (a, c) { return a + f.c[c]; }, 0)) + "</span>", rest.map(item).join(""), { cls: "in" }) : "");
   if (before.length && cats.length) body += "<p class='s mute' style='padding:4px 8px 0'>The line is your average of the " + (before.length > 1 ? before.length + " months" : "month") + " before. Orange is over it.</p>";
   if (cats.length) h += fold("spent", "<span>What you spent on</span><span class='v'>" + count(cats.length, "category", "categories") + "</span>", body, { open: true });
   [["i", "What you earned", "earned"], ["t", "Moved between accounts", "moved"]].forEach(function (g) {
@@ -1349,7 +1355,7 @@ function openSlip(m, got) {
   openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>Payslip for the work in</div><h2>" + monName(m, true) + "</h2></div>" + X + "</div>" +
     (got ? "<p style='margin-top:8px'>" + (n ? count(n, "number") + " found in the file. Compare them with the payslip before you save." : "No numbers could be recognised in this file. Type them once, and Goldbox remembers where they are for next month.") + "</p>" : "<p class='mute' style='margin-top:8px'>Total pay and what was paid to your bank are needed. Leave out what you can't find, and it won't be checked.</p>") +
     "<form id='slipF'><label class='fld'><span>Month</span><select id='slipFM'>" + list.slice().reverse().map(function (k) { return "<option value='" + k + "'" + (k === m ? " selected" : "") + ">" + MN[k.slice(5) - 1].slice(0, 3) + " " + k.slice(0, 4) + "</option>"; }).join("") + "</select></label>" +
-    SLIP.filter(function (g) { return !g.more; }).map(grp).join("") + "<details" + (more.some(function (g) { return g.f.some(function (f) { return v[f[0]] != null; }); }) ? " open" : "") + "><summary><span>More from the payslip</span></summary><div>" + more.map(grp).join("") + "</div></details>" +
+    SLIP.filter(function (g) { return !g.more; }).map(grp).join("") + "<details class='in'" + (more.some(function (g) { return g.f.some(function (f) { return v[f[0]] != null; }); }) ? " open" : "") + "><summary><span>More from the payslip</span></summary><div>" + more.map(grp).join("") + "</div></details>" +
     (got ? "<button type='button' class='mute' id='slipRep' style='min-height:44px;text-decoration:underline'>Numbers missing? See a report for Claude</button>" : "") + (got && got.lines ? "<p class='mute' style='margin-top:12px'>Also found: " + got.lines.length + " pay lines that add up to total pay" + (got.cuts ? ", and " + got.cuts.length + " lines taken off" : "") + ".</p>" : "") +
     "<p id='slipS' role='alert' class='bad' style='margin-top:12px'></p><button class='btn wide' style='margin-top:8px'>Save and check</button></form>" + (s ? "<button class='btn wide' id='slipDel' style='background:none;color:var(--coralT);margin-top:6px'>Remove this payslip</button>" : ""));
   $("slipF").addEventListener("submit", function (e) {
@@ -1741,7 +1747,7 @@ function openAtt(a, toks, next) {
   var r = otRules(), saved = false;
   openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>Attendance paid with</div><h2>" + monName(a.id, true) + "</h2></div>" + X + "</div><p class='mute' style='margin-top:8px'>" + count(a.days.length, "day") + ", " + dayText(a.days[0].d) + " to " + dayText(a.days[a.days.length - 1].d) + ". Compare the hours with the report. Type 0 for a day that shouldn't count.</p><form id='attF'>" +
     a.days.map(function (x, i) { var t = Math.round(x.h * 60); return "<label class='fld'><span>" + ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dow(x.d)] + ", " + dayText(x.d) + "<br><span class='s mute'>" + (x.a ? x.a + " to " + x.b : "No times") + (x.x ? ", <bdi>" + esc(x.x) + "</bdi>" : "") + "</span></span><input data-i='" + i + "' inputmode='text' autocomplete='off' value='" + Math.floor(t / 60) + ":" + pad(t % 60) + "'></label>"; }).join("") +
-    "<details><summary><span>When shifts were meant to start</span></summary><div><p class='s mute'>Guessed to the half hour. Someone more than 22 minutes late looks early for the next half hour, so correct the ones that are wrong.</p>" + a.days.map(function (x, i) { return x.a ? "<label class='fld'><span>" + dayText(x.d) + "<br><span class='s mute'>You came at " + x.a + "</span></span><input data-st='" + i + "' inputmode='text' autocomplete='off' value='" + startOf(x) + "'></label>" : ""; }).join("") + "</div></details>" +
+    "<details class='in'><summary><span>When shifts were meant to start</span></summary><div><p class='s mute'>Guessed to the half hour. Someone more than 22 minutes late looks early for the next half hour, so correct the ones that are wrong.</p>" + a.days.map(function (x, i) { return x.a ? "<label class='fld'><span>" + dayText(x.d) + "<br><span class='s mute'>You came at " + x.a + "</span></span><input data-st='" + i + "' inputmode='text' autocomplete='off' value='" + startOf(x) + "'></label>" : ""; }).join("") + "</div></details>" +
     "<p id='attS' role='alert' class='bad' style='margin-top:12px'></p><button class='btn wide'>Save and check</button></form>" + (toks ? "<button type='button' class='mute' id='attRep' style='min-height:44px;text-decoration:underline'>Days missing or wrong? See a report for Claude</button>" : "<button class='btn wide' id='attDel' style='background:none;color:var(--coralT);margin-top:6px'>Remove this report</button>"));
   $("attF").addEventListener("submit", function (e) {
     e.preventDefault(); var bad = "", days = a.days.map(function (x, i) { var h = toH($("attF").querySelector("[data-i='" + i + "']").value); if (h == null || h > 24) bad = bad || dayText(x.d); var y = clean(x); if (Math.abs(h - x.h) > .009) { y.h = h; delete y.q; delete y.p; } var e2 = $("attF").querySelector("[data-st='" + i + "']"), t = e2 && e2.value.trim(); if (t && t !== startOf(x)) { var z = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(t); if (z) y.st = pad(z[1]) + ":" + z[2]; else bad = bad || dayText(x.d); } return y; }); if (bad) { $("attS").textContent = "The hours of " + bad + " aren't right. Type them like 9:30."; return; }
