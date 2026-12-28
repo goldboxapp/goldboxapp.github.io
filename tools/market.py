@@ -4,10 +4,13 @@ Indexes are kept by month, started at 100. A source that fails leaves the old fi
 import csv, datetime as dt, io, json, os, re, sys, time, urllib.parse, urllib.request
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "market.json")
 START = "2015-12"
-# words that make an event worth showing for a market: the strong ones anywhere, the others only among business news
-US = (r"stock markets?|stock exchange|S&P 500|Nasdaq|Dow Jones|Wall Street|bear market|sell-?off", r"Federal Reserve|interest rates?|inflation|tariffs?|recession|\bbanks?\b|unemployment|bond|debt|oil prices?|trade war|shares|default|credit rating")
-IL = (r"shekel|Tel Aviv Stock|Bank of Israel|Israeli economy|Israel's credit", r"Israel\w*")
-COIN = (r"bitcoin|cryptocurrenc\w+|crypto exchange|ethereum", r"\bcrypto\b|blockchain")
+# words that make an event worth showing for a market: (on their own, only among business news and together with the third)
+US = (r"\bS&P 500|Nasdaq(?! Dubai)|Dow Jones|Wall Street(?! Journal)|(?:U\.S\.|American|global|world) (?:stocks?|markets?|equit\w+)|stock market crash|Black Monday",
+      r"Federal Reserve (?:raises|cuts|hikes|lowers|keeps|chair)|interest rates?|inflation|tariffs?|recession|bank failure|bank run|bond market|Treasury|oil prices?|crude|trade war|debt ceiling|credit rating|government shutdown|layoffs|Nvidia|artificial intelligence",
+      r"United States|\bU\.S\.|\bUS\b(?!\$)|Trump|Biden|global|worldwide|Brent|OPEC")
+IL = (r"\bshekel|Tel Aviv Stock|Bank of Israel|Israeli? economy|Israel's (?:credit|economy|sovereign)", r"credit rating|budget|interest rates?|inflation|deficit|gross domestic|high-tech|acqui\w+", r"Israel")
+COIN = (r"\bbitcoin|ethereum|crypto(?:currency)? (?:market|exchange|crash|firm|hedge)|FTX|Binance|stablecoin", r"cryptocurrenc\w+|\bcrypto\b", r"regulat\w+|\bban|fraud|hack|theft|stolen|collapse|lawsuit|legal")
+DOWN = r"\b(?:falls?|fell|fallen|drops?|dropp\w+|plung\w+|plummet\w*|crash\w*|declin\w+|sell-?offs?|slump\w*|tumbl\w+|lowest|worst|loses?|losses|bear market)\b"
 # key: name, Yahoo symbol, counted in shekels, words for the news
 INDEX = {
     "sp500": ("S&P 500", "^SP500TR", False, US),
@@ -88,12 +91,14 @@ def plain(line):
 
 def news(words, m):
     """what happened that month and has to do with this market: the strongest matches, at most two a week"""
-    strong, weak = words; found = []
+    strong, weak, with_ = words; found, seen = [], set()
     for day, sec, line in days_of(m):
         t, u, who = plain(line)
-        if not u or len(t) < 30: continue
+        if not u or len(t) < 30 or u in seen: continue
+        seen.add(u)
         hits = lambda w: len({x.lower() for x in re.findall(w, t, re.I)})
-        score = 3 * hits(strong) + (hits(weak) if "conom" in sec or "usiness" in sec else 0)
+        biz = "conom" in sec or "usiness" in sec; score = 3 * hits(strong) + (hits(weak) if biz and hits(with_) else 0)
+        if score and re.search(DOWN, t, re.I): score += 2
         if score: found.append((-score, day, t, u, who))
     per, out = {}, []
     for sc, day, t, u, who in sorted(found):
@@ -124,10 +129,10 @@ def main():
         ends = sorted(m for m in ms if ms[m][0]); box = new["news"].setdefault(k, {})
         for a, b in list(zip(ends, ends[1:]))[-60:]:
             p = ms[b][0] / ms[a][0] - 1
-            if p > lim or box.get(b, {}).get("l"): continue
+            if p > lim or b in box and (box[b]["l"] or b < ends[-1]): continue  # an empty month is looked at again only while it is the last one
             try: l = news(words, b)
             except Exception as e: bad.append(f"news {k} {b}: {e}"); continue
-            if l: box[b] = {"p": round(p, 4), "l": l}
+            box[b] = {"p": round(p, 4), "l": l}
     new["i"] = {k: new["i"][k] for k in [*INDEX, *FUNDS] if k in new["i"]}
     if {k: v for k, v in new.items() if k != "at"} != {k: v for k, v in old.items() if k != "at"}:
         new["at"] = dt.date.today().isoformat(); json.dump(new, open(OUT, "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":")); print("updated")
