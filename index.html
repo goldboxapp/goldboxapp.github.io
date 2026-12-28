@@ -165,7 +165,7 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .now{height:44px;margin:-7px -8px -7px 0;padding:0 8px;font-weight:700;text-decoration:underline;text-underline-offset:3px;flex:none}
 .face{padding-top:2px}
 .lcd .seg{padding:2px 0 0;gap:8px}.lcd .seg button{flex:1;height:44px;text-align:center;border-radius:8px;color:var(--ink);font-size:15px;font-weight:600;box-shadow:inset 0 0 0 2px var(--line)}.lcd .seg [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700;box-shadow:none}
-#goalBar{position:relative;height:36px;border:2px solid var(--ink);margin:8px 0;padding:3px;font-size:14.5px;font-weight:700;line-height:26px;overflow:hidden}
+#goalBtn{display:block;width:100%;min-height:44px;text-align:left;margin:8px 0}#goalWhen{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:15px;line-height:1.35;padding-top:5px}#goalWhen svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.5}#goalBar[hidden]{display:none}#goalBar{display:block;position:relative;height:36px;border:2px solid var(--ink);padding:3px;font-size:14.5px;font-weight:700;line-height:26px;overflow:hidden}
 #goalBar i{position:absolute;left:3px;top:3px;bottom:3px;background:var(--cell)}#goalBar span{position:relative;display:flex;justify-content:space-between;padding:0 7px;white-space:nowrap}
 .add{position:relative;display:inline-flex;align-items:center;gap:4px;flex:none;height:30px;padding:0 11px 0 7px;border-radius:15px;box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink);font-size:14px;font-weight:700}.add::after{content:"";position:absolute;inset:-7px -4px}.add svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}#bars>.add{margin:4px 0 12px}.add.hot{background:#FF5A1F;color:#1C1E21;box-shadow:none}.why{display:block;min-height:26px;margin-bottom:6px;font-size:14px;font-weight:600;color:var(--down);text-align:left;text-decoration:underline}
 [data-view=months] .lsub{min-height:44px}[data-view=months] .lcd .moved{line-height:1.35}
@@ -231,7 +231,7 @@ nav [aria-current]{background:#C9D6BC;color:#18220F}
  <div class="ltop"><div id="lnav"></div><div><button class="ico" id="eye" aria-label="Hide amounts"></button><button class="ico" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 5.0L10.4 2.1L13.6 2.1L13.8 5.0L15.7 5.8L17.9 3.9L20.1 6.1L18.2 8.3L19.0 10.2L21.9 10.4L21.9 13.6L19.0 13.8L18.2 15.7L20.1 17.9L17.9 20.1L15.7 18.2L13.8 19.0L13.6 21.9L10.4 21.9L10.2 19.0L8.3 18.2L6.1 20.1L3.9 17.9L5.8 15.7L5.0 13.8L2.1 13.6L2.1 10.4L5.0 10.2L5.8 8.3L3.9 6.1L6.1 3.9L8.3 5.8Z"/><circle cx="12" cy="12" r="3"/></svg><span class="dot" id="syncDot"></span></button></div></div>
  <div class="lmain"><div style="min-width:0"><h1 class="big" id="title"></h1><div id="digits" aria-hidden="true"></div></div><div id="side"></div></div>
  <div class="lsub"><div id="kicker"></div><span id="lnow"></span></div>
- <div class="face" data-for="months"><div id="bars"></div><div id="goalBar" hidden></div><div class="seg" id="lens"><button data-l="all">Everything</button><button data-l="long">Long-term only</button></div></div>
+ <div class="face" data-for="months"><div id="bars"></div><button id="goalBtn"><span id="goalBar" hidden></span><span id="goalWhen"></span></button><div class="seg" id="lens"><button data-l="all">Everything</button><button data-l="long">Long-term only</button></div></div>
  <div class="face" data-for="days" id="calBox"></div>
  <div class="face" data-for="slip" id="slipBox"></div>
 </div></div>
@@ -803,6 +803,7 @@ function renderTop(x) {
   $("pots").innerHTML = POTS.map(function (p) { return "<button data-pot='" + p.id + "'" + (on(p) ? "" : " style='opacity:.5'") + "><span>" + p.name + "</span><b>" + fmt(x ? x.v[p.id] : 0) + "</b>" + gl(p.id) + "</button>"; }).join("");
   var g = $("goalBar"), part = P.goal ? Math.max(0, Math.min(1, total / P.goal)) : 0; g.hidden = !P.goal || !x;
   g.innerHTML = (hidden ? "" : "<i style='width:calc((100% - 6px) * " + part.toFixed(3) + ")'></i>") + "<span><b>Your goal, " + fmt(P.goal) + "</b><b>" + (hidden ? "•••" : Math.floor(part * 100) + "%") + "</b></span>";
+  $("goalBtn").hidden = !x; $("goalWhen").innerHTML = "<span>" + goalSay(goalPlan(lens, P.goal)) + "</span>" + ARR(1);
 }
 function dayText(d) { var p = d.split("-"); return +p[2] + " " + MN[p[1] - 1]; }
 function names(l) { var n = l.map(function (x, i) { var t = askName(x.a); return i && x.a !== MM ? t.charAt(0).toLowerCase() + t.slice(1) : t; }); return n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0]; }
@@ -918,6 +919,55 @@ function openBefore() {
   openDlg(h + "<button class='btn line wide' id='penBack' style='margin-top:14px'>Back to pension</button>"); $("penBack").addEventListener("click", function () { openPot("pension"); });
   $("penJob").addEventListener("change", function () { if ($("penJob").value) { setPref({ job: $("penJob").value }); openBefore(); } });
 }
+
+/* ---------- When you reach the goal: an estimate ----------
+   Goes on from the last month, one month at a time, with your own averages. Investments and pension: what you put in, the average of the last 12 months, and
+   growth by itself, the average of every month since the pot's first count (spans, so deposits are never taken for growth, nor is what was already there).
+   Bank and crypto: their average change in shekels over the last 12 months. Crypto isn't compounded, one good year would run away with it.
+   Moving money from the bank to investments lowers one and raises the other, so it counts once. f = the part of the growth to count on: 1, a half or none.
+   A bank that shrinks may go below 0 in the sum: what is moved to investments has to come from somewhere.
+   A pension month whose deposit isn't filled in is left out; for investments it means nothing was moved. Nothing is saved but the goal */
+function goalPlan(ln, goal) {
+  var s = series(), z = s[s.length - 1]; if (!z || !goal) return null;
+  var o = { goal: goal, m: z.m, v: z[ln], ln: ln, n: 0, pots: [] }, mean = function (l, g) { return l.length ? l.reduce(function (t, x) { return t + g(x); }, 0) / l.length : 0; };
+  POTS.forEach(function (p) {
+    var id = p.id, one = s.filter(function (x) { return x.v[id] > 0; })[0]; if (!one || ln === "long" && !p.long) return;
+    var l = s.slice(-12).filter(function (x) { return x.d && x.m > one.m && !x.start[id]; }), q = { p: p, v: z.v[id], put: 0, up: 0, r: 0, n: l.length }; o.n = Math.max(o.n, l.length); o.pots.push(q);
+    if (!p.paid) { q.put = id === "crypto" ? mean(l, function (x) { return sumBuys(id, x.m); }) : mean(l, function (x) { return x.d[id]; }); q.up = id === "crypto" ? mean(l, function (x) { return x.d[id]; }) - q.put : 0; return; }
+    var pen = id === "pension", g = spans(id).filter(function (x) { return x.r != null && !(pen && x.blank); }), t = g.reduce(function (a, x) { return a + monDiff(x.a, x.b); }, 0);
+    q.put = mean(pen ? l.filter(function (x) { return x.paid[id] != null; }) : l, function (x) { return x.paid[id] || 0; }); q.from = g.length ? g[0].a : ""; q.t = t;
+    q.r = t ? Math.pow(Math.max(0, g.reduce(function (a, x) { return a * (1 + x.r); }, 1)), 1 / t) - 1 : 0;
+  });
+  o.at = function (f) {
+    if (o.v >= goal) return 0; var v = o.pots.map(function (q) { return q.v; });
+    for (var k = 1; k <= 600; k++) { v = v.map(function (a, i) { var q = o.pots[i]; a = a * (1 + q.r * f) + q.put + q.up * f; return q.p.id === "bank" ? a : Math.max(0, a); }); if (v.reduce(function (a, b) { return a + b; }, 0) >= goal) return k; }
+    return null;
+  };
+  o.k = o.n < 3 ? null : o.at(1); return o;
+}
+function goalSay(o) {
+  if (!o) return "Set a goal and see when you get there"; if (o.v >= o.goal) return "<b>You reached your goal</b>";
+  return o.n < 3 ? "When you get there shows after 3 months" : o.k ? "You get there around <b>" + monName(monAdd(o.m, o.k), true) + "</b>" : "At your average pace you don't get there yet";
+}
+function inYears(k) { var y = Math.floor(k / 12), m = k % 12; return (y ? count(y, "year") : "") + (y && m ? " and " : "") + (m || !y ? count(m, "month") : ""); }
+function openGoal() {
+  var P = pref(), o = goalPlan(lens, P.goal), h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>Your goal</div><h2>" + (!o ? "No goal yet" : o.v >= o.goal ? "You reached it" : o.k ? "Around " + monName(monAdd(o.m, o.k), true) : o.n < 3 ? "Too early to say" : "Not at this pace") + "</h2></div>" + X + "</div>";
+  if (o && o.k) h += "<p style='margin-top:6px'>That is " + inYears(o.k) + " after the end of " + monName(o.m, true) + ", an estimate from your own averages. You have " + fmt(o.v) + ", so " + fmt(o.goal - o.v) + " to go.</p>";
+  else if (o && o.v < o.goal) h += "<p style='margin-top:6px'>" + (o.n < 3 ? "It takes at least 3 months of numbers to work out an average." : "Going on like your average month, you don't get there within 50 years.") + "</p>";
+  h += "<label class='fld' style='margin-top:10px'><span>Your goal<br><span class='s mute'>" + (lens === "all" ? "Counts everything you have" : "Counts long-term money only, without the bank") + "</span></span>" + unit("<input id='goalV' inputmode='numeric' enterkeyhint='done' placeholder='None' value='" + (P.goal ? P.goal.toLocaleString("en-US") : "") + "'>", "₪") + "</label>";
+  if (o && o.n >= 3 && o.v < o.goal) {
+    var when = function (f) { var k = o.at(f); return "<b>" + (k ? monName(monAdd(o.m, k), true) : "Not in 50 years") + "</b>"; };
+    var k0 = o.at(0); if (o.k && (k0 == null || k0 > o.k)) h += "<h3 class='gh'>If markets do worse</h3>" + line("Half of your average growth", when(.5)) + line("No growth at all", when(0), "Only what you put in and keep");
+    h += "<h3 class='gh'>Your average month</h3>" + o.pots.map(function (q) {
+      var id = q.p.id; if (id === "bank") return line(q.p.name, "<b>" + chg(q.put) + "</b>", "What stays in it or leaves it in a month");
+      if (id === "crypto") return line(q.p.name, "<b>" + chg(q.put + q.up) + "</b>", "How much it changed in a month");
+      return line(q.p.name, "<b>" + chg(q.put) + "</b>", (id === "pension" ? "You and your work paid in" : "You moved in") + (q.t ? ". By itself it " + (q.r < 0 ? "lost " : "grew ") + pcU(Math.pow(1 + q.r, 12) - 1) + " a year on average since " + monName(q.from, true) : ""));
+    }).join("") + "<p class='s mute' style='padding-top:10px'>Amounts are the average of your last " + count(o.n, "month") + "." + (o.pots.some(function (q) { return q.p.paid && q.t && q.t < 24; }) ? " Growth measured over less than 2 years can be far from what comes next." : " Markets can do better or worse than they did so far.") + "</p>";
+  }
+  openDlg(h);
+  $("goalV").addEventListener("change", function () { var v = this.value.trim() ? parseAmt(this.value) : 0; if (v == null || v < 0) { toast("Type a number, or leave it empty"); return; } if (v === pref().goal) return; setPref({ goal: v }); openGoal(); });
+}
+$("goalBtn").addEventListener("click", openGoal);
 
 /* ---------- Emergency money ----------
    The money market fund grows from interest only and isn't touched, so it has its own card. It stays a part of the bank, and of the total.
