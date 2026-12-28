@@ -1540,9 +1540,12 @@ function around(page, c, k) {
   var cx = c.x + c.w / 2, row = /^(pen[ER]|sev|study[ER])$/.test(k) ? page.filter(function (q) { return q.n > 0 && Math.abs(q.y - c.y) < 4; }) : [];
   /* in a line such as pay, percent, amount, the amount is the one the other two make */
   var made = function (n) { return row.some(function (a) { return row.some(function (z) { return a !== z && a.n <= 10 && z.n > n && Math.abs(a.n * z.n / 100 - n) <= 1; }); }); };
+  /* Hebrew reads to the left: a number past another label belongs to that label, and one to the right to the column before */
+  var split = function (q) { return page.some(function (t) { return t !== c && !t.joined && t.n == null && Math.abs(t.y - c.y) < 4 && /[א-תa-z]{2}/i.test(t.s) && t.x + t.w <= c.x + 1 && t.x >= q.x + q.w - 1; }); };
+  var own = page.some(function (q) { return q.n != null && !q.pc && Math.abs(q.y - c.y) < 4 && q.x + q.w <= c.x + 1 && !split(q); });
   return page.filter(function (q) { return q.n != null && (k === "points" ? q.n > 0 && q.n < 20 : SMALL[k] ? q.n >= 0 && q.n <= SMALL[k] : !q.pc); }).map(function (q) {
     var dy = q.y - c.y, gap = Math.max(0, c.x - (q.x + q.w), q.x - (c.x + c.w)), left = q.x + q.w / 2 < cx;
-    if (Math.abs(dy) < 4) return { n: q.n, d: gap + (left ? 0 : 60) - (made(q.n) ? 400 : 0) }; if (dy > 0 && dy < 34 && gap < 6) return { n: q.n, d: 20 + dy * 2 + Math.abs(q.x + q.w / 2 - cx) / 3 }; return null;
+    if (Math.abs(dy) < 4) return { n: q.n, d: gap + (left ? (split(q) ? 150 : 0) : 400) - (made(q.n) ? 400 : 0) }; if (dy > 0 && dy < 34 && gap < 6) return { n: q.n, d: (own ? 300 : 20) + (gap > 0 ? 40 : 0) + dy * 2 + Math.abs(q.x + q.w / 2 - cx) / 3 }; return null;
   }).filter(Boolean).sort(function (a, b) { return a.d - b.d; }).slice(0, 3);
 }
 function findSlip(page) {
