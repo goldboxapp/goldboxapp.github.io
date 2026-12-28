@@ -1,5 +1,5 @@
 /* Goldbox offline support. The app itself is cached so it opens without signal; your numbers are kept offline by the page and Firebase, never here. */
-const VERSION = "goldbox-v5";
+const VERSION = "goldbox-v6";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-32.png", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/"; /* same version as FB_VER in index.html */
@@ -28,6 +28,6 @@ async function cacheFirst(req) {
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
-  if (url.origin === self.location.origin) e.respondWith(networkFirst(e.request));
+  if (url.origin === self.location.origin) e.respondWith(url.pathname.startsWith("/pdf/") ? cacheFirst(e.request) : networkFirst(e.request));
   else if (["fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname) || (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/"))) e.respondWith(cacheFirst(e.request));
 });
