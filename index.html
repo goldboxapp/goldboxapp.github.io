@@ -77,6 +77,8 @@ dialog::backdrop{background:#000a}
 .num{width:100%;height:64px;border:2px solid var(--gold);border-radius:14px;background:var(--field);padding:0 14px;font-size:30px;font-weight:800;margin-top:14px}
 .mf{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px}.mf .fld{border:0}.mf select{font-size:16px}
 .fld{display:grid;grid-template-columns:1fr 150px;align-items:center;min-height:58px;border-bottom:1px solid var(--line)}
+.u{position:relative;display:block;min-width:0}.u::after{content:attr(data-u);position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:15px;font-weight:700;pointer-events:none}
+.u input{padding-right:32px!important}.u[data-u=days] input,.u[data-u=hours] input,.u[data-u=years] input{padding-right:58px!important}.u[data-u=points] input,.u[data-u=minutes] input{padding-right:74px!important}
 .fld input,.fld select{width:100%;height:46px;border:0;border-radius:10px;background:var(--field);padding:0 12px;text-align:right;font-weight:800;font-size:18px}
 summary{list-style:none;min-height:56px;display:flex;align-items:center;gap:12px;font-weight:800;cursor:pointer}
 summary::-webkit-details-marker{display:none}
@@ -136,7 +138,7 @@ i.ask{background:var(--gold);border-radius:2px;transform:rotate(45deg)}i.out{bac
 .yb button{flex:1;min-width:0;height:222px;border-radius:10px;position:relative}.yb button:disabled{opacity:.4}.yb [aria-pressed=true]{background:var(--card)}
 .yb i{position:absolute;left:18%;right:18%;border-radius:5px 5px 0 0;background:var(--mute);opacity:.6}.yb i.up{background:var(--up)}.yb i.down{background:var(--down);border-radius:0 0 5px 5px}.yb [aria-pressed=true] i{opacity:1}
 .yb span{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:14px;font-weight:700;color:var(--mute)}.yb [aria-pressed=true] span{color:var(--ink);font-weight:800}
-.pl{display:grid;grid-template-columns:1fr auto 76px;gap:8px;align-items:center;min-height:44px;border-top:1px solid var(--line)}.pl>:last-child{text-align:right}
+.pl{display:grid;grid-template-columns:1fr auto minmax(88px,auto);gap:8px;align-items:center;min-height:44px;border-top:1px solid var(--line)}.pl>:last-child{text-align:right}
 .stn{flex:1;gap:0;margin:-8px 0 0 -12px;justify-content:flex-start}.stn h2{font-size:21px;white-space:nowrap}.stn .ico:disabled{opacity:.25}
 .steps{margin-top:12px}.sr{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center;height:46px}.sr>b{min-width:66px;text-align:right}.sr.end>span:first-child{font-weight:800}
 .sb{position:relative;height:46px}.sb i{position:absolute;top:12px;height:22px;min-width:4px;border-radius:4px;background:var(--mute)}.sb i.up{background:var(--up)}.sb i.down{background:var(--down)}.sb i.all{background:var(--gold)}.sb u{position:absolute;top:34px;height:24px;width:2px;margin-left:-2px;background:var(--mute);opacity:.6}
@@ -190,10 +192,14 @@ function monName(m, year) { var p = m.split("-"); return MN[p[1] - 1] + (year ||
 function monAdd(m, n) { var p = m.split("-"), d = new Date(+p[0], p[1] - 1 + n, 1); return d.getFullYear() + "-" + pad(d.getMonth() + 1); }
 /* amounts: whole shekels on screen, exact in the data. Hidden amounts show dots everywhere */
 var hidden = lsGet("gb-hide", false);
-function fmt(n) { return hidden ? "•••" : (n < 0 ? "−" : "") + Math.abs(Math.round(n)).toLocaleString("en-US"); }
+/* every number on screen carries its unit. fmt, sgn and chg already end in ₪, so never add one after them. The space in front of it doesn't break */
+var NIS = "\u00a0₪";
+function fmt(n) { return (hidden ? "•••" : (n < 0 ? "−" : "") + Math.abs(Math.round(n)).toLocaleString("en-US")) + NIS; }
 /* a change you can read by colour: green for more, red for less. Hidden amounts give nothing away */
 function chg(n) { var d = hidden ? 0 : Math.round(n); return "<span" + (d ? " class='" + (d > 0 ? "up" : "down") + "'" : "") + ">" + sgn(n) + "</span>"; }
-function sgn(n) { return hidden ? "•••" : (Math.round(n) > 0 ? "+" : "") + fmt(n); }
+function sgn(n) { return (hidden || Math.round(n) <= 0 ? "" : "+") + fmt(n); }
+/* a box to type in, with its unit shown at the end of it */
+function unit(box, u) { return "<span class='u' data-u='" + u + "'>" + box + "</span>"; }
 /* accepts 84,200 and small sums such as 52000+300 */
 function parseAmt(s) {
   s = String(s).replace(/[,\s₪]/g, "").replace(/−/g, "-"); if (!/^-?\d+(\.\d+)?([+-]\d+(\.\d+)?)*$/.test(s)) return null;
@@ -579,11 +585,11 @@ function pickMon(m, list, y, go) {
 /* ---------- Where you stand: the top of Months ---------- */
 function renderTop(r) {
   var P = pref(), total = r ? r[lens] : 0, d = r ? (lens === "all" ? r.dAll : r.dLong) : null;
-  head(fmt(total) + " ₪", !r ? "Add your first numbers below, or bring in your sheet in Settings" : ""); if (r) $("kicker").innerHTML = d == null ? monName(r.m) : chg(d) + " in " + monName(r.m);
+  head(fmt(total), !r ? "Add your first numbers below, or bring in your sheet in Settings" : ""); if (r) $("kicker").innerHTML = d == null ? monName(r.m) : chg(d) + " in " + monName(r.m);
   $("lens").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.l === lens)); });
   $("pots").innerHTML = POTS.map(function (p) { return "<button data-pot='" + p.id + "'" + (lens === "long" && !p.long ? " style='opacity:.5'" : "") + "><span class='s mute'><i style='background:var(--" + p.id + ")'></i>" + p.name + "</span><b>" + fmt(r ? r.v[p.id] : 0) + "</b></button>"; }).join("");
   var g = $("goalBar"), part = P.goal ? Math.max(0, Math.min(1, total / P.goal)) : 0; g.hidden = !P.goal || !r;
-  g.innerHTML = "<div class='row'><span>Your goal, " + fmt(P.goal) + " ₪</span><b>" + (hidden ? "•••" : Math.floor(part * 100) + "%") + "</b></div>" + (hidden ? "" : "<div class='track'><i style='background:var(--gold);width:" + (part * 100).toFixed(1) + "%'></i></div>");
+  g.innerHTML = "<div class='row'><span>Your goal, " + fmt(P.goal) + "</span><b>" + (hidden ? "•••" : Math.floor(part * 100) + "%") + "</b></div>" + (hidden ? "" : "<div class='track'><i style='background:var(--gold);width:" + (part * 100).toFixed(1) + "%'></i></div>");
   renderDue(); var sf = safeCard(r); $("safe").innerHTML = sf; $("safe").hidden = !sf;
 }
 function dayText(d) { var p = d.split("-"); return +p[2] + " " + MN[p[1] - 1]; }
@@ -643,7 +649,7 @@ function bars(vals, color, label) {
 }
 function openPot(id) {
   var p = potOf(id), s = series(), r = s[s.length - 1], L = lifetime(id), v = r ? r.v[id] : 0, l12 = s.slice(-24);
-  var h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + p.name + "</div><h2 style='font-size:36px'>" + fmt(v) + " ₪</h2></div>" + X + "</div>";
+  var h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + p.name + "</div><h2 style='font-size:36px'>" + fmt(v) + "</h2></div>" + X + "</div>";
   if (r && r.d) h += "<p style='margin-top:4px'><b>" + chg(r.d[id]) + "</b> in " + monName(r.m) + "</p>";
   if (l12.length > 1) h += bars(l12.map(function (x) { return x.v[id]; }), "var(--" + id + ")", p.name + " by month") + "<div class='row s mute'><span>" + monName(l12[0].m) + "</span><span>" + monName(r.m) + "</span></div>";
   if (p.paid && L.paid) h += "<div style='margin-top:16px'><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>" + (id === "pension" ? "You and your work paid in" : "You moved in, all together") + (L.had ? "<span class='s mute' style='display:block'>With " + fmt(L.had) + " that was there when you started</span>" : "") + "</span><b>" + fmt(L.paid) + "</b></div><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>Market growth on top</span><b>" + sgn(L.grow) + (hidden ? "" : " <span class='mute s'>" + (L.grow / L.paid * 100).toFixed(1) + "%</span>") + "</b></div></div>";
@@ -686,7 +692,7 @@ function safeCard(r) {
 }
 function openSafe() {
   var o = safe(); if (!o) return; var l = o.l.slice(-24), nm = pref().fundName || "";
-  var h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>Emergency money</div><h2 style='font-size:36px'>" + fmt(o.v) + " ₪</h2></div>" + X + "</div><p class='mute' style='margin-top:4px'>Your money market fund at the end of " + monName(o.m) + ". It's part of your bank, but it isn't for spending.</p>";
+  var h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>Emergency money</div><h2 style='font-size:36px'>" + fmt(o.v) + "</h2></div>" + X + "</div><p class='mute' style='margin-top:4px'>Your money market fund at the end of " + monName(o.m) + ". It's part of your bank, but it isn't for spending.</p>";
   if (l.length > 1) h += bars(l.map(function (x) { return x.parts.fund; }), "var(--bank)", "Emergency money by month") + "<div class='row s mute'><span>" + monName(l[0].m) + "</span><span>" + monName(o.m) + "</span></div>";
   h += "<div style='margin-top:14px'>";
   if (o.spend) h += line("Months of spending", "<b>" + covers(o.v, o.spend) + "</b>", "You spend " + fmt(o.spend) + " a month" + (o.ns > 1 ? ", the average of your last " + o.ns + " full months" : ", from your last full month"));
@@ -860,7 +866,7 @@ function gapParts(pot, c) {
   }
   o.fund = o.fundR == null ? null : o.fundR - o.index; o.rest = c.mine - (o.fundR == null ? o.index : o.fundR); o.gap = c.mine - o.index; return o;
 }
-function pts(n) { return hidden ? "•••" : (Math.abs(n) < .0005 ? "" : n > 0 ? "+" : "−") + Math.abs(n * 100).toFixed(1); }
+function pts(n) { return pc(n); } /* a gap or a step between two percentages. Say beside it what it is and over which time, or it reads as a yearly percentage */
 /* does what is left make sense? Allowed: 1.5 points, or 1 a year (half a point more when the funds' cost is only estimated, or for a pension's fees).
    Above that it says so, with what to check: first a setting or a month that fits the numbers clearly better, then the months that stand out, in shekels */
 function median(l) { l = l.slice().sort(function (a, b) { return a - b; }); return l.length ? l[Math.floor(l.length / 2)] : 0; }
@@ -878,7 +884,7 @@ function doubt(pot, c, g) {
   var paired = {}; all.forEach(function (x, i) { var y = all[i + 1]; if (y && !paired[i] && x.o * y.o < 0 && Math.abs(x.v + y.v) < .5 * Math.min(Math.abs(x.v), Math.abs(y.v))) paired[i] = paired[i + 1] = 1; });
   var out = all.filter(function (x, i) { return !paired[i] && x.o < 0 === less && Math.abs(x.o) > Math.max(.015, 3 * usual); }).sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); }).slice(0, 3), usualDep = median([].concat.apply([], c.l.map(function (s) { return s.dep.map(function (d) { return d[1]; }); })));
   if (!L.length || pot === "crypto") out.forEach(function (x) {
-    var a = Math.abs(x.v), near = function (d) { return d > 0 && Math.abs(a - d) < .15 * d; }, one = near(usualDep) || x.s.dep.some(function (d) { return near(d[1]); }), t = "<b>" + monName(x.s.b, true) + "</b> ended about " + fmt(a) + " ₪ " + (less ? "lower" : "higher") + " than expected. ";
+    var a = Math.abs(x.v), near = function (d) { return d > 0 && Math.abs(a - d) < .15 * d; }, one = near(usualDep) || x.s.dep.some(function (d) { return near(d[1]); }), t = "<b>" + monName(x.s.b, true) + "</b> ended about " + fmt(a) + " " + (less ? "lower" : "higher") + " than expected. ";
     if (pot === "crypto") t += less ? "Were coins sold or moved, or is a number wrong?" : "Is a purchase missing, or a number wrong?";
     else if (less) t += one ? "That is about one deposit: did it really go in that month?" : "Is the number wrong, or was money taken out?";
     else t += x.s.blank ? "No deposit is filled in for it." : one ? "That is about one deposit: is one missing?" : "Is the number wrong, or a deposit missing?";
@@ -891,13 +897,13 @@ function gapHtml(pot, c) {
   var g = gapParts(pot, c); if (!g) return ""; var N = theName(g.u), low = g.gap < 0, h, L = [];
   var row = function (t, v, note, how) { return "<div class='row ln'><span><span style='display:block'>" + t + "</span>" + (note ? "<span class='s mute'>" + (how ? "<b>" + how + ".</b> " : "") + note + "</span>" : "") + "</span><b style='white-space:nowrap'>" + v + "</b></div>"; };
   var span = c.n + (c.n === 1 ? " month" : " months");
-  h = "<p class='s mute' style='padding:8px 0'>All steps are percentage points over the whole " + span + ", from the end of " + monName(c.from, true) + " to the end of " + monName(c.to, true) + (c.n === 12 ? "." : ", not per year.") + "</p>" + row(N.charAt(0).toUpperCase() + N.slice(1) + (market.i[plain(g.u)].ils ? "" : " in dollars"), pc(g.usd));
+  h = "<p class='s mute' style='padding:8px 0'>Each step is what it added to or took off the percentage above it, over the whole " + span + ", from the end of " + monName(c.from, true) + " to the end of " + monName(c.to, true) + (c.n === 12 ? "." : ", not per year.") + "</p>" + row(N.charAt(0).toUpperCase() + N.slice(1) + (market.i[plain(g.u)].ils ? "" : " in dollars"), pc(g.usd));
   if (Math.abs(g.fx) >= .0005) h += row("The dollar", pts(g.fx), "It " + (g.fx < 0 ? "lost" : "gained") + " value against the shekel, and " + (pot === "pension" ? "your pension" : "this money") + " isn't hedged, so that counts.", "Measured");
   var yearly = function (n) { return c.n === 12 ? "" : "About " + pts(n * 12 / c.n) + " a year. "; }, est = g.fund != null && !g.own;
   if (g.fund != null) h += g.fees ? row("Your pension's fees", pts(g.fund), yearly(g.fund) + "From the fees you filled in.", "Worked out") : row(est ? "What funds like it cost" : hedged(g.u) ? "Hedging, fees and dividend tax" : "Fees and dividend tax", pts(g.fund), yearly(g.fund) + (g.own ? "From your fund's own price, " + fullName(follows(pot)) + "." : "How far " + count(g.likes, "similar fund") + " stayed from the index on average, through " + (hedged(g.u) ? "hedging, " : "") + "fees and tax on dividends. This is not what you paid." + (pot === "pension" ? " Fill in your pension's fees below to replace this guess." : "")) + (hedged(g.u) ? " Hedging costs or earns the gap between interest rates in Israel and the US." : ""), g.own ? "Measured" : "Only an estimate");
   var d = doubt(pot, c, g); L = d.L;
   h += row("Not explained", pts(g.rest), yearly(g.rest) + "This is not a fee, only what the steps above don't cover. " + (d.est ? "Yours fits the index without the estimate." : d.ok ? "It is small enough to come from counting on another day or hour than the market's close." : "No cause was found for it."));
-  var end = "<div style='padding:12px 0 4px'><h3 style='font-size:17px;font-weight:900'>" + (d.ok ? "This makes sense" : "This doesn't make sense yet") + "</h3><p class='s' style='margin-top:4px'>" + (d.est ? "Yours is close to " + N + " itself." : d.ok ? "The steps below explain the difference." : pts(Math.abs(g.rest)).replace("+", "") + " points have no cause I can find, about " + fmt(Math.abs(d.sum)) + " ₪" + (g.rest < 0 ? " less" : " more") + " than expected. " + (L.length ? "Check this first:" : "")) + "</p>" + (!d.ok && L.length ? "<ul class='s' style='margin:6px 0 0;padding-left:18px'>" + L.map(function (t) { return "<li style='margin-top:4px'>" + t + "</li>"; }).join("") + "</ul>" : "") + "</div>";
+  var end = "<div style='padding:12px 0 4px'><h3 style='font-size:17px;font-weight:900'>" + (d.ok ? "This makes sense" : "This doesn't make sense yet") + "</h3><p class='s' style='margin-top:4px'>" + (d.est ? "Yours is close to " + N + " itself." : d.ok ? "The steps below explain the difference." : pcU(g.rest) + " has no cause I can find, about " + fmt(Math.abs(d.sum)) + (g.rest < 0 ? " less" : " more") + " than expected. " + (L.length ? "Check this first:" : "")) + "</p>" + (!d.ok && L.length ? "<ul class='s' style='margin:6px 0 0;padding-left:18px'>" + L.map(function (t) { return "<li style='margin-top:4px'>" + t + "</li>"; }).join("") + "</ul>" : "") + "</div>";
   h += row("<b>" + potOf(pot).name + "</b>", pc(g.mine)) + "<p class='s mute'>When you paid in plays almost no part: both sides count only the time the money was in.</p>";
   h = end + h;
   return fold("why-" + pot, "<span>Why " + (pot === "investments" ? "yours is " : "your " + pot + " is ") + (Math.abs(g.gap) < .0005 ? "the same as " : low ? "lower than " : "higher than ") + N + (d.ok ? "" : "<span class='s mute' style='display:block'>Doesn't make sense yet, see what to check</span>") + "</span><span class='v'>" + pts(g.gap) + "</span>", h, { cls: "in", open: pot === "investments" });
@@ -971,7 +977,7 @@ function versus() {
 }
 function vsHtml(c) {
   if (!c) return ""; var d = c.mine - c.idx, na = fullName(c.ka) + (hedged(c.ka) ? ", hedged" : ""), nb = fullName(c.kb), won = c.months.filter(function (m) { return m.a > m.b; }).length;
-  var ha = hedged(under(c.ka)), zb = market.i[c.kb], hb = !!zb.hg, usd = zb.of || zb.us || !zb.ils && !zb.ab, same = plain(under(c.ka)) === plain(under(c.kb)), t = Math.abs(d) < .001 ? "Both funds made the same" : d > 0 ? "Your fund is " + pts(d).slice(1) + " points ahead" : "The other fund is " + pts(d).slice(1) + " points ahead";
+  var ha = hedged(under(c.ka)), zb = market.i[c.kb], hb = !!zb.hg, usd = zb.of || zb.us || !zb.ils && !zb.ab, same = plain(under(c.ka)) === plain(under(c.kb)), t = Math.abs(d) < .001 ? "Both funds made the same" : d > 0 ? "Your fund is " + pcU(d) + " ahead" : "The other fund is " + pcU(d) + " ahead";
   if (hidden) t = "Your fund and the other one";
   var h = myFund() + "<label class='row' style='min-height:54px'><span>Compare with</span><select data-set='vs' style='height:46px;border:0;border-radius:10px;background:var(--field);padding:0 10px;font-weight:800;min-width:0;width:200px;flex:0 1 auto'>" + fundList(c.kb, plain(c.ka)) + "</select></label><h3 style='font-size:19px;line-height:1.25;font-weight:900;margin:8px 0 6px'>" + t + "</h3><p class='s'>" + na + " made " + pc(c.mine) + ", " + nb + " made " + pc(c.idx) + ", both in shekels, since the end of " + monName(c.from, true) + ".</p>";
   if (ha !== hb && usd) { var fx = "The dollar " + (Math.abs(c.fx) < .0005 ? "ended where it started" : (c.fx < 0 ? "lost " : "gained ") + pcU(c.fx) + " against the shekel") + ". "; h += "<p class='s' style='margin-top:6px'>" + fx + (Math.abs(c.fx) < .0005 ? "" : "That " + (c.fx < 0 ? "takes from" : "adds to") + " the one that isn't hedged, and does nothing for the hedged one.") + (same ? " The rest is the cost of hedging and the funds' fees." : "") + "</p>"; }
@@ -986,7 +992,7 @@ function vsHtml(c) {
    Written down one by one in the investments window. With the units, the fund's price says what they are worth, next to the number you typed */
 function buysHtml(pot, r) {
   var C = pot === "crypto", W = C ? "coins" : "units", l = bought(pot).slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; }), k = follows(pot), h = "", all = l.length && l.every(function (b) { return b.u; }) && l.some(function (b) { return b.o; });
-  if (r && all && !C) { var u = unitsAt(pot, r.m), p = unitPrice(k, r.m), v = p && u * p; if (v) h += line("Your units at the fund's price", "<b>" + fmt(v) + "</b>", (hidden ? "•••" : u.toLocaleString("en-US")) + " units, " + p.toFixed(2) + " ₪ each at the end of " + monName(r.m)) + line("You wrote", "<b>" + fmt(r.v.investments) + "</b>", Math.abs(r.v.investments - v) <= Math.max(5, v * .01) ? "They match" : sgn(r.v.investments - v) + " ₪. Cash or another holding, a purchase that's missing here, or a price from another day"); }
+  if (r && all && !C) { var u = unitsAt(pot, r.m), p = unitPrice(k, r.m), v = p && u * p; if (v) h += line("Your units at the fund's price", "<b>" + fmt(v) + "</b>", (hidden ? "•••" : u.toLocaleString("en-US")) + " units, " + p.toFixed(2) + " ₪ each at the end of " + monName(r.m)) + line("You wrote", "<b>" + fmt(r.v.investments) + "</b>", Math.abs(r.v.investments - v) <= Math.max(5, v * .01) ? "They match" : sgn(r.v.investments - v) + ". Cash or another holding, a purchase that's missing here, or a price from another day"); }
   var rows = l.map(function (b) { return "<button class='row ln' style='width:100%' data-buy='" + esc(b.id) + "' data-bpot='" + pot + "'><span><span style='display:block'>" + (b.o ? "Had before " : "") + dayText(b.d) + (b.d.slice(0, 4) !== todayKey().slice(0, 4) ? " " + b.d.slice(0, 4) : "") + "</span><span class='s mute'>" + (b.u ? unitText(b.u) + " " + W + (b.v && (C || !b.o) ? ", " + priceText(b.v / b.u) + " ₪ each" : "") : (C ? "Coins" : "Units") + " not filled in") + "</span></span><b>" + (b.v ? fmt(b.v) : "") + "</b></button>"; });
   h += rows.slice(0, 6).join("") + (rows.length > 6 ? fold("buys-old", "<span>Older</span><span class='v'>" + (rows.length - 6) + "</span>", rows.slice(6).join(""), { cls: "in" }) : "");
   if (l.length && !all && !C) h += "<p class='s mute' style='padding:6px 0'>" + (l.some(function (b) { return b.o; }) ? "Fill in the units of every purchase" : "Add the units you had before your first purchase here") + ", and Goldbox can check your total against the fund's price.</p>";
@@ -1002,7 +1008,7 @@ function coinHtml(s) {
   if (p && u) {
     var v = u * p, whole = a.every(function (b) { return b.u; }), cost = a.reduce(function (t, b) { return t + (b.v || 0); }, 0), mine = s.filter(function (y) { return y.m === x && y.has.crypto; })[0];
     h += line("Your coins are worth", "<b>" + fmt(v) + "</b>", unitText(u) + " " + idxName(k) + ", " + priceText(p) + " ₪ each" + at);
-    if (mine && whole) h += line("You wrote", "<b>" + fmt(mine.v.crypto) + "</b>", Math.abs(mine.v.crypto - v) <= Math.max(5, v * .03) ? "They match" : sgn(mine.v.crypto - v) + " ₪. Coins that are missing here, or a price from another day or hour");
+    if (mine && whole) h += line("You wrote", "<b>" + fmt(mine.v.crypto) + "</b>", Math.abs(mine.v.crypto - v) <= Math.max(5, v * .03) ? "They match" : sgn(mine.v.crypto - v) + ". Coins that are missing here, or a price from another day or hour");
     if (whole && a.every(function (b) { return b.v; })) h += line("You paid", "<b>" + fmt(cost) + "</b>", priceText(cost / u) + " ₪ for a coin on average") + line(v >= cost ? "Profit" : "Loss", "<b class='" + (hidden ? "" : v >= cost ? "up" : "down") + "'>" + sgn(v - cost) + (hidden ? "" : " (" + pc(v / cost - 1) + ")") + "</b>", "If you had sold" + at + ", before fees and tax");
     else h += "<p class='s mute' style='padding:6px 0'>Fill in the coins and the amount on every line, and Goldbox can tell your profit or loss.</p>";
   } else if (!l.length) h += "<p class='s mute' style='padding:6px 0'>To see your real profit or loss, add the coins you have and what you paid for them, all in one line or one purchase at a time.</p>";
@@ -1035,7 +1041,7 @@ function openFall(pot, m) {
   else if (i > s.r * .5) { t = Nc + " doesn't explain this drop"; why = "It made " + pc(i) + (hedged(k) ? " in dollars" : ils ? "" : " in shekels") + " in the same time. Check the number you typed, and whether money was taken out or a deposit was written down that didn't go in."; }
   else if (!ils && fx < 0 && fx <= usd) { t = "Mostly the dollar, not " + (pot === "crypto" ? "the coin" : "the shares"); why = "The dollar lost " + pcU(fx) + " against the shekel, while " + N + " made " + pc(usd) + " in dollars. Together that is " + pc(i) + " in shekels."; }
   else { t = Nc + " fell too"; why = ils ? "It made " + pc(i) + (hedged(k) ? " in dollars. Your fund is hedged, so the dollar rate isn't the reason." : " in the same time.") : "It made " + pc(usd) + " in dollars and the dollar " + (fx < 0 ? "lost " : "gained ") + pcU(fx) + " against the shekel, so " + pc(i) + " in shekels."; if (Math.abs(s.r - i) > .025) why += " Yours fell " + pcU(s.r - i) + (s.r < i ? " more" : " less") + " than that."; }
-  var h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + potOf(pot).name + ", " + monName(s.b, true) + "</div><h2>" + pc(s.r) + "</h2></div>" + X + "</div><p class='mute' style='margin-top:4px'>" + sgn(s.v1 - s.v0 - dep) + " ₪" + (potOf(pot).paid ? ", without counting what you put in" : "") + "</p><p style='margin-top:16px;font-size:19px;font-weight:900;line-height:1.25'>" + t + "</p><p style='margin-top:6px'>" + why + "</p>";
+  var h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + potOf(pot).name + ", " + monName(s.b, true) + "</div><h2>" + pc(s.r) + "</h2></div>" + X + "</div><p class='mute' style='margin-top:4px'>" + sgn(s.v1 - s.v0 - dep) + (potOf(pot).paid ? ", without counting what you put in" : "") + "</p><p style='margin-top:16px;font-size:19px;font-weight:900;line-height:1.25'>" + t + "</p><p style='margin-top:6px'>" + why + "</p>";
   /* one month is short for a long-term investor, so the longer view comes with it */
   var was = growP, far = [["12", "Over 12 months"], ["all", "Since you started"]].map(function (q) { growP = q[0]; var c = compare(pot); return c && c.n >= 12 ? line(q[1], "<b>" + pc(c.mine) + "</b>") : ""; }); growP = was; if (far[0] === far[1].replace("Since you started", "Over 12 months")) far.pop();
   h += "<div style='margin-top:12px'>" + far.join("") + "</div>";
@@ -1077,8 +1083,8 @@ function renderMonths() {
   if (r) {
     var x = s.filter(function (q) { return q.m === selB; })[0] || r, y = x.m.slice(0, 4), ys = s.filter(function (q) { return q.m.slice(0, 4) === y; }), a = ys[0], z = ys[ys.length - 1], grew = z.all - a.all + (a.dAll || 0);
     var near = function (d) { var l = s.filter(function (q) { return +q.m.slice(0, 4) === +y + d; }); return l.length ? (l.filter(function (q) { return q.m.slice(5) === x.m.slice(5); })[0] || l[d < 0 ? l.length - 1 : 0]).m : ""; }, yb = function (d, t) { var m = near(d); return "<button class='ico' data-bar='" + m + "' aria-label='" + t + "'" + (m ? "" : " disabled") + ">" + ARR(d) + "</button>"; };
-    h += "<div class='row yr'><div><div class='big'>" + (z.d ? chg(grew) : fmt(z.all) + " ₪") + "</div><p class='mute'>" + (z.d ? "In " + y + ", from " + fmt(a.all - (a.dAll || 0)) + " to " + fmt(z.all) + " ₪" : "What you started with") + "</p></div>" + (r.m.slice(0, 4) !== s[0].m.slice(0, 4) ? "<div style='display:flex;flex:none'>" + yb(-1, "Year before") + yb(1, "Year after") + "</div>" : "") + "</div>" + yearBars(ys, y, x.m);
-    h += "<div class='card'><div class='row'><b style='font-size:20px'>" + monName(x.m) + "</b>" + (x.d ? "<b class='chg'>" + tri(x.dAll) + chg(x.dAll) + "</b>" : "") + "</div><div class='row s mute' style='margin-bottom:8px'><span>You had " + fmt(x.all) + " ₪</span><span>" + (x.d ? than(x) : "Your first month") + "</span></div>" + potLines(x) + "<button class='btn wide' data-steps='" + x.m + "' style='margin-top:8px'>" + (x.d ? "See what moved it" : "Open " + monName(x.m)) + "</button></div>";
+    h += "<div class='row yr'><div><div class='big'>" + (z.d ? chg(grew) : fmt(z.all)) + "</div><p class='mute'>" + (z.d ? "In " + y + ", from " + fmt(a.all - (a.dAll || 0)) + " to " + fmt(z.all) : "What you started with") + "</p></div>" + (r.m.slice(0, 4) !== s[0].m.slice(0, 4) ? "<div style='display:flex;flex:none'>" + yb(-1, "Year before") + yb(1, "Year after") + "</div>" : "") + "</div>" + yearBars(ys, y, x.m);
+    h += "<div class='card'><div class='row'><b style='font-size:20px'>" + monName(x.m) + "</b>" + (x.d ? "<b class='chg'>" + tri(x.dAll) + chg(x.dAll) + "</b>" : "") + "</div><div class='row s mute' style='margin-bottom:8px'><span>You had " + fmt(x.all) + "</span><span>" + (x.d ? than(x) : "Your first month") + "</span></div>" + potLines(x) + "<button class='btn wide' data-steps='" + x.m + "' style='margin-top:8px'>" + (x.d ? "See what moved it" : "Open " + monName(x.m)) + "</button></div>";
   }
   $("months").innerHTML = h + growSection() + growthChart(s); var gc = compare("investments"); if (gc) { also(gc); growChartOn(gc); } gc = versus(); if (gc) growChartOn(gc);
 }
@@ -1110,7 +1116,7 @@ function openSteps(m) {
   var f = flow(m), t = f && Math.max(f.i, f.e, 1), go = function (d, l) { var q = s[i + d]; return "<button class='ico' data-steps='" + (q ? q.m : "") + "' aria-label='" + l + "'" + (q ? "" : " disabled") + ">" + ARR(d) + "</button>"; };
   var h = "<div class='row'><div class='row stn'>" + go(-1, "Month before") + "<h2>" + monName(m, true) + "</h2>" + go(1, "Month after") + "</div>" + X + "</div>";
   if (x.d) h += "<div class='chg huge'>" + tri(x.dAll) + chg(x.dAll) + "</div><p class='mute' style='text-align:center'>" + than(x) + "</p>" + stepRows(x) + fallLine(m) + (x.noPaid ? "<p class='mute' style='padding:12px 0'>Fill in what you paid in to see how much came from you and how much from the markets.</p>" : "<div class='two'><div><span class='mute s'>You put aside</span><b>" + chg(x.mine) + "</b></div><div><span class='mute s'>Markets did</span><b>" + chg(x.dAll - x.mine) + "</b></div></div>");
-  else h += "<div class='chg huge'>" + fmt(x.all) + " ₪</div><p class='mute' style='text-align:center'>Your first month</p>";
+  else h += "<div class='chg huge'>" + fmt(x.all) + "</div><p class='mute' style='text-align:center'>Your first month</p>";
   if (f && (f.i || f.e)) h += "<div style='padding:14px 0 6px'><div class='row s'><span>Earned</span><b>" + fmt(f.i) + "</b></div><div class='bar' style='margin:4px 0 10px;width:" + (f.i / t * 100).toFixed(1) + "%'></div><div class='row s'><span>Spent</span><b>" + fmt(f.e) + "</b></div><div class='bar' style='margin-top:4px;background:var(--coral);width:" + (f.e / t * 100).toFixed(1) + "%'></div></div>";
   h += fold(x.d ? "pots" : "m:first", "<span>Each pot in full</span>", POTS.map(function (p) { return line(p.name, "<b>" + fmt(x.v[p.id]) + "</b>", (x.d && x.d[p.id] ? chg(x.d[p.id]) + inOut(x, p.id) : "") + (p.id === "bank" && x.parts ? (x.d && x.d.bank ? ". " : "") + PARTS.map(function (q) { return q.name + " " + fmt(x.parts[q.id]); }).join(", ") : "")); }).join("") + "<p class='s mute' style='padding:4px 0 6px'>Counted on 1 " + monName(monAdd(m, 1)) + ", row " + monAdd(m, 1).split("-").reverse().join("-") + " in your sheet. What you put in is in row " + m.split("-").reverse().join("-") + ".</p>", { cls: "in", open: !x.d });
   openDlg(h + "<div style='display:flex;gap:8px;margin-top:10px'><button class='btn' style='flex:1;padding:0 8px' data-m='" + m + "'>Edit numbers</button>" + (f ? "<button class='btn line' style='flex:1' data-spend='" + m + "'>Spending</button>" : "") + "</div>");
@@ -1210,7 +1216,7 @@ function renderSpending() {
 }
 $("spend").addEventListener("click", function (e) {
   var b = e.target.closest("[data-c]"); if (!b) return; var c = b.dataset.c, M = $("spend").dataset.m, f = flow(M), l = f.rows.filter(function (r) { return r.k === "e" && r.c === c; });
-  openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>" + monName(M, true) + "</div><h2 dir='auto'>" + esc(c) + "</h2></div>" + X + "</div><p style='margin:4px 0 10px'><b>" + fmt(f.c[c]) + " ₪</b> in " + count(l.length, "entry", "entries") + "</p>" + l.map(function (r) { return entryLine(r, dayText(r.d) + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "")); }).join(""));
+  openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>" + monName(M, true) + "</div><h2 dir='auto'>" + esc(c) + "</h2></div>" + X + "</div><p style='margin:4px 0 10px'><b>" + fmt(f.c[c]) + "</b> in " + count(l.length, "entry", "entries") + "</p>" + l.map(function (r) { return entryLine(r, dayText(r.d) + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "")); }).join(""));
 });
 
 /* ---------- Reading files: .xlsx (a zip of XML), .csv and .tsv, all on this device ---------- */
@@ -1480,7 +1486,7 @@ function payWhen(ch) { return ch.pm === monAdd(ch.m, -1) ? "in " + monName(ch.m,
 /* one question at a time, the oldest first, because its answer decides what comes after */
 function askPay() {
   var q = payTrail().filter(function (x) { return x.ch && x.ch.ok == null; }), c = q.length && q[0].ch; if (!c) return ""; var up = c.b > c.a;
-  return "<div class='card' id='askPay' style='margin-top:10px;padding:16px;border:2px solid var(--gold)'><h2 class='st'>Your base salary went " + (up ? "up" : "down") + " " + payWhen(c) + "</h2><p style='margin:6px 0'>From " + fmt(c.a) + " to " + fmt(c.b) + " ₪, " + pct(Math.abs(c.b / c.a - 1)) + (up ? " more. Was that a raise?" : " less. Did you agree to that?") + "</p>" + (c.job ? "<p class='s mute'>Your job size also went from " + c.job[0] + "% to " + c.job[1] + "%.</p>" : "") + (c.back ? "<p class='s mute'>Only this payslip is different, so the number may be misread. Check it first.</p>" : "") +
+  return "<div class='card' id='askPay' style='margin-top:10px;padding:16px;border:2px solid var(--gold)'><h2 class='st'>Your base salary went " + (up ? "up" : "down") + " " + payWhen(c) + "</h2><p style='margin:6px 0'>From " + fmt(c.a) + " to " + fmt(c.b) + ", " + pct(Math.abs(c.b / c.a - 1)) + (up ? " more. Was that a raise?" : " less. Did you agree to that?") + "</p>" + (c.job ? "<p class='s mute'>Your job size also went from " + c.job[0] + "% to " + c.job[1] + "%.</p>" : "") + (c.back ? "<p class='s mute'>Only this payslip is different, so the number may be misread. Check it first.</p>" : "") +
     "<div style='display:flex;gap:8px;margin-top:12px'><button class='btn' data-pay='1' style='flex:1'>" + (up ? "Yes, a raise" : "Yes, I agreed") + "</button><button class='btn line' data-pay='0' style='flex:1'>No</button></div><button class='btn line wide' data-big='" + c.m + "' data-for='base' style='margin-top:8px'>Open that payslip</button>" + (q.length > 1 ? "<p class='s mute' style='margin-top:10px'>" + count(q.length - 1, "more change") + " to ask about after this.</p>" : "") + "</div>";
 }
 function payFold() {
@@ -1519,11 +1525,11 @@ function bigOnes() {
   [out.bad, out.good, out.maybe].forEach(function (l) { l.sort(function (a, b) { return Math.abs(b.w) - Math.abs(a.w); }); }); return out;
 }
 function bigCard() {
-  var b = bigOnes(); if (!b.n) return ""; var sum = function (l) { return fmt(Math.abs(l.reduce(function (t, x) { return t + x.w; }, 0))) + " ₪"; };
-  var rows = function (l, c) { return l.map(function (x) { return "<button class='row ln' style='width:100%;min-height:58px;text-align:left' data-big='" + x.m + "' data-for='" + esc(x.id) + "'><span><b>" + monName(x.m, true) + "</b><br><span class='s'>" + x.t + "</span></span><b class='" + c + "' style='white-space:nowrap'>" + fmt(Math.abs(x.w)) + " ₪</b></button>"; }).join(""); };
+  var b = bigOnes(); if (!b.n) return ""; var sum = function (l) { return fmt(Math.abs(l.reduce(function (t, x) { return t + x.w; }, 0))); };
+  var rows = function (l, c) { return l.map(function (x) { return "<button class='row ln' style='width:100%;min-height:58px;text-align:left' data-big='" + x.m + "' data-for='" + esc(x.id) + "'><span><b>" + monName(x.m, true) + "</b><br><span class='s'>" + x.t + "</span></span><b class='" + c + "' style='white-space:nowrap'>" + fmt(Math.abs(x.w)) + "</b></button>"; }).join(""); };
   var rest = b.open.length ? "<details class='in'><summary><span>" + count(b.open.length, "payslip") + " couldn't be fully checked</span></summary><div>" + b.open.map(function (o) { return line(monName(o.m, true), "", o.why.replace(/^./, function (c) { return c.toUpperCase(); })); }).join("") + "</div></details>" : "";
   return "<div class='card' id='big' data-n='" + b.bad.length + "' style='margin-top:10px;padding:16px" + (b.bad.length || b.maybe.length ? ";border:2px solid var(--coralT)" : "") + "'>" + (b.bad.length ? "<h2 class='st down' style='font-weight:900'>" + count(b.bad.length, "mistake") + " over " + BIG + " ₪ against you</h2><p class='mute' style='margin:4px 0 8px'>About " + sum(b.bad) + " in all, over every payslip you saved. Ask at work.</p>" + rows(b.bad, "down") : b.maybe.length ? "" : "<p><b>No mistakes over " + BIG + " ₪ against you</b></p><p class='s mute'>In " + (b.n === 1 ? "the 1 payslip" : "all " + b.n + " payslips") + " you saved" + (b.open.length ? ", as far as could be checked" : "") + ".</p>") +
-    (b.maybe.length ? "<h2 class='st' style='font-weight:900" + (b.bad.length ? ";margin-top:16px" : "") + "'>" + count(b.maybe.length, "month") + " with more than " + BIG + " ₪ that may be against you</h2><p class='mute' style='margin:4px 0 8px'>Not sure enough to call a mistake. Each one says why.</p>" + b.maybe.map(function (o) { return "<div class='ln' data-may='" + o.m + "' style='padding:10px 0'><button class='row' style='width:100%;min-height:44px;text-align:left' data-big='" + o.m + "' data-for='" + esc((o.l.filter(function (q) { return q.id !== "ask"; })[0] || { id: "att" }).id) + "'><b>" + monName(o.m, true) + "</b><b class='down' style='white-space:nowrap'>" + fmt(-o.w) + " ₪</b></button>" + o.l.map(function (q) { return "<p class='s' style='margin-top:6px'><b>" + fmt(-q.w) + " ₪:</b> " + q.t + (q.why ? " <span class='mute'>" + q.why + "</span>" : "") + "</p>"; }).join("") + "</div>"; }).join("") : "") +
+    (b.maybe.length ? "<h2 class='st' style='font-weight:900" + (b.bad.length ? ";margin-top:16px" : "") + "'>" + count(b.maybe.length, "month") + " with more than " + BIG + " ₪ that may be against you</h2><p class='mute' style='margin:4px 0 8px'>Not sure enough to call a mistake. Each one says why.</p>" + b.maybe.map(function (o) { return "<div class='ln' data-may='" + o.m + "' style='padding:10px 0'><button class='row' style='width:100%;min-height:44px;text-align:left' data-big='" + o.m + "' data-for='" + esc((o.l.filter(function (q) { return q.id !== "ask"; })[0] || { id: "att" }).id) + "'><b>" + monName(o.m, true) + "</b><b class='down' style='white-space:nowrap'>" + fmt(-o.w) + "</b></button>" + o.l.map(function (q) { return "<p class='s' style='margin-top:6px'><b>" + fmt(-q.w) + ":</b> " + q.t + (q.why ? " <span class='mute'>" + q.why + "</span>" : "") + "</p>"; }).join("") + "</div>"; }).join("") : "") +
     (b.good.length ? "<h3 class='gh'>In your favor</h3><p class='s mute'>Work may ask for this back.</p>" + rows(b.good, "up") : "") + rest + "</div>";
 }
 function slipMonths() { var now = todayKey().slice(0, 7), a = slips.map(function (s) { return s.id; }).concat((+now.slice(0, 4) - 1) + "-01").sort(), out = [], m = a[0]; while (m <= now) { out.push(m); m = monAdd(m, 1); } return out; }
@@ -1535,7 +1541,7 @@ function renderSlip() {
     h += "<div class='card' style='padding:20px 16px'><h2 class='st'>" + monName(m, true) + " isn't here yet</h2><p class='mute' style='margin:6px 0 16px'>Add the payslip for the work you did in " + monName(m) + ". The file is read on this device and isn't kept or sent anywhere. Only the numbers are saved, in your own account.</p><p class='mute' style='margin:0 0 16px'>You can choose many files at once, payslips and attendance reports together. Goldbox finds the month of each one.</p>" + pick("Add files") + "<button class='btn line wide' data-type style='margin-top:10px'>Type the numbers</button><p id='slipMsg' role='status' style='margin-top:12px' hidden></p></div>" + attCard(m);
   } else {
     var c = checkSlip(m), of = function (k) { return c.filter(function (x) { return x.s === k; }); }, bad = of("look").length, ok = of("ok").length, sk = of("skip").length;
-    head(fmt(s.v.net) + " ₪", "Paid for " + monName(m, true));
+    head(fmt(s.v.net), "Paid for " + monName(m, true));
     h += "<div class='card verdict' data-v='" + (bad ? "look" : ok ? "ok" : "skip") + "'>" + mark(bad ? "look" : ok ? "ok" : "skip") + "<div><h2 class='st'>" + (bad ? count(bad, "thing") + " to look at" : ok ? (sk ? "Everything checked is right" : "Everything is ok") : "Nothing could be checked") + "</h2><p class='mute'>" + ok + " right" + (bad ? ", " + bad + " to look at" : "") + (sk ? ", " + sk + " not checked" : "") + "</p></div></div>";
     h += "<div class='card' style='padding:2px 16px'>" + ["look", "ok", "skip"].map(function (k) { return of(k).map(function (x) { return "<div class='ck' data-ck='" + x.id + "' data-s='" + k + "'>" + mark(k) + "<div><b>" + x.t + (k === "skip" ? ": not checked" : "") + "</b><p class='s mute'>" + x.d + "</p>" + (x.g ? "<p class='s'>" + x.g + "</p>" : "") + "</div></div>"; }).join(""); }).join("") + "</div>";
     h += owedNote(m) + payFill(m, s.v);
@@ -2028,7 +2034,7 @@ function owedAll() {
   return specs().filter(function (x) { return x.pct > x.got; }).map(function (x) { var ot = specOt(x), hh = Math.max(0, specH(x) * (x.pct - x.got) / 100 - ot); return { id: x.id, spec: x, ot: ot, t: x.n + ", " + dayText(x.d), due: x.due, h: hh, v: Math.round(hh * wageOf(payM(x.d)) * 100) / 100, done: x.done }; })
     .concat(owes().map(function (x) { return { id: x.id, t: x.n, due: x.due, v: x.v, h: 0, done: x.done }; }));
 }
-function owedText(o) { return o.v ? (o.spec ? "about " : "") + fmt(o.v) + " ₪" : o.h ? inWords(o.h) + " of regular pay" : "amount not known yet"; }
+function owedText(o) { return o.v ? (o.spec ? "about " : "") + fmt(o.v) : o.h ? inWords(o.h) + " of regular pay" : "amount not known yet"; }
 /* is it on the payslip it was promised for: a line named for it, a line of the same amount, or the pay at 200% */
 function checkOwed(m, v, add) {
   var L = ((slipOf(m) || {}).lines || []).map(function (q) { return { v: q.v, named: /בחירות|הפרש/.test(q.n) }; }); if (v.p200) L.push({ v: v.p200, named: true });
@@ -2115,7 +2121,7 @@ function gainOf(x, r) { return x.q ? payOf(x.q) - payOf(dayOt(x, r)) : 0; }
 /* what one hour is worth: base salary over 182, from the payslip of that month or the last one before it */
 function wageOf(m) { var s = slips.filter(function (q) { return q.id <= m && q.v.base; }).sort(function (a, b) { return a.id < b.id ? 1 : -1; })[0]; return s ? s.v.base / 182 / (s.v.job > 0 && s.v.job <= 100 ? s.v.job / 100 : 1) : 0; }
 /* for or against the owner, and by about how much. g in hours of pay, or in shekels when money is set */
-function side(g, m, money) { if (!g || Math.abs(g) < (money ? 1 : .025)) return ""; var w = money ? 0 : wageOf(m), nis = money ? g : g * w; return "<span class='" + (g > 0 ? "up" : "down") + "'" + (nis ? " data-w='" + nis.toFixed(2) + "'" : "") + ">" + (g > 0 ? "In your favor" : "Against you") + ", about " + (money ? fmt(Math.abs(g)) + " ₪" : w ? fmt(Math.abs(g) * w) + " ₪, what you earn in " + inWords(Math.abs(g)) + " of regular work" : inWords(Math.abs(g)) + " of regular pay") + "</span>"; }
+function side(g, m, money) { if (!g || Math.abs(g) < (money ? 1 : .025)) return ""; var w = money ? 0 : wageOf(m), nis = money ? g : g * w; return "<span class='" + (g > 0 ? "up" : "down") + "'" + (nis ? " data-w='" + nis.toFixed(2) + "'" : "") + ">" + (g > 0 ? "In your favor" : "Against you") + ", about " + (money ? fmt(Math.abs(g)) : w ? fmt(Math.abs(g) * w) + ", what you earn in " + inWords(Math.abs(g)) + " of regular work" : inWords(Math.abs(g)) + " of regular pay") + "</span>"; }
 /* hours in plain words: 25 minutes, 1 hour, 2½ hours */
 function inWords(h) { if (hidden) return "•••"; if (h < .96) return count(Math.max(1, Math.round(h * 60)), "minute"); var t = Math.round(h * 2) / 2; return Math.floor(t) + (t % 1 ? "½" : "") + (t === 1 ? " hour" : " hours"); }
 /* vacation is counted in days, and a day is r.vd hours */
@@ -2387,7 +2393,7 @@ function slipMonth(page) {
 /* ---------- Settings ---------- */
 function renderSettings() {
   var P = pref(), th = lsRaw("gb-theme") || "night"; head("Settings", "");
-  $("goalState").textContent = P.goal ? fmt(P.goal) + " ₪" : "No goal yet"; $("goal").value = P.goal ? P.goal.toLocaleString("en-US") : "";
+  $("goalState").textContent = P.goal ? fmt(P.goal) : "No goal yet"; $("goal").value = P.goal ? P.goal.toLocaleString("en-US") : "";
   $("impState").textContent = tx.length ? "Last file " + dayText(mmLast()) : nums.length ? "MoneyManager not added yet" : "Bring in your history";
   var d0 = P.askDay || 1, o0 = ""; for (var i0 = 1; i0 <= 28; i0++) o0 += "<option" + (i0 === d0 ? " selected" : "") + ">" + i0 + "</option>";
   $("dues").innerHTML = "<label class='fld'><span>Day of the month<br><span class='s mute'>All numbers at once, about the month before</span></span><select id='askDay'>" + o0 + "</select></label>"; $("askState").textContent = "Day " + d0;
