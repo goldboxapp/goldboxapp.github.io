@@ -137,11 +137,11 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .yb button{flex:1;min-width:0;height:222px;border-radius:10px;position:relative}.yb button:disabled{opacity:.4}.yb [aria-pressed=true]{background:var(--card)}
 .yb i{position:absolute;left:18%;right:18%;border-radius:5px 5px 0 0;background:var(--mute);opacity:.6}.yb i.up{background:var(--up)}.yb i.down{background:var(--down);border-radius:0 0 5px 5px}.yb [aria-pressed=true] i{opacity:1}
 .yb span{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:14px;font-weight:700;color:var(--mute)}.yb [aria-pressed=true] span{color:var(--ink);font-weight:800}
-.mb{display:flex;margin-top:14px}.mb button{flex:1;min-width:0;height:134px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}.mb i{width:72%;border-radius:4px}.mb button:hover i,.mb button:active i{filter:brightness(1.15)}.go svg,[data-back] svg,[data-safe=bank] svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.moved{display:flex;align-items:center;gap:6px;min-height:44px;margin:0 0 -6px;text-align:left}.go{display:flex;flex:none;color:var(--mute);margin-right:-6px}
+.mb{display:flex;margin-top:14px}.mb button{flex:1;min-width:0;height:134px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}.mb i{width:72%;border-radius:4px}.mb button:hover i,.mb button:active i{filter:brightness(1.15)}.go svg,[data-back] svg,[data-bk] svg,[data-safe=bank] svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.moved{display:flex;align-items:center;gap:6px;min-height:44px;margin:0 0 -6px;text-align:left}.go{display:flex;flex:none;color:var(--mute);margin-right:-6px}
 .stn{flex:1;gap:0;margin:-8px 0 0 -12px;justify-content:flex-start}.stn h2{font-size:21px;white-space:nowrap}.stn .ico:disabled{opacity:.25}
 @media(max-width:350px){.stn .ico{width:36px}.huge{font-size:28px}}
 .wch{display:grid;gap:8px;margin-top:12px}.wc{display:grid;grid-template-columns:44px 1fr;gap:0 12px;align-items:center;background:var(--bg);border-radius:14px;padding:10px 14px 12px 10px}.wc>.gl{width:44px;height:44px;padding:10px;border-radius:12px;background:var(--card);box-sizing:border-box}
-.wc>div{min-width:0}.wc p{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px}.wc p b{font-size:18px;white-space:nowrap}.wc .why{margin:0}
+.wc.tap{grid-template-columns:44px 1fr 18px;gap:0 10px;width:100%;text-align:left;box-shadow:0 3px 0 var(--edge)}.wc.tap:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}.wc>span{min-width:0}.wc .go{margin:0}.wn{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px}.wn b{font-size:18px;white-space:nowrap}.wc .why{margin:4px 0 0;min-height:0}
 .wb{display:block;height:12px;margin-top:6px;background:color-mix(in srgb,var(--mute) 22%,#0000);-webkit-mask:repeating-linear-gradient(90deg,#000 0 7px,#0000 7px 9px);mask:repeating-linear-gradient(90deg,#000 0 7px,#0000 7px 9px)}.wb i{display:block;height:100%;min-width:7px}.wb .up{background:var(--up)}.wb .down{background:var(--down)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.two>div{background:var(--bg);border-radius:14px;padding:10px 14px}.two span{display:block}.two b span{font-size:20px;font-weight:900}
 /* ---------- The machine: display, keys, knob, tabs ----------
@@ -1459,7 +1459,7 @@ $("dlgIn").addEventListener("click", function (e) { var b = e.target.closest("[d
 function monthWhy(pot, m) {
   var s = spans(pot).filter(function (x) { return x.b === m && x.r != null; })[0]; if (!s) return null;
   var k = under(follows(pot)), i1 = idx(k, s.b), i0 = idx(k, s.a), i = i1 && i0 ? i1 / i0 - 1 : null, ils = i != null && (hedged(k) || market.i[plain(k)].ils), fx = i != null ? rate(k, s.b) / rate(k, s.a) - 1 : 0, usd = i != null ? (1 + i) / (1 + fx) - 1 : 0, g = s.r < 0 ? -1 : 1;
-  var kind = i == null ? "" : Math.abs(s.r) < .005 && Math.abs(i) < .015 ? "flat" : i * g < s.r * g * .5 && Math.abs(s.r - i) > .01 ? "odd" : !ils && fx * g > 0 && fx * g >= usd * g ? "fx" : "same";
+  var kind = i == null ? "" : Math.abs(s.r) < .005 && Math.abs(i) < .015 ? "flat" : i * g < s.r * g * .5 && Math.abs(s.r - i) > .01 ? "odd" : i * g <= 0 ? "flat" : !ils && fx * g > 0 && fx * g >= usd * g ? "fx" : "same";
   /* news of what it follows, news of the shekel when the dollar did it. Shares outside Israel share one list */
   var nk = market && market.news && market.news[plain(k)] ? plain(k) : coin(k) ? "btc" : "sp500", use = kind === "" || kind === "odd" ? [] : kind === "fx" ? ["fx", nk] : ils ? [nk] : [nk, "fx"], N = theName(k);
   var news = use.map(function (q) { return market.news && market.news[q] && market.news[q][m]; }).filter(function (w) { return w && w.l.length; }), x = market && market.x || {}, was = monAdd(m, -1), at = function (q) { var z = x[q]; return z && z[m] != null && z[was] != null ? [z[was], z[m]] : null; }, us = function (q) { return coin(k) || plain(k) === "ta125" ? null : at(q); };
@@ -1472,15 +1472,16 @@ function whyLine(pot, m) {
   var L = [fits(w.fed, .25) && "the US central bank " + (up(w.fed) ? "raised" : "cut") + " its rate", fits(w.cpi, .2) && "US inflation " + (up(w.cpi) ? "rose" : "eased") + " to " + (hidden ? "•••" : w.cpi[1].toFixed(1) + "%"), fits(w.rate, .25) && "US interest rates " + (up(w.rate) ? "rose" : "fell"), fits(w.oil, w.oil ? w.oil[0] * .1 : 0) && "oil prices " + (up(w.oil) ? "rose" : "fell")].filter(Boolean).slice(0, 2).join(", ");
   return t + (w.kind === "odd" ? "That doesn't explain yours" : w.kind === "fx" ? "Mostly the dollar" : w.about.length ? "In the news: " + w.about.join(", ") : L ? L.charAt(0).toUpperCase() + L.slice(1) : w.news.length ? "Some market news" : "No market news found");
 }
-function openFall(pot, m, from) {
+/* top = instead of the short head: the whole change of the month and its parts, see openWhy */
+function openFall(pot, m, from, top) {
   var w = monthWhy(pot, m); if (!w) return; var s = w.s, k = w.k, i = w.i, ils = w.ils, fx = w.fx, usd = w.usd, N = w.N, Nc = w.Nc, up = w.up, dep = s.dep.reduce(function (a, d) { return a + d[1]; }, 0), t, why;
   var did = i == null ? "" : ils ? "It made " + pc(i) + (hedged(k) ? " in dollars. Your fund is hedged, so the dollar rate isn't the reason." : " in the same time.") : "It made " + pc(usd) + " in dollars and the dollar " + (fx < 0 ? "lost " : "gained ") + pcU(fx) + " against the shekel, so " + pc(i) + " in shekels.";
-  if (i == null) { t = k ? "There are no market figures for this month yet" : "This pot isn't set to follow an index"; why = k ? "They are added a few hours after the month ends. Open this again when you're online." : (pot === "crypto" ? "Choose your coin under Wealth, Your growth and the market" : "Choose what it follows under Wealth") + ", and " + (up ? "this month" : "the next drop") + " can be explained."; }
+  if (i == null) { t = k ? "There are no market figures for this month yet" : "The reason isn't known yet"; why = k ? "They are added a few hours after the month ends. Open this again when you're online." : (pot === "crypto" ? "Choose your coin in Settings, and Goldbox compares it with the coin's own price." : "Choose what it follows in Settings, and Goldbox compares it with that."); }
   else if (w.kind === "odd") { t = Nc + " doesn't explain this " + (up ? "rise" : "drop"); why = "It made " + pc(i) + (hedged(k) ? " in dollars" : ils ? "" : " in shekels") + " in the same time. " + (up ? "Check the number you typed, and whether a deposit isn't written down." : "Check the number you typed, and whether money was taken out or a deposit was written down that didn't go in."); }
   else if (w.kind === "flat") { t = "Hardly anything changed"; why = Nc + " made " + pc(i) + (hedged(k) ? " in dollars" : ils ? "" : " in shekels") + " in the same time."; }
   else if (w.kind === "fx") { t = "Mostly the dollar, not " + (pot === "crypto" ? "the coin" : "the shares"); why = "The dollar " + (up ? "gained " : "lost ") + pcU(fx) + " against the shekel, while " + N + " made " + pc(usd) + " in dollars. Together that is " + pc(i) + " in shekels."; }
   else { t = Nc + (up ? " rose too" : " fell too"); why = did; if (Math.abs(s.r - i) > .025) why += " Yours " + (up ? "rose " : "fell ") + pcU(s.r - i) + ((s.r < i) === up ? " less" : " more") + " than that."; }
-  var h = (from ? "<button class='row' data-back style='justify-content:flex-start;gap:4px;min-height:44px;margin:-10px 0 6px -6px;padding-right:12px;font-weight:700'>" + ARR(-1) + "Back to " + potOf(from).name.toLowerCase() + "</button>" : "") + "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + potOf(pot).name + ", " + monName(s.b, true) + "</div><h2>" + pc(s.r) + "</h2></div>" + X + "</div><p class='mute' style='margin-top:4px'>" + sgn(s.v1 - s.v0 - dep) + (potOf(pot).paid ? ", without counting " + (from && dep ? "the " + fmt(dep) + " you put in" : "what you put in") : "") + "</p><p style='margin-top:16px;font-size:19px;font-weight:900;line-height:1.25'>" + t + "</p><p style='margin-top:6px'>" + why + "</p>";
+  var h = top ? top + "<p style='margin-top:16px;font-size:19px;font-weight:900;line-height:1.25'>" + t + "</p><p style='margin-top:6px'>" + why + "</p>" : (from ? "<button class='row' data-back style='justify-content:flex-start;gap:4px;min-height:44px;margin:-10px 0 6px -6px;padding-right:12px;font-weight:700'>" + ARR(-1) + "Back to " + potOf(from).name.toLowerCase() + "</button>" : "") + "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + potOf(pot).name + ", " + monName(s.b, true) + "</div><h2>" + pc(s.r) + "</h2></div>" + X + "</div><p class='mute' style='margin-top:4px'>" + sgn(s.v1 - s.v0 - dep) + (potOf(pot).paid ? ", without counting " + (from && dep ? "the " + fmt(dep) + " you put in" : "what you put in") : "") + "</p><p style='margin-top:16px;font-size:19px;font-weight:900;line-height:1.25'>" + t + "</p><p style='margin-top:6px'>" + why + "</p>";
   /* one month is short for a long-term investor, so the longer view comes with it */
   var was = growP, far = [["12", "Over 12 months"], ["all", "Since you started"]].map(function (q) { growP = q[0]; var c = compare(pot); return c && c.n >= 12 ? line(q[1], "<b>" + pc(c.mine) + "</b>") : ""; }); growP = was; if (far[0] === far[1].replace("Since you started", "Over 12 months")) far.pop();
   h += "<div style='margin-top:12px'>" + far.join("") + "</div>";
@@ -1489,11 +1490,56 @@ function openFall(pot, m, from) {
   if (moves) h += "<h3 style='font-size:17px;font-weight:900;margin:20px 0 2px'>What else moved</h3>" + moves + (w.cpi ? "<p class='s mute' style='margin-top:8px'>Inflation is worked out from BLS.gov, taken on " + dayText(market.at) + ". BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov.</p>" : "");
   var seen = {};
   if (i != null && w.kind !== "odd" && Object.keys(market.news || {}).some(function (q) { return Object.keys(market.news[q]).length; })) h += "<h3 style='font-size:17px;font-weight:900;margin:20px 0 2px'>In the news that month</h3>" + (w.news.length ? w.news.map(function (w) { return w.l.filter(function (a) { return /^https:\/\//.test(a.u) && !seen[a.u] && (seen[a.u] = 1); }).map(function (a) { return "<a class='ln' style='display:block;color:inherit;text-decoration:none' target='_blank' rel='noopener noreferrer' href='" + esc(a.u) + "'><span dir='auto' style='display:block;font-weight:700'>" + esc(a.t) + "</span><span class='s mute'>" + esc(a.s) + ", " + dayText(a.d) + "</span></a>"; }).join(""); }).join("") + "<p class='s mute' style='margin-top:8px'>From the whole month, by Wikipedia's Current events (CC BY-SA 4.0), some shortened. It happened that month, which makes it a likely reason, not proof.</p>" : "<p class='mute'>Nothing about the markets was found for this month.</p>");
+  if (top) { openDlg(h + (k ? "" : "<div style='margin-top:8px'>" + toSet(pot === "crypto" ? "Choose your coin" : "Choose what it follows") + "</div>") + allOf(pot)); return; }
   if (from) { openDlg(h + "<button class='btn line wide' data-steps='" + m + "' style='margin-top:16px'>All of " + monName(m) + "</button>"); return; }
   openDlg(h + "<button class='btn line wide' data-close style='margin-top:16px'>Close</button>");
 }
+/* ---------- Why one kind of money changed in a month ----------
+   Behind each row of "What changed in": first what the change is made of, then the reason. What went in and what the market did for the pots that follow
+   one (openFall has the reason), what came in and went out for the bank. What isn't known is said, never guessed. back = the month's window it came from */
+function allOf(pot) { return "<button class='btn line wide' data-openpot='" + pot + "' style='margin-top:16px'>All about " + (pot === "bank" ? "your bank" : pot === "crypto" ? "your crypto" : pot === "pension" ? "your pension" : "your investments") + "</button>"; }
+function whyT(t, p) { return "<p style='margin-top:16px;font-size:19px;font-weight:900;line-height:1.25'>" + t + "</p>" + (p ? "<p style='margin-top:6px'>" + p + "</p>" : ""); }
+function openWhy(pot, m, back) {
+  var x = series().filter(function (q) { return q.m === m; })[0], M = monName(m); if (!x || !x.d) return; var d = x.d[pot], mx, edit = "<button class='btn wide' data-m='" + m + "' style='margin-top:12px'>Edit numbers</button>";
+  var top = (back ? "<button class='row' data-steps='" + m + "' data-bk style='justify-content:flex-start;gap:4px;min-height:44px;margin:-10px 0 6px -6px;padding-right:12px;font-weight:700'>" + ARR(-1) + "Back to " + M + "</button>" : "") + "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + potOf(pot).name + ", " + monName(m, true) + "</div><h2>" + diff(d) + "</h2><p class='mute' style='margin-top:4px'>" + movedText(d, m).replace(/^.*?(than at|since|as at) /, "$1 ") + "</p></div>" + X + "</div>";
+  if (hidden) { openDlg(top + whyT("Your amounts are hidden", "Show them with the eye button to see what changed.") + allOf(pot)); return; }
+  if (!x.has[pot]) { openDlg(top + whyT("No number was filled in", "Goldbox went on with the number of the month before, so it can't tell what changed in " + M + ".") + edit + allOf(pot)); return; }
+  if (pot === "bank") { openDlg(top + bankWhy(x) + allOf(pot)); return; }
+  if (x.start[pot]) { openDlg(top + whyT("This is the first amount you wrote down", "It was there already, so it isn't growth.") + allOf(pot)); return; }
+  var s = spans(pot).filter(function (q) { return q.b === m; })[0], put = s ? s.dep.reduce(function (a, q) { return a + q[1]; }, 0) : 0, mk = d - put; mx = Math.max(Math.abs(put), Math.abs(mk)) || 1;
+  var part = put || potOf(pot).paid ? wcRow("in", pot === "pension" ? "You and your work paid in" : pot === "crypto" ? "You bought" : "You moved in", "<span class='up'>" + fmt(put) + "</span>", put, mx) : "";
+  top += "<div class='wch'>" + part + wcRow("investments", Math.round(mk) < 0 && !hidden ? "The market took off" : "The market added", "<span class='" + (hidden || !Math.round(mk) ? "" : mk < 0 ? "down" : "up") + "'>" + fmt(Math.abs(mk)) + "</span>", mk, mx) + "</div>";
+  if (s && s.blank && potOf(pot).paid) top += "<p class='mute' style='margin-top:12px'>What you paid in isn't filled in for " + M + ", so a part of this can be a deposit.</p>" + edit;
+  else if (pot === "crypto" && !put) top += "<p class='s mute' style='margin-top:10px'>If you bought or sold coins in " + M + ", that is in here too.</p>";
+  if (monthWhy(pot, m)) openFall(pot, m, "", top); else openDlg(top + whyT("The reason isn't known", "There was nothing in it the month before, so there is no growth to explain.") + allOf(pot));
+}
+/* The bank is counted on the 1st, once the pay is in and before that day's payments. So what came in counts from the 3rd until the 2nd of the next month, and what went out by the calendar */
+function bankWhy(x) {
+  var m = x.m, M = monName(m), n = monAdd(m, 1), d = x.d.bank, from = m + "-03", to = n + "-02", f = flow(m), upTo = covered(), end = onDay(m, 31);
+  if (!f) return whyT("The reason isn't known yet", "Add your MoneyManager file for " + M + ", and Goldbox shows what came in and what went out.") + "<button class='btn wide' data-toimp style='margin-top:12px'>Add the file</button>";
+  var got = 0; tx.forEach(function (q) { if (q.id === m || q.id === n) q.rows.forEach(function (r) { if (r.k === "i" && r.d >= from && r.d <= to && r.d <= todayKey()) got += r.v; }); });
+  var inv = 0, out = 0; f.rows.forEach(function (r) { if (r.k === "e") { if (isInv(r.c)) inv += r.v; else out += r.v; } }); if (x.paid.investments != null) inv = x.paid.investments;
+  /* interest of the money market fund, unless that month's change was asked about and was a move between the two parts */
+  var S = safe(), l = S ? S.l : [], i = l.map(function (q) { return q.m; }).indexOf(m), fd = i > 0 && monAdd(l[i - 1].m, 1) === m && !S.ask.concat(S.moved).some(function (q) { return q.m === m; }) ? l[i].parts.fund - l[i - 1].parts.fund : 0; if (fd < 0) fd = 0;
+  var rest = d - (got + fd - out - inv), mx = Math.max(got, out, inv, fd) || 1, w = function (c, v) { return "<span class='" + (hidden ? "" : c) + "'>" + fmt(v) + "</span>"; }, less = got + fd < out + inv;
+  var h = "<div class='wch'>" + wcRow("in", "Came in", w("up", got), got, mx, "<span class='s mute'>From 3 " + M + " to 2 " + monName(n).split(" ")[0] + "</span>") + wcRow("out", "You spent", w("down", out), -out, mx) + (inv ? wcRow("investments", "Moved to investments", w("down", inv), -inv, mx) : "") + (Math.round(fd) ? wcRow("bank", "Interest on emergency money", w("up", fd), fd, mx) : "") + "</div>";
+  var t = less === d < 0 || !Math.round(d) ? less ? "More went out than came in" : "More came in than went out" : "Your entries don't explain this", L = [], by = d - rest;
+  if (upTo < end) L.push("Your MoneyManager file ends on " + dayText(upTo) + ", so the rest of " + M + " is missing here.");
+  else if (upTo < n + "-01" && !hidden) L.push("Your MoneyManager file ends on " + dayText(upTo) + ". If your pay came after that, it's missing here.");
+  if (!hidden) {
+    if (Math.abs(rest) >= 100) L.push("By your entries the bank would have " + fmt(Math.abs(by)) + (by < 0 ? " less" : " more") + " than the month before. The other " + fmt(Math.abs(rest)) + " can be " + (rest < 0 ? "a card payment for something you bought earlier, cash you took out, or something you didn't write down." : "something you paid by card that leaves the bank later, or money you didn't write down."));
+    var A = against6(m), lim = A.n > 1 ? Math.max(100, .05 * A.u) : 0, D = A.n > 1 ? A.x.e - A.u : 0, big = D > 0 ? A.over : A.under;
+    if (lim && Math.abs(D) >= lim) L.push("You spent " + fmt(Math.abs(D)) + (D > 0 ? " more" : " less") + " than you usually do" + (big.length ? ", mostly on " + big.slice(0, 2).map(function (q) { return "<bdi>" + esc(q.c) + "</bdi>"; }).join(" and ") : "") + ".");
+  }
+  return h + whyT(t, "") + L.map(function (q) { return "<p style='margin-top:6px'>" + q + "</p>"; }).join("") + "<button class='btn wide' data-kept='" + m + "' style='margin-top:16px'>How " + M + " went</button>";
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-why],[data-openpot],[data-toimp],[data-kept]"), q = b && b.dataset; if (!b) return;
+  if (q.why) openWhy(q.why, q.wm, !!b.closest("#dlgIn")); else if (q.openpot) openPot(q.openpot);
+  else { closeDlg(); if (q.kept) { setView("days"); selM = q.kept; selD = ""; goDay("kept"); } else { setView("settings"); var D = $("mmFile").closest("details"); D.open = true; jump(D); } }
+});
 /* under a pot's name in the month it fell a lot: how much, and a way to the reasons */
-function fallOf(pot, m) { var f = pot !== "bank" && spans(pot).filter(function (q) { return q.b === m && q.r != null && q.r <= (pot === "crypto" ? -.15 : FALL); })[0]; return f ? "<button class='why' data-fall='" + pot + "' data-fm='" + m + "'>Fell " + pcU(f.r) + ", see why</button>" : ""; }
+function fallOf(pot, m) { var f = pot !== "bank" && spans(pot).filter(function (q) { return q.b === m && q.r != null && q.r <= (pot === "crypto" ? -.15 : FALL); })[0]; return f ? "<span class='why'>Fell " + pcU(f.r) + ", see why</span>" : ""; }
 /* in the month's window, only when investments fell a lot */
 document.addEventListener("click", function (e) { var b = e.target.closest("[data-fall]"); if (!b) return; var f = b.dataset.from; if (f) { stepFrom = f; stepY = dlg.scrollTop; } openFall(b.dataset.fall, b.dataset.fm, f); });
 loadMarket();
@@ -1554,7 +1600,12 @@ function inOut(x, id) { return x.paid[id] ? ": " + fmt(x.paid[id]) + (id === "pe
 /* one row for each kind of money: its picture, how much more or less, and a bar. All bars start at the same place and share one scale, so the longest one changed the most */
 function stepRows(x) {
   var mx = Math.max.apply(null, POTS.map(function (p) { return Math.abs(x.d[p.id]); })) || 1;
-  return "<div class='wch'>" + POTS.map(function (p) { var d = x.d[p.id], n = hidden ? 0 : Math.round(d); return "<div class='wc'>" + gl(p.id) + "<div><p><span>" + p.name + "</span><b>" + diff(d) + "</b></p><span class='wb'>" + (n ? "<i class='" + (n > 0 ? "up" : "down") + "' style='width:" + (Math.abs(d) / mx * 100).toFixed(1) + "%'></i>" : "") + "</span>" + fallOf(p.id, x.m) + "</div></div>"; }).join("") + "</div>";
+  return "<div class='wch'>" + POTS.map(function (p) { return wcRow(p.id, p.name, diff(x.d[p.id]), x.d[p.id], mx, fallOf(p.id, x.m), "data-why='" + p.id + "' data-wm='" + x.m + "'"); }).join("") + "</div>";
+}
+/* one such row: v the words, d how much for the bar, tap the data a tap needs; without it the row can't be tapped and has no arrow */
+function wcRow(icon, name, v, d, mx, small, tap) {
+  var n = hidden ? 0 : Math.round(d), T = tap ? "button" : "div";
+  return "<" + T + " class='wc" + (tap ? " tap" : "") + "' " + (tap || "") + ">" + gl(icon) + "<span><span class='wn'><span>" + name + "</span><b>" + v + "</b></span><span class='wb'>" + (n ? "<i class='" + (n > 0 ? "up" : "down") + "' style='width:" + Math.min(100, Math.abs(d) / mx * 100).toFixed(1) + "%'></i>" : "") + "</span>" + (small || "") + "</span>" + (tap ? "<span class='go'>" + ARR(1) + "</span>" : "") + "</" + T + ">";
 }
 /* the window of one month: the steps, what came from you and from the markets, and where it stands in the sheet */
 var stepFrom = "", stepY = 0; /* the window the month was opened from, and how far down it was; stays while the arrows go to other months */
