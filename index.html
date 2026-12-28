@@ -193,7 +193,7 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .keys button:active,.keys button.hot:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}.keys button:disabled{opacity:.55}
 .keys .hot{background:#FF5A1F;color:#1C1E21;box-shadow:0 5px 0 #B53400}
 #knob{touch-action:none;cursor:grab;border-radius:24px;user-select:none;-webkit-user-select:none;max-width:236px;width:100%;margin:0 auto;text-align:center}#knob:active{cursor:grabbing}#knob svg{display:block;width:100%;overflow:visible}
-#knob p{font-size:14px;font-weight:600;margin-top:2px}#knob text{font:600 14px Barlow,system-ui,sans-serif;fill:var(--ink);text-anchor:middle}#knob .on{font-weight:800;fill:var(--accent)}
+#knob p{font-size:14px;font-weight:600;margin-top:2px}#knob text{font:600 14px Barlow,system-ui,sans-serif;fill:var(--ink);text-anchor:middle}#knob .yr{font-size:22px;font-weight:700}#knob .on{font-weight:800;fill:var(--accent)}
 nav{position:fixed;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:3}
 nav div{max-width:536px;margin:0 auto;display:flex;gap:6px;background:#24272B;border-radius:18px;padding:7px;box-shadow:0 0 0 1px #0002,0 6px 18px #0004}
 nav button{flex:1;height:50px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:12px;background:#3A3E44;color:#fff;font-size:16px;font-weight:700}
@@ -708,7 +708,7 @@ if (window.ResizeObserver) new ResizeObserver(function () { $("mach").style.setP
 function jump(el) { if (!el) return; if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
 
 /* The knob. ticks: [{t label or "", v what it leads to, or ""}], at: the one it points at, step(n): one further or back, also past the last tick, false when there is nothing there.
-   Turn it by dragging, tap a mark to go straight to it, or use the arrow keys */
+   Turn it by dragging, tap a mark to go straight to it, or use the arrow keys. mid: what stands in the middle, the year, or the month when it turns days; a tap on it opens the window with all years and months */
 var knob = { ticks: [], at: 0 };
 function kAng(i) { return -225 + 270 * i / Math.max(1, knob.ticks.length - 1); }
 function setKnob(o) {
@@ -717,14 +717,14 @@ function setKnob(o) {
     var on = i === o.at, b = kAng(i), q = P(102, b).split(" ");
     h += "<path d='M" + P(82, b) + "L" + P(on ? 91 : 87, b) + "' stroke='" + (on ? "#FF5A1F" : "var(--ink)") + "' stroke-width='" + (on ? 5 : 2.5) + "' stroke-linecap='round'" + (t.v ? "" : " opacity='.3'") + "/>" + (t.t || on && t.n ? "<text x='" + q[0] + "' y='" + (+q[1] + 5) + "'" + (on ? " class='on'" : "") + (t.v ? "" : " opacity='.6'") + ">" + (t.t || t.n) + "</text>" : "");
   });
-  h += "<circle cx='121' cy='120' r='73' fill='var(--edge)'/><circle cx='118' cy='112' r='73' fill='var(--key)'/><circle cx='118' cy='112' r='64' fill='var(--dial)'/>" + (o.at >= 0 ? "<path d='M" + P(30, a) + "L" + P(55, a) + "' stroke='#FF5A1F' stroke-width='9' stroke-linecap='round'/>" : "");
+  h += "<circle cx='121' cy='120' r='73' fill='var(--edge)'/><circle cx='118' cy='112' r='73' fill='var(--key)'/><circle cx='118' cy='112' r='64' fill='var(--dial)'/>" + (o.at >= 0 ? "<path d='M" + P(38, a) + "L" + P(56, a) + "' stroke='#FF5A1F' stroke-width='9' stroke-linecap='round'/>" : "") + "<text class='yr' x='118' y='120'>" + o.mid + "</text>";
   $("knobIn").innerHTML = "<svg viewBox='0 0 236 206' aria-hidden='true'>" + h + "</svg><p>" + o.say + "</p>";
   var K = $("knob"); K.setAttribute("aria-label", o.say); K.setAttribute("aria-valuemin", 1); K.setAttribute("aria-valuemax", o.ticks.length); K.setAttribute("aria-valuenow", o.at + 1); K.setAttribute("aria-valuetext", o.text || "");
 }
 /* twelve ticks for the months of the chosen one's year */
 function monKnob(m, list, go, say) {
   var y = m.slice(0, 4), i = list.indexOf(m);
-  setKnob({ ticks: MN.map(function (n, j) { var k = y + "-" + pad(j + 1); return { t: n[0], v: list.indexOf(k) >= 0 ? k : "" }; }), at: +m.slice(5) - 1, go: go, say: say, text: monName(m, true), step: function (n) { var to = list[i + n]; if (!to) return false; go(to); return true; } });
+  setKnob({ ticks: MN.map(function (n, j) { var k = y + "-" + pad(j + 1); return { t: n[0], v: list.indexOf(k) >= 0 ? k : "" }; }), at: +m.slice(5) - 1, mid: y, go: go, say: say, text: monName(m, true), step: function (n) { var to = list[i + n]; if (!to) return false; go(to); return true; } });
 }
 (function () {
   var K = $("knob"), from = null, was = 0, sum = 0, moved = false, wait = 0, box = null;
@@ -738,7 +738,7 @@ function monKnob(m, list, go, say) {
     var a = ang(e).a, d = a - was; if (d > 180) d -= 360; if (d < -180) d += 360; was = a; sum += d; if (!wait) wait = requestAnimationFrame(run);
   });
   K.addEventListener("pointerup", function (e) {
-    if (!from) return; from = null; if (moved) return; var p = ang(e); if (p.r < 64 || p.r > 125) return;
+    if (!from) return; from = null; if (moved) return; var p = ang(e), n = navNow; if (p.r < 30 && n.list.length) { pickMon(n.m, n.list, +n.m.slice(0, 4), n.go); return; } if (p.r < 64 || p.r > 125) return;
     var best = -1, gap = 999; knob.ticks.forEach(function (t, i) { var d = Math.abs(((p.a - kAng(i)) % 360 + 540) % 360 - 180); if (d < gap) { gap = d; best = i; } });
     if (best >= 0 && gap < 20 && knob.ticks[best].v && best !== knob.at) knob.go(knob.ticks[best].v);
   });
@@ -1399,7 +1399,7 @@ function renderCal() {
   h += "</div><div class='key'><span><i></i>Spent</span><span><i class='got'></i>Earned</span></div>";
   $("calBox").innerHTML = h; h = "";
   var tk = []; for (i = 1; i <= end; i++) tk.push({ t: i === 1 || i % 5 === 0 && i < 30 || i === end ? String(i) : "", n: String(i), v: m + "-" + pad(i) });
-  setKnob({ ticks: tk, at: +selD.slice(8) - 1, go: toDay, say: "Turn for another day", text: dayText(selD), step: function (n) { var q = selD.split("-"), d = ymd(new Date(+q[0], q[1] - 1, +q[2] + n)); if (list.indexOf(d.slice(0, 7)) < 0) return false; toDay(d); return true; } });
+  setKnob({ ticks: tk, at: +selD.slice(8) - 1, mid: MN[p[1] - 1].slice(0, 3), go: toDay, say: "Turn for another day", text: dayText(selD), step: function (n) { var q = selD.split("-"), d = ymd(new Date(+q[0], q[1] - 1, +q[2] + n)); if (list.indexOf(d.slice(0, 7)) < 0) return false; toDay(d); return true; } });
   var day = days[selD], b = "", kind = function (n, sum, body) { return body ? "<div class='kind'><h3><span>" + n + "</span>" + sum + "</h3>" + body + "</div>" : ""; };
   var rows = function (k) { return (day ? day.rows : []).filter(function (r) { return r.k === k; }).map(function (r) { return entryLine(r, (k === "t" ? "" : "<bdi>" + esc(r.c) + "</bdi>" + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "")) + (r.d > t ? (k === "t" ? "Not" : ", not") + " counted yet" : "")); }).join(""); };
   var payLine = function (q, small) { return line(esc(q.n), "<b>" + (q.v ? fmt(q.v) : "") + "</b>", small); };
