@@ -2052,14 +2052,17 @@ function readFiles(files, m, say, att) {
       if (one && q.kind !== "att" && (q.kind || !att) && q.g) { st.rows = null; say(""); openSlip(q.g.m || m, q.g); return; }
       if (one && !q.a) { st.rows = null; say(""); slipReport(q.words, "No days with hours were found in this file. "); return; }
       if (!q.kind || (q.kind === "att" && !q.a)) { st.bad.push([f.name, q.kind ? "No days with hours were found. Add it by itself to see more." : "No days with hours were found."]); return; }
-      q.m = q.kind === "slip" ? q.g.m : q.a.id; if (q.kind === "att" && !q.a.year) q.ask = true; if (q.kind === "att" && attOf(q.m) && oldCopy(attOf(q.m))) q.rep = true; /* the new reading is better */ var was = q.kind === "slip" && slipOf(q.m); if (was && (noNames(was.lines) || noNames(was.cuts) || Object.keys(q.g.page.many || {}).some(function (k) { return was.v[k] === q.g.page.many[k] && q.g.v[k] !== was.v[k]; }))) q.rep = true; /* so are its names, and overtime kept from one of several lines */ else if (sameAs(q)) { var old = q.kind === "att" && attOf(q.m); if (old && old.std == null && q.a.std != null) put("att", Object.assign(clean(old), { std: q.a.std })); st.same++; return; } /* reports saved before version 42 lack the standard hours */
+      q.m = q.kind === "slip" ? q.g.m : q.a.id; if (q.kind === "att" && !q.a.year) q.ask = true; var had = q.kind === "att" && !q.ask && attOf(q.m), as = had && sameAs(q); if (had && (oldCopy(had) || (as && !had.rv))) { /* the app asked for it, or an older version read it: take the new reading at once, with the shift starts you corrected */
+        q.a.days.forEach(function (x) { var y = had.days.filter(function (o) { return o.d === x.d && o.st && x.a; })[0]; if (y) x.st = y.st; }); if (as && !oldCopy(had)) { var up = clean(q.a); delete up.year; put("att", up); st.same++; } else keepAtt(q, st); return;
+      }
+      var was = q.kind === "slip" && slipOf(q.m); if (was && (noNames(was.lines) || noNames(was.cuts) || Object.keys(q.g.page.many || {}).some(function (k) { return was.v[k] === q.g.page.many[k] && q.g.v[k] !== was.v[k]; }))) q.rep = true; /* so are its names, and overtime kept from one of several lines */ else if (sameAs(q)) { st.same++; return; }
       if (q.kind === "att" && !q.ask && !attOf(q.m)) { keepAtt(q, st); return; } st.rows.push(q);
     }).catch(function (e) { st.bad.push([f.name, e && e.say ? (att ? e.say.replace("Use “Type the numbers”, or the PDF your employer sent.", "Ask for the report as Excel or as a PDF with text.") : e.say) : "This file couldn't be read."]); }).then(step);
   };
   var end = function () {
     pass = null; if (!st.rows) return; say("");
     if (one && st.bad.length) { say(st.bad[0][1], true); return; }
-    if (one && st.same) { toast("This file is already added"); return; }
+    if (one && st.same) { toast("This file is already added, and it reads the same"); return; }
     if (st.rows.length) return askFiles(st); renderAll(); if (one) toast("Saved attendance for " + monName(st.done[0].m), function () { undoFiles(st); }); else filesDone(st);
   }; step();
 }
@@ -2428,8 +2431,9 @@ function mend(a) {
   if (!a) return a; var got = mended.get(a); if (got) return got; var odd = function (x) { return x.a && !x.vx && !x.q2 && x.p != null && Math.abs(x.h - x.p - OTR.vd) <= .3; };
   got = a.days.some(odd) ? Object.assign({}, a, { days: a.days.map(function (x) { return odd(x) ? Object.assign({}, x, { h: Math.round((x.h - OTR.vd) * 1000) / 1000, vx: OTR.vd }) : x; }) }) : a; mended.set(a, got); return got;
 }
-/* shifts past midnight lost their times before version 42. That can't be told from the copy, so the report has to be added again */
-function oldCopy(a) { return a.days.some(function (x) { return x.q; }) && a.days.some(function (x) { return !x.a && !x.x && x.h > 0; }); }
+/* shifts past midnight lost their times before version 42. That can't be told from the copy, so the report has to be added again. rv marks a copy read since version 72:
+   a day may still have no times in it, because the report itself has none, and then there is nothing to ask for */
+function oldCopy(a) { return !a.rv && a.days.some(function (x) { return x.q; }) && a.days.some(function (x) { return !x.a && !x.x && x.h > 0; }); }
 function attOf(m) { return mend(att.filter(function (x) { return x.id === m; })[0]); }
 /* a length of time: 2h 29m, 9h, 25 min. clock() is for a time of day, such as 17:00, and never for a length */
 function dur(h) { var t = Math.round(Math.abs(h) * 60), H = Math.floor(t / 60), M = t % 60; return (h < 0 && t ? "−" : "") + (!H && M ? M + "\u00a0min" : H + "h" + (M ? "\u00a0" + M + "m" : "")); }
@@ -2659,12 +2663,12 @@ function fullDay(x, r) { return dow(x.d) === 0 ? r.fs : r.ff; }
 function extraH(x) { return x.q ? x.q[0] + x.q[1] + x.q[2] : 0; }
 function fillOf(x, r) { return r.fill && workday(x) && !extraH(x) && x.h > r.fm && x.h < fullDay(x, r) - .02 ? fullDay(x, r) - x.h : 0; }
 /* the report's own total: regular hours and absences, filled up to the month's standard */
-function regH(a) { return a.days.reduce(function (t, x) { return t + (x.a && !x.q2 ? Math.max(0, x.h - extraH(x)) : 0); }, 0); }
-function absH(a) { return a.days.reduce(function (t, x) { return t + (x.a ? 0 : x.h) + (x.vx || 0); }, 0); }
+function regH(a) { return a.days.reduce(function (t, x) { return t + ((x.a || x.p) && !x.q2 ? Math.max(0, x.h - extraH(x)) : 0); }, 0); }
+function absH(a) { return a.days.reduce(function (t, x) { return t + (x.a || x.p ? 0 : x.h) + (x.vx || 0); }, 0); }
 function topUp(a) { return Math.max(0, a.std - regH(a) - absH(a)); }
 function monthH(a, r) { return a.days.filter(workday).reduce(function (t, x) { return t + (extraH(x) ? x.h - extraH(x) : r.fill && x.h > r.fm ? fullDay(x, r) : Math.min(x.h, fullDay(x, r))); }, 0); }
 /* hours worked on the payslip = every hour present for pay in the report's days: regular, overtime and Shabbat. No vacation, holidays, filled-up hours or days off for a Friday */
-function workH(a) { return a.days.reduce(function (t, x) { return t + (x.x && !x.a ? 0 : x.h); }, 0); }
+function workH(a) { return a.days.reduce(function (t, x) { return t + (x.x && !x.a && !x.p ? 0 : x.h); }, 0); }
 function checkHours(m, v, add) {
   var a = attOf(m); if (!v.hours || !a) return; var w = workH(a), d = v.hours - w, say = "The payslip says " + hm(v.hours) + ", and your attendance from " + span(m) + " adds up to " + hm(w) + ".";
   if (Math.abs(d) <= .12 || sameH(v.hours, w)) add("mh", "ok", "Hours worked match your attendance", say + " That is all the time you worked, with overtime and Shabbat, and without vacation, holidays or filled-up hours.");
@@ -2747,7 +2751,7 @@ function openAtt(a, toks) {
     "<p id='attS' role='alert' class='bad' style='margin-top:12px'></p><button class='btn wide'>Save and check</button></form>" + (toks ? "<button type='button' class='mute' id='attRep' style='min-height:44px;text-decoration:underline'>Days missing or wrong? See a report for Claude</button>" : "") + (!attOf(a.id) ? "" : "<button type='button' class='btn wide' id='attDel' style='background:none;color:var(--coralT);margin-top:6px'>Remove this report</button>"));
   $("attF").addEventListener("submit", function (e) {
     e.preventDefault(); var bad = "", days = a.days.map(function (x, i) { var h = toH($("attF").querySelector("[data-i='" + i + "']").value); if (h == null || h > 24) bad = bad || dayText(x.d); var y = clean(x); if (Math.abs(h - x.h) > .009) { y.h = h; delete y.q; delete y.p; } var e2 = $("attF").querySelector("[data-st='" + i + "']"), t = e2 && e2.value.trim(); if (t && t !== startOf(x)) { var z = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(t); if (z) y.st = pad(z[1]) + ":" + z[2]; else bad = bad || dayText(x.d); } return y; }); if (bad) { $("attS").textContent = "The hours of " + bad + " aren't right. Type them like 9h 30m."; return; }
-    var old = attOf(a.id) && clean(attOf(a.id)); slipM = a.id; slipP = "hours"; var doc = { id: a.id, days: days.filter(function (x) { return x.h > 0 || x.x; }) }; if (a.late) doc.late = a.late; if (a.un != null) doc.un = a.un; if (a.fill != null) doc.fill = a.fill; if (a.std != null) doc.std = a.std; put("att", doc); closeDlg(); toast("Saved attendance for " + monName(a.id), function () { if (old) put("att", old); else delMany("att", [a.id]); });
+    var old = attOf(a.id) && clean(attOf(a.id)); slipM = a.id; slipP = "hours"; var doc = { id: a.id, days: days.filter(function (x) { return x.h > 0 || x.x; }) }; if (a.late) doc.late = a.late; if (a.un != null) doc.un = a.un; if (a.fill != null) doc.fill = a.fill; if (a.std != null) doc.std = a.std; if (a.rv) doc.rv = a.rv; put("att", doc); closeDlg(); toast("Saved attendance for " + monName(a.id), function () { if (old) put("att", old); else delMany("att", [a.id]); });
   });
   if (toks) $("attRep").addEventListener("click", function () { slipReport(toks); });
   if ($("attDel")) $("attDel").addEventListener("click", function () { var old = clean(attOf(a.id)); delMany("att", [a.id]); closeDlg(); toast("Removed attendance", function () { put("att", old); }); });
@@ -2776,9 +2780,10 @@ function attWide(toks) {
   cols.forEach(function (c) { var s = c.s.replace(/["״'׳.\s]/g, ""); K.forEach(function (k) { if (!C[k[0]] && k[1].test(s)) C[k[0]] = c.r; }); }); if (!C.a || !C.b || !C.h) return null;
   var T = function (s) { var z = s && /^([012]?\d)[.:]([0-5]\d)$/.exec(s); return z ? pad(z[1] % 24) + ":" + z[2] : null; }; /* 24.10 is ten past midnight */
   return same.sort(function (a, b) { return a.y - b.y; }).map(function (t) {
-    var z = DT.exec(t.s), row = toks.filter(function (q) { return Math.abs(q.y - t.y) < 3 && q !== t; }), at = function (k) { if (!C[k]) return null; var q = row.filter(function (q) { return /^[\d.:]+$/.test(q.s) && Math.abs(R(q) - C[k]) < 5; })[0]; return q ? q.s : null; }, n = function (k) { var s = at(k); return s ? +s : 0; };
+    var z = DT.exec(t.s), row = toks.filter(function (q) { return Math.abs(q.y - t.y) < 3 && q !== t; }), at = function (k) { if (!C[k]) return null; var q = row.filter(function (q) { return /^[*@#]?[\d.:]+[*@#]?$/.test(q.s) && Math.abs(R(q) - C[k]) < 5; })[0]; return q ? q.s.replace(/[*@#]/g, "") : null; }, n = function (k) { var s = at(k); return s ? +s : 0; };
     var x = { d: z[3] + "-" + z[2] + "-" + z[1], h: n("h") }, a = T(at("a")), b = T(at("b2")) || T(at("b")), ABS = /^[בה]?(חופשה|חופש|מחלה|חג|מילואים|אבל|היעדרות)$/, note = row.filter(function (q) { return says(q).some(function (w) { return ABS.test(w); }); })[0];
-    if (a && b) { x.a = a; x.b = b; if (at("p")) x.p = n("p"); if (C.o1 && C.o2) x.q = [n("o1"), n("o2"), n("s"), n("v")]; if (n("d") + n("d2")) x.q2 = n("d") + n("d2"); } if (note) x.x = says(note).map(function (w) { return (ABS.exec(w) || [])[1]; }).filter(Boolean)[0]; else if (!a && row.some(function (q) { return says(q).some(function (w) { return w === "במקום"; }); })) x.x = "יום במקום ו"; /* free, instead of a worked Friday */
+    if (a && b) { x.a = a; x.b = b; if (at("p")) x.p = n("p"); if (C.o1 && C.o2) x.q = [n("o1"), n("o2"), n("s"), n("v")]; if (n("d") + n("d2")) x.q2 = n("d") + n("d2"); } else if (n("w") > 0) { x.p = n("w"); if (C.o1 && C.o2) x.q = [n("o1"), n("o2"), n("s"), n("v")]; } /* worked, but no times on the report */ if (note) x.x = says(note).map(function (w) { return (ABS.exec(w) || [])[1]; }).filter(Boolean)[0]; else if (!a && row.some(function (q) { return says(q).some(function (w) { return w === "במקום"; }); })) x.x = "יום במקום ו"; /* free, instead of a worked Friday */
+    else if (!a && x.h > 0 && !n("w") && !n("p")) x.x = "היעדרות"; /* paid, not at work, under a name that isn't known here */
     /* a day off on account of this Friday, written on its row: the total for pay holds both, the column beside it only the work */
     var w = n("w"), more = Math.round((x.h - w) * 100) / 100; if (a && b && w > 0 && more > .3 && (/חופש/.test(x.x || "") || Math.abs(more - otRules().vd) < .02)) { x.h = w; x.vx = more; } return x;
   }).filter(function (x) { return x.h || x.x || x.p; });
@@ -2803,7 +2808,7 @@ function attParse(toks, rtl) {
   var wide = rtl && attWide(toks); if (wide && wide.length) { days = {}; wide.forEach(function (x) { if (!days[x.d]) { days[x.d] = x; return; } var y = days[x.d]; y.h += x.h; if (x.b) { y.a = y.a || x.a; y.b = x.b; } if (y.p != null || x.p != null) y.p = (y.p || 0) + (x.p || 0); if (x.vx) y.vx = (y.vx || 0) + x.vx; if (x.q) y.q = y.q ? y.q.map(function (n, i) { return n + x.q[i]; }) : x.q; y.x = y.x || x.x; if (!y.x) delete y.x; }); }
   var list = Object.keys(days).sort().map(function (k) { days[k].h = Math.round(days[k].h * 1000) / 1000; return days[k]; }).filter(function (x) { return x.h || x.x; }), n = {}; if (list.filter(function (x) { return x.h; }).length < 2) return null;
   list.forEach(function (x) { var m = x.d.slice(0, 7), k = from > 1 && +x.d.slice(8) >= from ? monAdd(m, 1) : m; n[k] = (n[k] || 0) + 1; x.k = k; }); var id = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; })[0];
-  var res = { id: id, year: toks.some(function (t) { return /(?:^|\D)20\d\d$/.test(t.s) || /^\d\d?[/.]\d\d?[/.]\d\d$/.test(t.s); }), days: list.filter(function (x) { var ok = x.k === id; delete x.k; return ok; }) };
+  var res = { id: id, rv: 2, year: toks.some(function (t) { return /(?:^|\D)20\d\d$/.test(t.s) || /^\d\d?[/.]\d\d?[/.]\d\d$/.test(t.s); }), days: list.filter(function (x) { var ok = x.k === id; delete x.k; return ok; }) };
   if (wide && wide.length) {
     var rowOfT = function (t) { return toks.filter(function (q) { return Math.abs(q.y - t.y) < 3 && q.x + q.w <= t.x + 1 && q.x > t.x - 90 && /^\d+(\.\d+)?$/.test(q.s); }).sort(function (a, b) { return b.x - a.x; }); }, pair = function (A, B) { return toks.filter(function (t) { return is(t, A) && toks.some(function (q) { return Math.abs(q.y - t.y) < 3 && q.x < t.x && t.x - q.x - q.w < 12 && is(q, B); }); })[0]; };
     var lt = pair(/^נכנס$/, /^מאוחר$/), n2 = lt && rowOfT(lt); if (n2 && n2.length >= 2 && +n2[0].s % 1 === 0) res.late = [+n2[0].s, +n2[1].s]; var un = pair(/^לא$/, /^לשכר$/); if (un) { var n3 = rowOfT(un).filter(function (q) { return un.x - q.x - q.w < 40; }); res.un = n3.length ? +n3[0].s : 0; } var fi = pair(/^שעות$/, /^השלמה$/), n4 = fi && rowOfT(fi); if (n4 && n4.length) res.fill = +n4[0].s; var sd = pair(/^תקן$/, /^חודשי$/), n5 = sd && rowOfT(sd); if (n5 && n5.length && +n5[0].s > 40) res.std = +n5[0].s;
