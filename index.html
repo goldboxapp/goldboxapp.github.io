@@ -102,11 +102,12 @@ summary .v{color:var(--mute);font-weight:500;font-size:14px;text-align:right}
 .cd.off{color:var(--mute);background:none;box-shadow:inset 0 0 0 1px var(--line)}
 .cd .heat{position:absolute;inset:0;background:var(--coral)}
 .cd .dn,.cd .am{position:relative}.cd .am{display:block;margin:5px 0 0 -7px;text-align:center;font-size:13px;font-weight:800}
-.cd .in,.cd .ask{position:absolute;top:7px;right:6px;width:9px;height:9px;border-radius:5px;background:var(--mint)}
+.mk{position:absolute;top:8px;right:5px;display:flex;gap:4px}i.in,i.out,i.ask{flex:none;width:9px;height:9px;border-radius:5px;background:var(--mint)}
+i.ask{background:var(--gold);border-radius:2px;transform:rotate(45deg)}i.out{background:none;border:2.5px solid var(--coralT)}
 .cd .ask{background:var(--gold);border-radius:2px;transform:rotate(45deg)}.cd .in+.ask{right:19px}
 .cd.today .dn{text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:3px}
 .cd[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}
-.key{display:flex;gap:16px;flex-wrap:wrap;padding:10px 20px 0}.key span{display:flex;align-items:center;gap:7px}.key i{width:10px;height:10px;border-radius:5px;background:var(--mint)}
+.key{display:flex;gap:16px;flex-wrap:wrap;padding:10px 20px 0}.key span{display:flex;align-items:center;gap:7px}
 .pickm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.pickm button{height:50px;border-radius:12px;background:var(--bg);text-align:center;font-weight:700}.pickm button:disabled{opacity:.3}.pickm [aria-pressed=true]{background:var(--gold);color:var(--on)}
 .chips{display:flex;gap:8px}.chips button{flex:1;height:46px;border-radius:12px;background:var(--bg);text-align:center;font-weight:700}
 .chips [aria-pressed=true]{background:var(--gold);color:var(--on)}
@@ -138,6 +139,7 @@ summary .v{color:var(--mute);font-weight:500;font-size:14px;text-align:right}
   <p id="impMsg" role="status" style="margin-top:12px;white-space:pre-line"></p></div></details>
  <details name="set"><summary><span>Backup</span><span class="v">Everything in one file</span></summary><div><p class="mute">The file holds your real numbers. Keep it somewhere private.</p><p style="margin-top:12px"><button class="btn wide" id="bkDown">Download backup</button></p><label class="file" style="margin-top:10px"><span class="btn line wide">Restore a backup</span><input type="file" id="bkFile" accept=".json"></label><p id="bkMsg" role="status" style="margin-top:12px"></p></div></details></div>
 <div class="grp"><details name="set"><summary><span>Goal and leaves</span><span class="v" id="goalState"></span></summary><div><label class="fld"><span>Your goal<br><span class="s mute">The sun rises as you get closer</span></span><input id="goal" inputmode="numeric" placeholder="None"></label><label class="fld"><span>One pair of leaves is</span><input id="leaf" inputmode="numeric"></label></div></details>
+ <details name="set"><summary><span>Bank payments</span><span class="v" id="paysState"></span></summary><div><p class="mute">What leaves your bank by itself, such as rent and credit cards. They show in the calendar. They're reminders only and aren't counted as spending.</p><div id="pays" style="margin-top:8px"></div></div></details>
  <details name="set"><summary><span>When to ask you</span><span class="v">Day of the month</span></summary><div id="dues"></div></details></div>
 <div class="grp"><details name="set"><summary><span>Theme</span><span class="v" id="themeState"></span></summary><div class="chips" id="themeSeg"><button data-th="night">Night</button><button data-th="day">Day</button><button data-th="auto">Auto</button></div></details></div>
  <p class="s mute" id="verSay" style="padding:8px 20px 20px">Goldbox</p>
@@ -174,9 +176,12 @@ function parseAmt(s) {
 }
 
 /* ---------- Data ----------
-   nums: one number of one pot in one month {id: "2026-12-bank", m, pot, val?, paid?}. val = what is in it, paid = what you put in that month.
+   nums: one row of one pot, named like the row in the sheet {id: "2026-12-bank", m, pot, val?, paid?, parts?}.
+         val  = what was in it when it was counted on the 1st of m, so it says how the month BEFORE m ended;
+         paid = what was put in during m itself; parts = {fund, checking}, the two halves of the bank's val.
+         Everywhere else the app speaks of the month a number is about: see rowOf.
    tx:   one month of MoneyManager {id: "2026-12", rows: [{d, t, a, c, s, n, v, k}]}. k = e spent, i earned, t moved between own accounts.
-   sets: one document "main" {goal, leaf, dues}. */
+   sets: one document "main" {goal, leaf, dues, pays}. pays = what leaves the bank by itself [{id, n name, d day, v? amount}]. */
 var POTS = [
   { id: "investments", name: "Investments", long: true, paid: true },
   { id: "pension", name: "Pension", long: true, paid: true },
@@ -184,16 +189,22 @@ var POTS = [
   { id: "crypto", name: "Crypto", long: true, paid: false }
 ];
 function potOf(id) { return POTS.filter(function (p) { return p.id === id; })[0]; }
-/* what the app asks for and on which day. 31 = the last day of the month */
+/* what the app asks for and on which day. 31 = the last day of the month. next = that day in the month after, looking back */
 var ASKS = [
-  { id: "investments", pot: "investments", f: "val", day: 1, q: "What are your investments worth?" },
-  { id: "crypto", pot: "crypto", f: "val", day: 1, q: "What is your crypto worth?" },
-  { id: "bank", pot: "bank", f: "val", day: 10, q: "What is in the bank?", hint: "After your paycheck, before the credit card" },
-  { id: "investments-paid", pot: "investments", f: "paid", day: 21, q: "What did you put into investments?" },
-  { id: "pension-paid", pot: "pension", f: "paid", day: 21, q: "What went into your pension?" },
+  { id: "investments", pot: "investments", f: "val", day: 1, next: true, q: "What are your investments worth?" },
+  { id: "crypto", pot: "crypto", f: "val", day: 1, next: true, q: "What is your crypto worth?" },
+  { id: "bank", pot: "bank", f: "val", day: 1, next: true, parts: true, q: "What is in the bank?", hint: "Count it before anything is paid on the 1st." },
+  { id: "investments-paid", pot: "investments", f: "paid", day: 21, q: "How much did you move to investments?", hint: "From your bank account to your broker this month." },
+  { id: "pension-paid", pot: "pension", f: "paid", day: 21, q: "What was paid into your pension?", hint: "Your part and your work's part, together." },
   { id: "pension", pot: "pension", f: "val", day: 31, q: "What is in your pension?" }
 ];
-function askName(a) { return potOf(a.pot).name + (a.f === "paid" ? ", paid in" : ""); }
+var PARTS = [{ id: "fund", name: "Money market fund" }, { id: "checking", name: "Checking account" }];
+function sumParts(o) { return Math.round(PARTS.reduce(function (a, p) { return a + o[p.id]; }, 0) * 100) / 100; }
+/* the monthly MoneyManager file is asked for like a number, once a first file is in */
+var MM = { id: "mm", f: "mm", day: 1, next: true };
+function mmLast() { var at = pref().mmAt; if (at) return at; var u = tx.reduce(function (a, x) { return Math.max(a, x.updatedAt || 0); }, 0); return u ? ymd(new Date(u)) : ""; }
+function mmDue() { var l = mmLast(); return !!tx.length && l < todayKey().slice(0, 7) + "-01"; }
+function askName(a) { return a === MM ? "MoneyManager file" : a.f !== "paid" ? potOf(a.pot).name : a.pot === "pension" ? "Paid into pension" : "Moved to investments"; }
 var nums = lsGet("gb-nums", []), tx = lsGet("gb-tx", []), sets = lsGet("gb-sets", []);
 var COL = {
   nums: { key: "gb-nums", one: "number", get: function () { return nums; }, set: function (v) { nums = v; } },
@@ -201,7 +212,7 @@ var COL = {
   sets: { key: "gb-sets", one: "setting", get: function () { return sets; }, set: function (v) { sets = v; } }
 };
 var COLS = Object.keys(COL), view = "garden", lens = lsGet("gb-lens", "all"), selM = "", selD = "", cloud = null, fbAuth = null, fbDb = null, fbPersist = false, authKnown = false;
-function pref() { return Object.assign({ goal: 0, leaf: 5000, dues: {} }, sets.filter(function (s) { return s.id === "main"; })[0]); }
+function pref() { return Object.assign({ goal: 0, leaf: 5000, dues: {}, pays: [] }, sets.filter(function (s) { return s.id === "main"; })[0]); }
 function setPref(o) { put("sets", Object.assign(clean(pref()), o, { id: "main" })); }
 
 /* ---------- Toast ---------- */
@@ -421,15 +432,19 @@ $("signOutBtn").addEventListener("click", function () {
 
 /* ---------- Sums ---------- */
 function numAt(m, pot) { return nums.filter(function (n) { return n.id === m + "-" + pot; })[0]; }
-/* every month from the first to the last with a number, each pot carrying its last known value forward */
+/* the row a number of month x is kept in: how x ended was counted on the 1st of the month after */
+function rowOf(f, x) { return f === "val" ? monAdd(x, 1) : x; }
+function cell(a, x) { return numAt(rowOf(a.f, x), a.pot); }
+function cellVal(a, x) { var n = cell(a, x); return n && n[a.f] != null ? n[a.f] : null; }
+/* every month from the first to the last whose end was counted, each pot carrying its last known value forward */
 function series() {
   var by = {}; nums.forEach(function (n) { by[n.id] = n; });
-  var ms = nums.filter(function (n) { return n.val != null || n.paid != null; }).map(function (n) { return n.m; }).sort(); if (!ms.length) return [];
+  var ms = nums.filter(function (n) { return n.val != null; }).map(function (n) { return monAdd(n.m, -1); }).sort(); if (!ms.length) return [];
   var out = [], last = {}, begun = {}, m = ms[0], end = ms[ms.length - 1];
   for (; m <= end; m = monAdd(m, 1)) {
     var r = { m: m, v: {}, paid: {}, start: {}, has: {}, all: 0, long: 0 };
     POTS.forEach(function (p) {
-      var n = by[m + "-" + p.id]; if (n && n.val != null) { last[p.id] = n.val; r.has[p.id] = true; }
+      var n = by[m + "-" + p.id], c = by[monAdd(m, 1) + "-" + p.id]; if (c && c.val != null) { last[p.id] = c.val; r.has[p.id] = true; if (c.parts) r.parts = c.parts; }
       r.v[p.id] = last[p.id] || 0; r.all += r.v[p.id]; if (p.long) r.long += r.v[p.id];
       /* the first amount ever paid into a pot is what was already in it when you started, not a deposit of that month */
       if (n && n.paid) { if (begun[p.id]) r.paid[p.id] = n.paid; else { begun[p.id] = 1; r.start[p.id] = n.paid; } }
@@ -450,16 +465,17 @@ function lifetime(pot) {
   var paid = 0, val = null, vm = ""; nums.forEach(function (n) { if (n.pot !== pot) return; paid += n.paid || 0; if (n.val != null && n.m > vm) { vm = n.m; val = n.val; } });
   return { paid: paid, val: val || 0, grow: (val || 0) - paid };
 }
-function dueDate(a, m) { var p = m.split("-"), d = pref().dues[a.id] || a.day, end = new Date(+p[0], +p[1], 0).getDate(); return m + "-" + pad(Math.min(d, end)); }
+function dueDate(a, m) { if (a.next) m = monAdd(m, 1); var p = m.split("-"), d = pref().dues[a.id] || a.day, end = new Date(+p[0], +p[1], 0).getDate(); return m + "-" + pad(Math.min(d, end)); }
 /* what is missing now (this month and the month before), else what comes next */
 function dueNow() {
-  var t = todayKey(), m = t.slice(0, 7), late = [], first = nums.reduce(function (a, n) { return !a || n.m < a ? n.m : a; }, "");
+  var t = todayKey(), m = t.slice(0, 7), late = [], first = (series()[0] || {}).m;
   [monAdd(m, -1), m].forEach(function (mm) {
     if (mm < m && (!first || mm < first)) return;
-    ASKS.forEach(function (a) { var n = numAt(mm, a.pot); if ((!n || n[a.f] == null) && dueDate(a, mm) <= t) late.push({ a: a, m: mm, on: dueDate(a, mm) }); });
+    ASKS.forEach(function (a) { if (cellVal(a, mm) == null && dueDate(a, mm) <= t) late.push({ a: a, m: mm, on: dueDate(a, mm) }); });
   });
+  if (mmDue()) late.push({ a: MM, m: monAdd(m, -1), on: m + "-01" });
   if (late.length) return { late: late };
-  var next = []; [m, monAdd(m, 1)].forEach(function (mm) { ASKS.forEach(function (a) { var n = numAt(mm, a.pot); if (!n || n[a.f] == null) next.push({ a: a, m: mm, on: dueDate(a, mm) }); }); });
+  var next = []; [m, monAdd(m, 1)].forEach(function (mm) { ASKS.forEach(function (a) { if (cellVal(a, mm) == null) next.push({ a: a, m: mm, on: dueDate(a, mm) }); }); });
   next.sort(function (x, y) { return x.on < y.on ? -1 : x.on > y.on ? 1 : 0; });
   return { late: [], next: next.filter(function (x) { return x.on === next[0].on; }) };
 }
@@ -552,10 +568,10 @@ function renderGarden() {
   renderDue();
 }
 function dayText(d) { var p = d.split("-"); return +p[2] + " " + MN[p[1] - 1]; }
-function names(l) { var n = l.map(function (x, i) { var t = askName(x.a); return i ? t.charAt(0).toLowerCase() + t.slice(1) : t; }); return n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0]; }
+function names(l) { var n = l.map(function (x, i) { var t = askName(x.a); return i && x.a !== MM ? t.charAt(0).toLowerCase() + t.slice(1) : t; }); return n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0]; }
 function renderDue() {
   var q = dueNow(), l = q.late.length ? q.late : q.next, one = q.late.length;
-  $("due").innerHTML = "<div><div class='s mute'>" + (one ? (l.length > 2 ? count(l.length, "number") + " to fill in" : "Ready to fill in, " + monName(l[0].m)) : "Next update, " + dayText(l[0].on)) + "</div><b>" + esc(l.length > 2 ? names(l.slice(0, 1)) + " first" : names(l)) + "</b></div><button class='btn' id='dueBtn'>Add</button>";
+  $("due").innerHTML = "<div><div class='s mute'>" + (one ? (l.length > 2 ? count(l.length, "thing") + " to fill in" : "Ready to fill in, " + monName(l[0].m)) : "Next update, " + dayText(l[0].on)) + "</div><b>" + esc(l.length > 2 ? names(l.slice(0, 1)) + " first" : names(l)) + "</b></div><button class='btn' id='dueBtn'>Add</button>";
   $("dueBtn").addEventListener("click", function () { askNext(l.slice()); });
 }
 $("lens").addEventListener("click", function (e) { var b = e.target.closest("[data-l]"); if (b) { lens = b.dataset.l; lsSet("gb-lens", lens); renderAll(); } });
@@ -569,23 +585,39 @@ function openDlg(html) { $("dlgIn").innerHTML = html; if (!dlg.open) dlg.showMod
 function closeDlg() { if (dlg.open) dlg.close(); }
 dlg.addEventListener("click", function (e) { if (e.target === dlg || e.target.closest("[data-close]")) closeDlg(); });
 var X = "<button class='ico' data-close aria-label='Close' style='margin:-8px -10px 0 0'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M6 6l12 12M18 6 6 18'/></svg></button>";
-function saveNum(m, pot, f, v) {
-  var n = numAt(m, pot), o = n ? clean(n) : { id: m + "-" + pot, m: m, pot: pot }; if (v == null) delete o[f]; else o[f] = v;
-  if (o.val == null && o.paid == null) { if (n) delMany("nums", [o.id]); } else put("nums", o);
+function openMM() {
+  openDlg("<div class='row' style='align-items:flex-start'><h2>Add your MoneyManager file</h2>" + X + "</div><p style='margin-top:10px'>In MoneyManager, export everything to Excel, then choose the file here.</p><p class='mute' style='margin-top:6px'>It can overlap the last one. Every day in the file is replaced, so nothing counts twice, and what you changed or deleted there changes here too.</p><label class='file' style='margin-top:16px'><span class='btn wide'>Choose the file (.xlsx)</span><input type='file' id='mmFile2' accept='.xlsx,.csv,.tsv'></label><p id='impMsg2' role='status' style='margin-top:12px;white-space:pre-line'></p>");
+  onFile("mmFile2", mmTake);
 }
-/* one question at a time */
+/* writes numbers [{a, x month, v, parts?}] in one go and returns what undoes it. v null = empty it */
+function saveCells(list) {
+  var was = {}, now = {}, set = [], del = [];
+  list.forEach(function (c) {
+    var m = rowOf(c.a.f, c.x), id = m + "-" + c.a.pot, n = numAt(m, c.a.pot); if (!(id in was)) { was[id] = n ? clean(n) : null; now[id] = n ? clean(n) : { id: id, m: m, pot: c.a.pot }; }
+    var o = now[id]; if (c.v == null) delete o[c.a.f]; else o[c.a.f] = c.v;
+    if (c.a.parts) { if (c.parts) o.parts = c.parts; else if (c.v == null || !was[id] || was[id].val !== c.v) delete o.parts; }
+  });
+  Object.keys(now).forEach(function (id) { var o = now[id]; if (o.val != null || o.paid != null) set.push(o); else if (was[id]) del.push(id); });
+  putMany("nums", set); delMany("nums", del);
+  return function () { var back = [], gone = []; Object.keys(was).forEach(function (id) { if (was[id]) back.push(was[id]); else gone.push(id); }); putMany("nums", back); delMany("nums", gone.filter(function (id) { return nums.some(function (n) { return n.id === id; }); })); };
+}
+/* one question at a time. The bank is asked in its two halves */
 function askNext(list) {
   if (!list.length) { closeDlg(); return; }
-  var x = list.shift(), a = x.a, prev = nums.filter(function (n) { return n.pot === a.pot && n.m < x.m && n[a.f] != null; }).sort(function (p, q) { return p.m < q.m ? 1 : -1; })[0], cur = numAt(x.m, a.pot);
-  openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>" + monName(x.m, true) + "</div><h2>" + a.q + "</h2></div>" + X + "</div>" + (a.hint ? "<p class='mute' style='margin-top:6px'>" + a.hint + "</p>" : "") +
-    "<form id='askF' method='dialog'><input class='num' id='askV' inputmode='text' enterkeyhint='done' autocomplete='off' aria-label='Amount' value='" + (cur && cur[a.f] != null ? cur[a.f] : "") + "'><p id='askS' class='mute' style='margin-top:10px'>" + (prev ? "Last time " + fmt(prev[a.f]) + ", in " + monName(prev.m) : "You can also type a sum, like 5000+300") + "</p>" +
+  var x = list.shift(), a = x.a; if (a === MM) { openMM(); return; }
+  var row = rowOf(a.f, x.m), prev = nums.filter(function (n) { return n.pot === a.pot && n.m < row && n[a.f] != null; }).sort(function (p, q) { return p.m < q.m ? 1 : -1; })[0], cur = cell(a, x.m), prevM = prev && (a.f === "val" ? monAdd(prev.m, -1) : prev.m);
+  var halves = a.parts, inputs = halves ? PARTS.map(function (p) { return "<label style='display:block;margin-top:14px'><b>" + p.name + "</b><input class='num' style='margin-top:6px' data-part='" + p.id + "' inputmode='text' autocomplete='off' value='" + (cur && cur.parts ? cur.parts[p.id] : "") + "'></label>"; }).join("") : "<input class='num' id='askV' inputmode='text' enterkeyhint='done' autocomplete='off' aria-label='Amount' value='" + (cur && cur[a.f] != null ? cur[a.f] : "") + "'>";
+  openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>" + (a.f === "val" ? "End of " : "") + monName(x.m, true) + "</div><h2>" + a.q + "</h2></div>" + X + "</div>" + (a.hint ? "<p class='mute' style='margin-top:6px'>" + a.hint + "</p>" : "") +
+    "<form id='askF' method='dialog'>" + inputs + "<p id='askS' class='mute' style='margin-top:10px'>" + (prev ? "Last time " + fmt(prev[a.f]) + (halves ? " together" : "") + ", in " + monName(prevM) : "You can also type a sum, like 5000+300") + "</p>" +
     "<div style='display:flex;gap:8px;margin-top:16px'><button class='btn' style='flex:1'>Save</button>" + (prev ? "<button type='button' class='btn line' id='askSame' style='flex:1'>Same as before</button>" : "") + "</div>" + (list.length ? "<button type='button' class='btn wide mute' id='askSkip' style='background:none;color:inherit;margin-top:6px'>Skip this one</button>" : "") + "</form>");
-  var inp = $("askV"), save = function (v) { var oldN = cur ? cur[a.f] : null; saveNum(x.m, a.pot, a.f, v); if (list.length) askNext(list); else { closeDlg(); toast("Saved", function () { saveNum(x.m, a.pot, a.f, oldN == null ? null : oldN); }); } };
-  inp.addEventListener("input", function () { var v = parseAmt(inp.value); if (v == null || !prev) return; var d = v - prev[a.f]; $("askS").textContent = d ? fmt(Math.abs(d)) + (d > 0 ? " more" : " less") + " than " + monName(prev.m) : "The same as " + monName(prev.m); });
-  $("askF").addEventListener("submit", function (e) { e.preventDefault(); var v = parseAmt(inp.value); if (v == null) { $("askS").textContent = "Type a number, like 84200"; $("askS").className = "bad"; return; } save(v); });
-  if (prev) $("askSame").addEventListener("click", function () { save(prev[a.f]); });
+  var els = Array.prototype.slice.call($("askF").querySelectorAll("input"));
+  var read = function () { if (!halves) return { v: parseAmt(els[0].value) }; var o = {}, bad = false; els.forEach(function (e) { o[e.dataset.part] = parseAmt(e.value); if (o[e.dataset.part] == null) bad = true; }); return bad ? { v: null } : { v: sumParts(o), parts: o }; };
+  var save = function (r) { var undo = saveCells([{ a: a, x: x.m, v: r.v, parts: r.parts }]); if (list.length) askNext(list); else { closeDlg(); toast("Saved", undo); } };
+  $("askF").addEventListener("input", function () { var r = read(), S = $("askS"), v = r.v; if (v == null) return; S.className = "mute"; var d = prev ? v - prev[a.f] : 0, t = !prev ? "" : d ? fmt(Math.abs(d)) + (d > 0 ? " more" : " less") + " than " + monName(prevM) : "The same as " + monName(prevM); if (halves) S.textContent = "Together " + fmt(v) + (t ? ". " + t : ""); else if (t) S.textContent = t; });
+  $("askF").addEventListener("submit", function (e) { e.preventDefault(); var r = read(); if (r.v == null) { $("askS").textContent = halves ? "Fill in both. Type 0 if one is empty." : "Type a number, like 84200"; $("askS").className = "bad"; return; } save(r); });
+  if (prev) $("askSame").addEventListener("click", function () { save({ v: prev[a.f], parts: halves && prev.parts ? clean(prev.parts) : null }); });
   if (list.length) $("askSkip").addEventListener("click", function () { askNext(list); });
-  inp.focus();
+  els[0].focus();
 }
 function bars(vals, color, label) {
   var mx = Math.max.apply(null, vals.map(Math.abs).concat(1)), n = vals.length, w = 350 / n;
@@ -596,11 +628,12 @@ function openPot(id) {
   var h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + p.name + "</div><h2 style='font-size:36px'>" + fmt(v) + " ₪</h2></div>" + X + "</div>";
   if (r && r.d) h += "<p style='margin-top:4px'><b class='good'>" + sgn(r.d[id]) + "</b> in " + monName(r.m) + ". " + fmt(leaf - (v % leaf + leaf) % leaf) + " ₪ to the next leaves.</p>";
   if (l12.length > 1) h += bars(l12.map(function (x) { return x.v[id]; }), "var(--" + id + ")", p.name + " by month") + "<div class='row s mute'><span>" + monName(l12[0].m) + "</span><span>" + monName(r.m) + "</span></div>";
-  if (p.paid && L.paid) h += "<div style='margin-top:16px'><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>You paid in, all together</span><b>" + fmt(L.paid) + "</b></div><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>Growth on top</span><b>" + sgn(L.grow) + (hidden ? "" : " <span class='mute s'>" + (L.grow / L.paid * 100).toFixed(1) + "%</span>") + "</b></div></div>";
-  if (s.length > 1) h += "<div style='border-top:1px solid var(--line);margin-top:" + (p.paid && L.paid ? 0 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { return line(monName(x.m), "<b>" + fmt(x.v[id]) + "</b>", x.d ? sgn(x.d[id]) + (x.paid[id] ? ", you paid in " + fmt(x.paid[id]) : "") : ""); }).join(""), { cls: "in" }) + "</div>";
+  if (p.paid && L.paid) h += "<div style='margin-top:16px'><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>" + (id === "pension" ? "You and your work paid in" : "You moved in, all together") + "</span><b>" + fmt(L.paid) + "</b></div><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>Market growth on top</span><b>" + sgn(L.grow) + (hidden ? "" : " <span class='mute s'>" + (L.grow / L.paid * 100).toFixed(1) + "%</span>") + "</b></div></div>";
+  if (id === "bank" && r && r.parts) h += "<div style='margin-top:14px'>" + PARTS.map(function (q) { return line(q.name, "<b>" + fmt(r.parts[q.id]) + "</b>"); }).join("") + "</div>";
+  if (s.length > 1) h += "<div style='border-top:1px solid var(--line);margin-top:" + (p.paid && L.paid ? 0 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { return line(monName(x.m), "<b>" + fmt(x.v[id]) + "</b>", x.d ? sgn(x.d[id]) + inOut(x, id) : ""); }).join(""), { cls: "in" }) + "</div>";
   h += "<button class='btn wide' id='potEdit' style='margin-top:14px'>Update " + p.name.toLowerCase() + "</button>";
   openDlg(h);
-  $("potEdit").addEventListener("click", function () { var m = todayKey().slice(0, 7); askNext(ASKS.filter(function (a) { return a.pot === id; }).map(function (a) { return { a: a, m: m }; })); });
+  $("potEdit").addEventListener("click", function () { var t = todayKey(), m = t.slice(0, 7), back = +t.slice(8) <= 15 ? monAdd(m, -1) : m; /* early in a month you are still filling in the one before */ askNext(ASKS.filter(function (a) { return a.pot === id; }).map(function (a) { return { a: a, m: a.f === "val" ? back : m }; })); });
 }
 
 /* ---------- Months ---------- */
@@ -621,7 +654,7 @@ function renderMonths() {
     h = '<svg viewBox="0 0 390 190" preserveAspectRatio="none" style="display:block;width:100%;height:190px" role="img" aria-label="Your total by month, split by pot">' + h + '</svg><div class="row s mute" style="padding:6px 20px"><span>' + monName(l[0].m) + "</span><span>" + monName(r.m) + '</span></div><div class="s" style="display:flex;gap:14px;flex-wrap:wrap;padding:2px 20px">' + POTS.map(function (p) { return '<span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--' + p.id + ')"></i>' + p.name + "</span>"; }).join("") + "</div>";
   }
   if (h) h = fold("chart", "<span>Growth over time</span>", "<div style='margin:0 -12px'>" + h + "</div>", { open: true });
-  var now = todayKey().slice(0, 7), years = {}; if (!r || r.m < now) h += "<div style='padding:0 12px 12px'><button class='btn wide' data-m='" + now + "'>Fill in " + monName(now) + "</button></div>";
+  var now = monAdd(todayKey().slice(0, 7), -1), years = {}; if (!r || r.m < now) h += "<div style='padding:0 12px 12px'><button class='btn wide' data-m='" + now + "'>Fill in " + monName(now) + "</button></div>";
   s.forEach(function (x) { (years[x.m.slice(0, 4)] = years[x.m.slice(0, 4)] || []).unshift(x); });
   Object.keys(years).sort().reverse().forEach(function (y, i) {
     var grew = years[y].reduce(function (a, x) { return a + (x.dAll || 0); }, 0);
@@ -630,27 +663,29 @@ function renderMonths() {
   $("months").innerHTML = h;
 }
 /* closed: the total and what changed. Open: the pots, what came from you and from the markets, and the month's money in and out */
+/* how much of a pot's change was put in, the rest is the market. Moving money to investments also lowers the bank, so the total counts it once */
+function inOut(x, id) { return x.paid[id] ? ": " + fmt(x.paid[id]) + (id === "pension" ? " paid in, " : " moved in, ") + sgn(x.d[id] - x.paid[id]) + " market" : ""; }
 function monthItem(x) {
-  var f = flow(x.m), t = f && Math.max(f.i, f.e, 1), b = POTS.map(function (p) { return line(p.name, "<b>" + fmt(x.v[p.id]) + "</b>", x.d && x.d[p.id] ? sgn(x.d[p.id]) : ""); }).join("");
-  if (x.d) b += line(x.noPaid ? "Deposits not filled in" : "From you " + sgn(x.mine) + ", from the markets " + sgn(x.dAll - x.mine), "");
+  var f = flow(x.m), t = f && Math.max(f.i, f.e, 1), b = POTS.map(function (p) { return line(p.name, "<b>" + fmt(x.v[p.id]) + "</b>", (x.d && x.d[p.id] ? sgn(x.d[p.id]) + inOut(x, p.id) : "") + (p.id === "bank" && x.parts ? (x.d && x.d.bank ? ". " : "") + PARTS.map(function (q) { return q.name + " " + fmt(x.parts[q.id]); }).join(", ") : "")); }).join("");
+  if (x.d) b += line(x.noPaid ? "Deposits not filled in" : "Saved " + sgn(x.mine) + ", markets " + sgn(x.dAll - x.mine), "");
   if (f && (f.i || f.e)) b += "<div class='ln'><div class='row s'><span>Earned</span><b>" + fmt(f.i) + "</b></div><div class='bar' style='margin:4px 0 10px;width:" + (f.i / t * 100).toFixed(1) + "%'></div><div class='row s'><span>Spent</span><b>" + fmt(f.e) + "</b></div><div class='bar' style='margin-top:4px;background:var(--coral);width:" + (f.e / t * 100).toFixed(1) + "%'></div></div>";
-  b += "<div style='display:flex;gap:8px;margin-top:6px'><button class='btn' style='flex:1' data-m='" + x.m + "'>Edit numbers</button>" + (f ? "<button class='btn line' style='flex:1' data-spend='" + x.m + "'>Spending</button>" : "") + "</div>";
+  b += "<p class='s mute' style='padding:4px 0 6px'>Counted on 1 " + monName(monAdd(x.m, 1)) + ", row " + monAdd(x.m, 1).split("-").reverse().join("-") + " in your sheet.</p><div style='display:flex;gap:8px;margin-top:6px'><button class='btn' style='flex:1' data-m='" + x.m + "'>Edit numbers</button>" + (f ? "<button class='btn line' style='flex:1' data-spend='" + x.m + "'>Spending</button>" : "") + "</div>";
   return fold("m:" + x.m, "<span>" + MN[x.m.slice(5) - 1] + (x.d ? "<span class='s " + (x.dAll < 0 ? "bad" : "good") + "' style='display:block'>" + sgn(x.dAll) + "</span>" : "") + "</span><b style='font-size:18px'>" + fmt(x.all) + "</b>", b, { cls: "item", name: "mon" });
 }
 $("months").addEventListener("click", function (e) { var b = e.target.closest("[data-m],[data-spend]"); if (!b) return; if (b.dataset.m) openMonth(b.dataset.m); else { selM = b.dataset.spend; selD = ""; setView("spending"); } });
 
 function openMonth(m) {
-  openDlg("<div class='row' style='align-items:flex-start'><h2>" + monName(m, true) + "</h2>" + X + "</div><form id='monF' style='margin-top:8px'>" + ASKS.map(function (a) {
-    var n = numAt(m, a.pot); return "<label class='fld'><span>" + askName(a) + "</span><input data-a='" + a.id + "' autocomplete='off' inputmode='text' value='" + (n && n[a.f] != null ? n[a.f].toLocaleString("en-US") : "") + "' placeholder='Not yet'></label>";
+  var F = []; ASKS.forEach(function (a) { var n = cell(a, m), v = cellVal(a, m); if (a.parts && (v == null || n.parts)) PARTS.forEach(function (p) { F.push({ a: a, p: p.id, name: p.name, v: v == null ? null : n.parts[p.id] }); }); else F.push({ a: a, name: askName(a), v: v }); });
+  openDlg("<div class='row' style='align-items:flex-start'><h2>" + monName(m, true) + "</h2>" + X + "</div><p class='mute' style='margin-top:4px'>What you had when it ended, and what you paid in.</p><form id='monF' style='margin-top:8px'>" + F.map(function (f) {
+    return "<label class='fld'><span>" + f.name + "</span><input data-a='" + (f.p || f.a.id) + "' autocomplete='off' inputmode='text' value='" + (f.v != null ? f.v.toLocaleString("en-US") : "") + "' placeholder='Not yet'></label>";
   }).join("") + "<p id='monS' class='bad' style='min-height:22px;margin-top:8px'></p><button class='btn wide'>Save " + monName(m) + "</button></form>");
   $("monF").addEventListener("submit", function (e) {
-    e.preventDefault(); var bad = null, w = {}, before = [], same = true;
-    ASKS.forEach(function (a) { var t = $("monF").querySelector("[data-a='" + a.id + "']").value.trim(), v = t ? parseAmt(t) : null; if (t && v == null) bad = bad || a; var o = w[a.pot] = w[a.pot] || { id: m + "-" + a.pot, m: m, pot: a.pot }; if (v != null) o[a.f] = v; });
-    if (bad) { $("monS").textContent = askName(bad) + " isn't a number."; return; }
-    var set = [], del = [];
-    Object.keys(w).forEach(function (k) { var o = w[k], n = numAt(m, k); if (n) before.push(clean(n)); if ((n || {}).val === o.val && (n || {}).paid === o.paid) return; same = false; if (o.val == null && o.paid == null) { if (n) del.push(o.id); } else set.push(o); });
-    closeDlg(); if (same) return; putMany("nums", set); delMany("nums", del);
-    toast("Saved " + monName(m), function () { var ids = before.map(function (b) { return b.id; }); putMany("nums", before); delMany("nums", set.map(function (o) { return o.id; }).filter(function (i) { return ids.indexOf(i) < 0; })); });
+    e.preventDefault(); var bad = "", out = [], half = {}, nHalf = 0;
+    F.forEach(function (f) { var t = $("monF").querySelector("[data-a='" + (f.p || f.a.id) + "']").value.trim(), v = t ? parseAmt(t) : null; if (t && v == null) bad = bad || f.name + " isn't a number."; if (f.p) { half[f.p] = v; if (v != null) nHalf++; } else if (v !== f.v) out.push({ a: f.a, x: m, v: v }); });
+    if (!bad && nHalf === 1) bad = "Fill in both parts of the bank. Type 0 if one is empty.";
+    if (bad) { $("monS").textContent = bad; return; }
+    var hf = F.filter(function (f) { return f.p; }); if (hf.some(function (f) { return half[f.p] !== f.v; })) out.push({ a: hf[0].a, x: m, v: nHalf ? sumParts(half) : null, parts: nHalf ? half : null });
+    closeDlg(); if (out.length) toast("Saved " + monName(m), saveCells(out));
   });
 }
 
@@ -663,9 +698,13 @@ function calMonths() {
 }
 /* numbers belonging to a day. Empty ones only from last month on, so old months don't nag */
 function asksOn(d) {
-  var m = d.slice(0, 7), old = m < monAdd(todayKey().slice(0, 7), -1);
-  return ASKS.filter(function (a) { return dueDate(a, m) === d; }).map(function (a) { var n = numAt(m, a.pot); return { a: a, m: m, v: n && n[a.f] != null ? n[a.f] : null }; }).filter(function (x) { return x.v != null || !old; });
+  var m = d.slice(0, 7), from = monAdd(todayKey().slice(0, 7), -1), out = [];
+  [monAdd(m, -1), m].forEach(function (x) { ASKS.forEach(function (a) { if (dueDate(a, x) !== d) return; var v = cellVal(a, x); if (v != null || x >= from) out.push({ a: a, m: x, v: v }); }); });
+  var t1 = todayKey().slice(0, 7) + "-01"; if (tx.length && (d === t1 ? mmDue() : d === monAdd(t1.slice(0, 7), 1) + "-01")) out.push({ a: MM, m: monAdd(m, -1), v: null });
+  return out;
 }
+/* what leaves the bank by itself on a day, from this month on */
+function paysOn(d) { var m = d.slice(0, 7), p = m.split("-"), end = new Date(+p[0], +p[1], 0).getDate(); return m < todayKey().slice(0, 7) ? [] : pref().pays.filter(function (x) { return Math.min(x.d, end) === +d.slice(8); }); }
 function renderCal() {
   var t = todayKey(), list = calMonths(), m = list.indexOf(selM) >= 0 ? selM : t.slice(0, 7), days = {}, doc = tx.filter(function (x) { return x.id === m; })[0], f = flow(m);
   if (selD.slice(0, 7) !== m) selD = m === t.slice(0, 7) ? t : m + "-01";
@@ -674,12 +713,13 @@ function renderCal() {
   var p = m.split("-"), lead = new Date(+p[0], p[1] - 1, 1).getDay(), end = new Date(+p[0], +p[1], 0).getDate(), top = Math.max.apply(null, Object.keys(days).map(function (d) { return days[d].e; }).concat(1)), h = monNav(m, list) + "<div class='cal' id='calGrid'>";
   ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].forEach(function (w) { h += "<span class='wd' aria-hidden='true'>" + w + "</span>"; }); for (var i = 0; i < lead; i++) h += "<span></span>";
   for (i = 1; i <= end; i++) {
-    var d = m + "-" + pad(i), x = days[d], ask = asksOn(d).filter(function (q) { return q.v == null; });
-    h += "<button class='cd" + (d > t ? " off" : "") + (d === t ? " today" : "") + "' data-d='" + d + "' aria-pressed='" + (d === selD) + "' aria-label='" + dayText(d) + (x && x.e ? ", spent " + fmt(x.e) : "") + (x && x.i ? ", earned " + fmt(x.i) : "") + (ask.length ? ", " + count(ask.length, "number") + " to fill in" : "") + "'>" + (x && x.e ? "<span class='heat' style='opacity:" + (.12 + .5 * Math.sqrt(x.e / top)).toFixed(2) + "'></span>" : "") + "<span class='dn'>" + i + "</span>" + (x && x.i ? "<span class='in'></span>" : "") + (ask.length ? "<span class='ask'></span>" : "") + (x && x.e ? "<span class='am'>" + (hidden ? "•" : short(x.e)) + "</span>" : "") + "</button>";
+    var d = m + "-" + pad(i), x = days[d], ask = asksOn(d).filter(function (q) { return q.v == null; }), out = paysOn(d);
+    h += "<button class='cd" + (d > t ? " off" : "") + (d === t ? " today" : "") + "' data-d='" + d + "' aria-pressed='" + (d === selD) + "' aria-label='" + dayText(d) + (x && x.e ? ", spent " + fmt(x.e) : "") + (x && x.i ? ", earned " + fmt(x.i) : "") + (ask.length ? ", " + count(ask.length, "thing") + " to fill in" : "") + (out.length ? ", " + esc(out.map(function (o) { return o.n; }).join(" and ")) + " leaves your bank" : "") + "'>" + (x && x.e ? "<span class='heat' style='opacity:" + (.12 + .5 * Math.sqrt(x.e / top)).toFixed(2) + "'></span>" : "") + "<span class='dn'>" + i + "</span>" + "<span class='mk'>" + (out.length ? "<i class='out'></i>" : "") + (x && x.i ? "<i class='in'></i>" : "") + (ask.length ? "<i class='ask'></i>" : "") + "</span>" + (x && x.e ? "<span class='am'>" + (hidden ? "•" : short(x.e)) + "</span>" : "") + "</button>";
   }
-  h += "</div><div class='key s mute'><span><i></i>Money in</span><span><i style='background:var(--gold);border-radius:2px;transform:rotate(45deg)'></i>A number to fill in</span></div>";
+  h += "</div><div class='key s mute'><span><i class='in'></i>Money in</span>" + (pref().pays.length ? "<span><i class='out'></i>Leaves your bank</span>" : "") + "<span><i class='ask'></i>To fill in</span></div>";
   var day = days[selD], due = asksOn(selD), b = "";
-  due.forEach(function (q, j) { b += line(askName(q.a), q.v != null ? "<b>" + fmt(q.v) + "</b>" : "<button class='btn' data-ask='" + j + "' style='height:44px'>Add</button>", "For " + monName(q.m)); });
+  due.forEach(function (q, j) { b += line(askName(q.a), q.v != null ? "<b>" + fmt(q.v) + "</b>" : "<button class='btn' data-ask='" + j + "' style='height:44px'>Add</button>", (q.a.f === "val" ? "End of " : "For ") + monName(q.m)); });
+  paysOn(selD).forEach(function (q) { b += line(esc(q.n), "<b>" + (q.v ? fmt(q.v) : "") + "</b>", "Leaves your bank by itself"); });
   (day ? day.rows : []).forEach(function (r) { b += entryLine(r, r.k === "t" ? "Moved between your accounts" : "<bdi>" + esc(r.c) + "</bdi>" + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "") + (r.d > t ? ", not counted yet" : "")); });
   h += "<div class='card' style='margin-top:14px' id='calDay'><div class='row' style='padding-bottom:10px'><h2 style='font-size:20px;font-weight:900'>" + (selD === t ? "Today, " : "") + dayText(selD) + "</h2>" + (day && day.e ? "<span class='mute'>Spent " + fmt(day.e) + "</span>" : "") + "</div>" + (b || "<p class='mute' style='padding-bottom:4px'>" + (selD > t ? "Still to come." : "Nothing on this day.") + "</p>") + "</div>";
   var el = $("calen"); el.innerHTML = h; monNavOn(el, m, list);
@@ -795,17 +835,21 @@ function mmImport(p) {
     by[m].sort(function (a, b) { return a.d + a.t < b.d + b.t ? 1 : a.d + a.t > b.d + b.t ? -1 : 0; }); var old = tx.filter(function (x) { return x.id === m; })[0];
     if (!by[m].length) { if (old) del.push(m); } else if (!old || canon(old.rows) !== canon(by[m])) set.push({ id: m, rows: by[m] });
   });
-  putMany("tx", set); delMany("tx", del); return { months: set.length + del.length, lo: lo, hi: hi };
+  /* what is different since the last file, an edited entry being one out and one in */
+  var had = {}, add = 0, out = 0; tx.forEach(function (x) { if (by[x.id]) x.rows.forEach(function (r) { var k = canon([r]); had[k] = (had[k] || 0) + 1; }); });
+  Object.keys(by).forEach(function (m) { by[m].forEach(function (r) { var k = canon([r]); if (had[k]) had[k]--; else add++; }); }); Object.keys(had).forEach(function (k) { out += had[k]; });
+  putMany("tx", set); delMany("tx", del); return { months: set.length + del.length, lo: lo, hi: hi, add: add, out: out };
 }
 /* the account gives fields back in another order, so compare them sorted */
 function canon(rows) { return JSON.stringify(rows.map(function (r) { return ["d", "t", "a", "c", "s", "n", "x", "v", "k"].map(function (k) { return r[k] == null ? "" : r[k]; }); })); }
-function importMsg(t, bad) { $("impMsg").textContent = t; $("impMsg").className = bad ? "bad" : ""; }
+function importMsg(t, bad) { ["impMsg", "impMsg2"].forEach(function (id) { var e = $(id); if (e) { e.textContent = t; e.className = bad ? "bad" : ""; } }); }
 function onFile(id, fn) { $(id).addEventListener("change", function () { var f = $(id).files[0]; $(id).value = ""; if (!f) return; importMsg("Reading…"); readTable(f).then(fn).catch(function () { importMsg("Couldn't read that file. Choose the .xlsx you exported.", true); }); }); }
-onFile("mmFile", function (rows) {
+function mmTake(rows) {
   var p = mmParse(rows); if (!p || !p.rows.length) { importMsg("That doesn't look like a MoneyManager export.", true); return; }
-  var r = mmImport(p), n = { e: 0, i: 0, t: 0 }; p.rows.forEach(function (x) { n[x.k]++; });
-  importMsg(count(p.rows.length, "entry", "entries") + " read: " + n.e.toLocaleString("en-US") + " spent, " + n.i + " earned, " + n.t + " moved.\nFrom " + dayText(r.lo) + " " + r.lo.slice(0, 4) + " to " + dayText(r.hi) + " " + r.hi.slice(0, 4) + ".\n" + (r.months ? count(r.months, "month") + " updated." : "Nothing new.") + (p.bad ? "\n" + count(p.bad, "row") + " couldn't be read." : "") + (p.foreign ? "\n" + count(p.foreign, "row") + " in another currency left out." : ""), p.bad > 0);
-});
+  var r = mmImport(p), n = { e: 0, i: 0, t: 0 }; p.rows.forEach(function (x) { n[x.k]++; }); setPref({ mmAt: todayKey() });
+  importMsg(count(p.rows.length, "entry", "entries") + " read: " + n.e.toLocaleString("en-US") + " spent, " + n.i + " earned, " + n.t + " moved.\nFrom " + dayText(r.lo) + " " + r.lo.slice(0, 4) + " to " + dayText(r.hi) + " " + r.hi.slice(0, 4) + ".\n" + (r.months ? count(r.add, "entry", "entries") + " added" + (r.out ? ", " + r.out.toLocaleString("en-US") + " changed or taken out" : "") + ", in " + count(r.months, "month") + "." : "Nothing new.") + (p.bad ? "\n" + count(p.bad, "row") + " couldn't be read." : "") + (p.foreign ? "\n" + count(p.foreign, "row") + " in another currency left out." : ""), p.bad > 0);
+}
+onFile("mmFile", mmTake);
 
 /* ---------- Import: the finance sheet ----------
    Row with the names of the columns, then one row for each month (01-2025). Checks its own total against the sheet's. */
@@ -824,7 +868,7 @@ function shParse(rows) {
 }
 onFile("shFile", function (rows) {
   var p = shParse(rows); if (!p || !p.nums.length) { importMsg("That doesn't look like your finance sheet. It needs a row with Date, Account, Investment, Crypto and Pension.", true); return; }
-  var ch = p.nums.filter(function (o) { var n = numAt(o.m, o.pot); return !n || (o.val != null && n.val !== o.val) || (o.paid != null && n.paid !== o.paid); }).map(function (o) { return Object.assign({}, numAt(o.m, o.pot), o); });
+  var ch = p.nums.filter(function (o) { var n = numAt(o.m, o.pot); return !n || (o.val != null && n.val !== o.val) || (o.paid != null && n.paid !== o.paid); }).map(function (o) { var n = Object.assign({}, numAt(o.m, o.pot), o); if (n.parts && sumParts(n.parts) !== n.val) delete n.parts; return n; });
   putMany("nums", ch); var ms = {}; p.nums.forEach(function (o) { ms[o.m] = 1; }); var i = lifetime("investments"), q = lifetime("pension"), k = Object.keys(ms).length;
   importMsg(count(k, "month") + " read, " + (ch.length ? count(ch.length, "number") + " updated." : "nothing new.") + "\n" + (p.off.length ? "The total differs from the sheet in " + p.off.map(function (m) { return monName(m, true); }).join(", ") + "." : "All " + p.ok + " monthly totals match the sheet.") + "\nInvestments: " + fmt(i.paid) + " paid in, " + sgn(i.grow) + " growth.\nPension: " + fmt(q.paid) + " paid in, " + sgn(q.grow) + " growth.\nCompare these with the lines beside your sheet.", p.off.length > 0);
 });
@@ -833,13 +877,27 @@ onFile("shFile", function (rows) {
 function renderSettings() {
   var P = pref(), th = lsRaw("gb-theme") || "night"; head("Settings", "");
   $("goalState").textContent = P.goal ? fmt(P.goal) + " ₪" : "No goal yet"; $("goal").value = P.goal ? P.goal.toLocaleString("en-US") : ""; $("leaf").value = P.leaf.toLocaleString("en-US");
-  $("impState").textContent = tx.length || nums.length ? count(tx.length, "month") + " of spending" : "Bring in your history";
-  $("dues").innerHTML = ASKS.map(function (a) { var d = P.dues[a.id] || a.day, o = ""; for (var i = 1; i <= 28; i++) o += "<option" + (i === d ? " selected" : "") + ">" + i + "</option>"; return "<label class='fld'><span>" + askName(a) + "</span><select data-due='" + a.id + "'>" + o + "<option value='31'" + (d === 31 ? " selected" : "") + ">Last day</option></select></label>"; }).join("");
+  $("impState").textContent = tx.length ? "Last file " + dayText(mmLast()) : nums.length ? "MoneyManager not added yet" : "Bring in your history";
+  $("dues").innerHTML = ASKS.map(function (a) { var d = P.dues[a.id] || a.day, o = ""; for (var i = 1; i <= 28; i++) o += "<option" + (i === d ? " selected" : "") + ">" + i + "</option>"; return "<label class='fld'><span>" + askName(a) + (a.next ? "<br><span class='s mute'>Of the month after</span>" : "") + "</span><select data-due='" + a.id + "'>" + o + "<option value='31'" + (d === 31 ? " selected" : "") + ">Last day</option></select></label>"; }).join("");
+  $("paysState").textContent = P.pays.length ? count(P.pays.length, "payment") : "None yet";
+  $("pays").innerHTML = P.pays.slice().sort(function (a, b) { return a.d - b.d; }).map(function (x) { return "<button class='row ln' style='width:100%;min-height:58px' data-pay='" + esc(x.id) + "'><span><span dir='auto' style='display:block;text-align:left;font-weight:700'>" + esc(x.n) + "</span><span class='s mute'>" + (x.d === 31 ? "Last day of the month" : "Day " + x.d + " of the month") + "</span></span><b>" + (x.v ? fmt(x.v) : "<span class='mute s'>Varies</span>") + "</b></button>"; }).join("") + "<div style='display:flex;gap:8px;margin-top:10px'><button class='btn' style='flex:1' data-new='card'>Add a card</button><button class='btn line' style='flex:1' data-new='pay'>" + (P.pays.some(function (x) { return x.n === "Rent"; }) ? "Add other" : "Add rent") + "</button></div>";
   $("themeState").textContent = { night: "Night", day: "Day", auto: "Auto" }[th]; $("themeSeg").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.th === th)); });
 }
 $("goal").addEventListener("change", function () { var v = $("goal").value.trim() ? parseAmt($("goal").value) : 0; if (v == null || v < 0) { toast("Type a number, or leave it empty"); renderSettings(); return; } setPref({ goal: v }); });
 $("leaf").addEventListener("change", function () { var v = parseAmt($("leaf").value); if (!v || v < 100) { toast("Use 100 or more"); renderSettings(); return; } lastLeaves = null; setPref({ leaf: v }); });
 $("dues").addEventListener("change", function (e) { var s = e.target.closest("[data-due]"); if (!s) return; var d = clean(pref().dues); d[s.dataset.due] = +s.value; setPref({ dues: d }); });
+$("pays").addEventListener("click", function (e) { var b = e.target.closest("[data-pay],[data-new]"); if (b) openPay(b.dataset.pay, b.dataset.new); });
+function openPay(id, kind) {
+  var all = pref().pays, x = all.filter(function (p) { return p.id === id; })[0], o = ""; for (var i = 1; i <= 28; i++) o += "<option" + (x && x.d === i ? " selected" : "") + ">" + i + "</option>";
+  var nCards = all.filter(function (p) { return /^Credit card/.test(p.n); }).length, name = x ? x.n : kind === "card" ? "Credit card " + (nCards + 1) : all.length && all.some(function (p) { return p.n === "Rent"; }) ? "" : "Rent";
+  openDlg("<div class='row' style='align-items:flex-start'><h2>" + (x ? "Change payment" : kind === "card" ? "Add a card" : "Add a payment") + "</h2>" + X + "</div><form id='payF' style='margin-top:8px'><label class='fld'><span>Name</span><input id='payN' maxlength='40' dir='auto' autocomplete='off' value='" + esc(name) + "'></label><label class='fld'><span>Day of the month</span><select id='payD'>" + o + "<option value='31'" + (x && x.d === 31 ? " selected" : "") + ">Last day</option></select></label><label class='fld'><span>Amount<br><span class='s mute'>Leave empty if it varies</span></span><input id='payV' inputmode='text' autocomplete='off' value='" + (x && x.v ? x.v.toLocaleString("en-US") : "") + "'></label><p id='payS' class='bad' style='min-height:22px;margin-top:8px'></p><button class='btn wide'>Save</button>" + (x ? "<button type='button' class='btn line wide' id='payX' style='margin-top:8px'>Remove</button>" : "") + "</form>");
+  var keep = function (l, msg) { var was = clean(pref().pays); setPref({ pays: l }); closeDlg(); toast(msg, function () { setPref({ pays: was }); }); };
+  $("payF").addEventListener("submit", function (e) {
+    e.preventDefault(); var n = $("payN").value.trim(), t = $("payV").value.trim(), v = t ? parseAmt(t) : 0; if (!n || v == null || v < 0) { $("payS").textContent = n ? "The amount isn't a number." : "Give it a name."; return; }
+    var y = { id: x ? x.id : Date.now().toString(36), n: n, d: +$("payD").value }; if (v) y.v = v; keep(clean(pref().pays).filter(function (p) { return p.id !== y.id; }).concat(y), "Saved " + n);
+  });
+  if (x) $("payX").addEventListener("click", function () { keep(clean(pref().pays).filter(function (p) { return p.id !== x.id; }), "Removed " + x.n); });
+}
 function paintTheme() {
   var t = lsRaw("gb-theme") || "night"; if (t === "auto") t = matchMedia("(prefers-color-scheme: light)").matches ? "day" : "night";
   document.documentElement.dataset.theme = t; document.querySelector('meta[name="theme-color"]').setAttribute("content", t === "day" ? "#DDEBE5" : "#10201C");
@@ -863,6 +921,8 @@ $("bkFile").addEventListener("change", function () {
     var n = j.nums.filter(function (o) { return o && /^\d{4}-\d\d$/.test(o.m) && potOf(o.pot) && o.id === o.m + "-" + o.pot && isN(o.val) && isN(o.paid); });
     var x = (j.tx || []).filter(function (o) { return o && /^\d{4}-\d\d$/.test(o.id) && Array.isArray(o.rows) && o.rows.every(function (r) { return r && /^\d{4}-\d\d-\d\d$/.test(r.d) && typeof r.v === "number" && /^[eit]$/.test(r.k); }); });
     var s = (j.sets || []).filter(function (o) { return o && o.id === "main" && isN(o.goal) && typeof o.leaf === "number" && o.leaf >= 100; });
+    n.forEach(function (o) { var q = o.parts; if (q && !(typeof q.fund === "number" && typeof q.checking === "number" && sumParts(q) === o.val)) delete o.parts; });
+    s.forEach(function (o) { if (!/^\d{4}-\d\d-\d\d$/.test(o.mmAt)) delete o.mmAt; o.pays = (Array.isArray(o.pays) ? o.pays : []).filter(function (p) { return p && typeof p.id === "string" && typeof p.n === "string" && p.d >= 1 && p.d <= 31 && isN(p.v); }); });
     putMany("nums", n); putMany("tx", x); putMany("sets", s); $("bkMsg").textContent = "Restored " + count(n.length, "number") + " and " + count(x.length, "month") + " of spending. Anything not in the backup was left as it is.";
   }).catch(function () { $("bkMsg").textContent = "Couldn't restore that file."; });
 });
