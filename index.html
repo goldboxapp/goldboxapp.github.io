@@ -123,7 +123,7 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .st{font-size:20px;line-height:1.2;font-weight:900}.gh{margin:22px 0 2px;font-size:15px;font-weight:800;color:var(--accent)}
 .ckm{flex:none;width:26px;height:26px;border-radius:13px;display:grid;place-items:center;background:var(--mint);color:var(--on)}.ckm svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .ckm.look{background:var(--coral)}.ckm.skip{background:var(--line);color:var(--mute)}
-.verdict .st{line-height:1.2}.verdict>.row .ckm{width:40px;height:40px;border-radius:20px}.verdict>.row .ckm svg{width:24px;height:24px}
+.verdict>.lk:first-child{border-top:0}
 .ck{display:flex;gap:12px;padding:12px 0}.ck+.ck{border-top:1px solid var(--line)}.ck>div{min-width:0;overflow-wrap:anywhere}
 .nc{margin:8px 0 0;padding-left:20px}.nc li{margin-top:6px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;font-weight:700;z-index:9;width:max-content;max-width:min(calc(100% - 24px),536px);display:flex;gap:16px}
@@ -136,11 +136,10 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .yb button{flex:1;min-width:0;height:222px;border-radius:10px;position:relative}.yb button:disabled{opacity:.4}.yb [aria-pressed=true]{background:var(--card)}
 .yb i{position:absolute;left:18%;right:18%;border-radius:5px 5px 0 0;background:var(--mute);opacity:.6}.yb i.up{background:var(--up)}.yb i.down{background:var(--down);border-radius:0 0 5px 5px}.yb [aria-pressed=true] i{opacity:1}
 .yb span{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:14px;font-weight:700;color:var(--mute)}.yb [aria-pressed=true] span{color:var(--ink);font-weight:800}
-.pl{display:grid;grid-template-columns:1fr auto minmax(88px,auto);gap:8px;align-items:center;min-height:44px;border-top:1px solid var(--line)}.pl>:last-child{text-align:right}
 .mb{display:flex;margin-top:14px}.mb button{flex:1;min-width:0;height:134px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}.mb i{width:72%;border-radius:4px}.mb button:hover i,.mb button:active i{filter:brightness(1.15)}.go svg,[data-back] svg,[data-safe=bank] svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.moved{display:flex;align-items:center;gap:6px;min-height:44px;margin:0 0 -6px;text-align:left}.go{display:flex;flex:none;color:var(--mute);margin-right:-6px}
 .stn{flex:1;gap:0;margin:-8px 0 0 -12px;justify-content:flex-start}.stn h2{font-size:21px;white-space:nowrap}.stn .ico:disabled{opacity:.25}
 @media(max-width:350px){.stn .ico{width:36px}.huge{font-size:28px}}
-.steps{margin-top:12px}.sr{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center;height:46px}.sr>b{min-width:66px;text-align:right}.sr.end>span:first-child{font-weight:800}
+.steps{margin-top:12px}.stp{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center;height:46px}.stp>b{min-width:66px;text-align:right}.stp.end>span:first-child{font-weight:800}
 .sb{position:relative;height:46px}.sb i{position:absolute;top:12px;height:22px;min-width:4px;border-radius:4px;background:var(--mute)}.sb i.up{background:var(--up)}.sb i.down{background:var(--down)}.sb i.all{background:var(--gold)}.sb u{position:absolute;top:34px;height:24px;width:2px;margin-left:-2px;background:var(--mute);opacity:.6}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.two>div{background:var(--bg);border-radius:14px;padding:10px 14px}.two span{display:block}.two b span{font-size:20px;font-weight:900}
 /* ---------- The machine: display, keys, knob, tabs ----------
@@ -896,11 +895,10 @@ function openPot(id) {
   if (r && r.d) h += moved(r.d[id], r.m, id);
   if (l12.length > 1) h += monthBars(l12, function (x) { return x.v[id]; }, "var(--" + id + ")", id);
   if (p.paid && L.paid) h += "<div style='margin-top:16px'><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>" + (id === "pension" ? "You and your work paid in" : "You moved in, all together") + (L.had ? "<span class='s mute' style='display:block'>With " + fmt(L.had) + " that was there when you started</span>" : "") + "</span><b>" + fmt(L.paid) + "</b></div><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>Market growth on top</span><b>" + sgn(L.grow) + (hidden ? "" : " <span class='mute s'>" + (L.grow / L.paid * 100).toFixed(1) + "%</span>") + "</b></div></div>";
-  var gc = p.paid ? compare(id) : null; if (gc) h += line("Grew since " + monName(gc.from, true), "<b>" + pc(gc.mine) + "</b>", gc.idx != null ? "The " + idxName(gc.k) + " made " + pc(gc.idx) + (hedged(gc.k) ? " in dollars, and this money is hedged" : " in shekels" + (id === "pension" ? ", with the dollar in it. Your pension isn't hedged" : "")) : "");
   var pb = id === "pension" && opening(id); if (pb) h += "<button class='row ln' style='width:100%;min-height:58px;text-align:left' id='penOld'><span style='flex:1'>Before " + monName(pb, true) + "<span class='s mute' style='display:block'>How the first amount built up</span></span><b>" + fmt(numAt(pb, id).paid) + "</b><span class='go'>" + ARR(1) + "</span></button>";
   if (id === "crypto") h += coinHtml(s);
   if (id === "investments") h += unitCheck(r);
-  if (id === "bank") { var sf = safeCard(r); if (r && r.parts) h += "<div style='margin-top:14px'>" + PARTS.map(function (q) { return line(q.name, "<b>" + fmt(r.parts[q.id]) + "</b>", q.id === "fund" ? "Your emergency money" : "What you spend from"); }).join("") + "</div>"; if (sf) h += "<div class='mf' id='safe'>" + sf + "</div>"; h += bankPays(); }
+  if (id === "bank") { var sf = safeCard(r); if (sf) h += "<div class='mf' id='safe'>" + sf + "</div>"; if (r && r.parts) h += "<div style='margin-top:6px'>" + line("Checking account", "<b>" + fmt(r.parts.checking) + "</b>", "What you spend from") + "</div>"; h += bankPays(); }
   if (s.length > 1) h += "<div style='margin-top:" + (p.paid && L.paid ? 8 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { return monthRow(x, id, fmt(x.v[id]), x.d ? diff(x.d[id]) + inOut(x, id) : ""); }).join(""), { cls: "in" }) + "</div>";
   h += "<button class='btn wide' id='potEdit' style='margin-top:14px'>Update " + p.name.toLowerCase() + "</button>";
   openDlg(h);
@@ -1238,7 +1236,7 @@ function gapHtml(pot, c) {
   h += row("Not explained", pts(g.rest), yearly(g.rest) + "This is not a fee, only what the steps above don't cover. " + (d.est ? "Yours fits the index without the estimate." : d.ok ? "It is small enough to come from counting on another day or hour than the market's close." : "No cause was found for it."));
   var end = "<div style='padding:12px 0 4px'><h3 style='font-size:17px;font-weight:900'>" + (d.ok ? "This makes sense" : "This doesn't make sense yet") + "</h3><p class='s' style='margin-top:4px'>" + (d.est ? "Yours is close to " + N + " itself." : d.ok ? "The steps below explain the difference." : pcU(g.rest) + " has no cause I can find, about " + fmt(Math.abs(d.sum)) + (g.rest < 0 ? " less" : " more") + " than expected. " + (L.length ? "Check this first:" : "")) + "</p>" + (!d.ok && L.length ? "<ul class='s' style='margin:6px 0 0;padding-left:18px'>" + L.map(function (t) { return "<li style='margin-top:4px'>" + t + "</li>"; }).join("") + "</ul>" : "") + "</div>";
   h += row("<b>" + potOf(pot).name + "</b>", pc(g.mine)) + "<p class='s mute'>When you paid in plays almost no part: both sides count only the time the money was in.</p>";
-  if (pot === "investments" && c.alt != null) h += "<div class='ln' style='margin-top:6px'><p class='s mute'>The same deposits on the same months, all in " + fullName(c.k) + "</p><div class='row'><span>Would be worth</span><b>" + fmt(c.alt) + "</b></div><div class='row'><span>Yours are worth</span><b>" + fmt(c.v) + "</b></div><div class='row'><span>Difference</span><b>" + sgn(c.v - c.alt) + "</b></div></div>";
+  if (pot === "investments" && c.alt != null) h += "<div class='ln' style='margin-top:6px'><p class='s mute'>The same deposits on the same months, all in " + fullName(c.k) + "</p><div class='row'><span>Would be worth</span><b>" + fmt(c.alt) + "</b></div><div class='row'><span>Yours against that</span><b>" + sgn(c.v - c.alt) + "</b></div></div>";
   h = end + h;
   return fold("why-" + pot, "<span>Why " + (pot === "investments" ? "yours is " : "your " + pot + " is ") + (Math.abs(g.gap) < .0005 ? "the same as " : low ? "lower than " : "higher than ") + N + (d.ok ? "" : "<span class='s mute' style='display:block'>Doesn't make sense yet, see what to check</span>") + "</span><span class='v'>" + pts(g.gap) + "</span>", h, { cls: "in", open: pot === "investments" });
 }
@@ -1249,14 +1247,13 @@ function growRow(name, c, note) {
 function growSection() {
   var inv = compare("investments"), pen = compare("pension"), cr = compare("crypto"); if (!inv && !pen && !cr) return "";
   var P = pref(), v = inv && verdict(inv), h = "<div class='card' style='margin:0'><div class='chips' id='growP' style='margin-bottom:14px'>" + [["y", "This year"], ["12", "One year"], ["all", "All"]].map(function (x) { return "<button data-gp='" + x[0] + "' aria-pressed='" + (x[0] === growP) + "'>" + x[1] + "</button>"; }).join("") + "</div>";
-  var since = function (c) { return "Since " + monName(c.from, true); }, base = inv || pen || cr, own = function (c) { return c.from !== base.from ? since(c) : ""; };
+  var since = function (c) { return "Since " + monName(c.from, true); }, base = pen || cr || inv, own = function (c) { return c.from !== base.from ? since(c) : ""; };
   var third = inv ? also(inv) : "";
   if (inv) h += myFund(inv) + growSay(inv, v) + "<div style='margin-top:14px'>" + growChart(inv) + "</div>" + alsoPick(inv, third);
-  h += "<div style='margin:14px 0 6px'><div class='s mute' style='display:grid;grid-template-columns:1fr 76px 76px;gap:8px;padding-bottom:6px'><span>" + since(base) + "</span><span style='text-align:right'>Yours</span><span style='text-align:right'>Market</span></div>";
-  if (inv) h += growRow("Investments", inv, inv.k ? fullName(inv.k) + howSeen(inv.k) : "");
+  if (pen || cr) h += "<div style='margin:14px 0 6px'><div class='s mute' style='display:grid;grid-template-columns:1fr 72px 72px;gap:8px;padding-bottom:6px'><span>" + since(base) + "</span><span style='text-align:right'>Yours</span><span style='text-align:right'>Market</span></div>";
   if (pen) h += growRow("Pension", pen, [own(pen), pen.k ? fullName(pen.k) + howSeen(pen.k) : ""].filter(Boolean).join(", "));
   if (cr) h += growRow("Crypto", cr, [own(cr), cr.k ? idxName(cr.k) : ""].filter(Boolean).join(", "));
-  h += "</div>" + (cr && !P.coin && market ? toSet("Choose your coin", "To compare it with its own price") : "");
+  if (pen || cr) h += "</div>"; h += (cr && !P.coin && market ? toSet("Choose your coin", "To compare it with its own price") : "");
   var why = [["investments", inv], ["pension", pen], ["crypto", cr]].map(function (x) { return x[1] ? gapHtml(x[0], x[1]) : ""; }).filter(Boolean), odd = why.some(function (t) { return t.indexOf("Doesn't make sense yet") >= 0; });
   if (why.length) h += "<div>" + fold("why", "<span>Why yours and the market differ" + (odd ? "<span class='s mute' style='display:block'>There is something to check</span>" : "") + "</span>", why.join(""), { cls: "in" }) + "</div>";
   h += vsHtml(versus());
@@ -1338,7 +1335,7 @@ function vsHtml(c) {
   if (!same) h += "<p class='s mute' style='margin-top:6px'>They hold different shares, so one can swing much more than the other.</p>";
   h += "<div style='margin-top:14px'>" + growChart(c) + "</div>";
   if (c.wa) h += "<div class='ln' style='margin-top:12px'><p class='s mute'>Your money and deposits, by " + monName(c.wm, true) + "</p><div class='row'><span>In your fund<span class='s mute' style='display:block'>" + na + "</span></span><b>" + fmt(c.wa) + "</b></div><div class='row'><span>In the other<span class='s mute' style='display:block'>" + nb + "</span></span><b>" + fmt(c.wb) + "</b></div><div class='row'><span>Difference</span><b>" + chg(c.wa - c.wb) + "</b></div></div>";
-  h += "<div>" + fold("vsm", "<span>Month by month</span><span class='v'>Yours won " + won + " of " + count(c.months.length, "month") + "</span>", "<div class='s mute' style='display:grid;grid-template-columns:1fr 72px 72px;gap:0 8px;padding-bottom:6px'><span></span><span style='text-align:right'>Yours</span><span style='text-align:right'>Other</span></div>" + c.months.slice().reverse().map(function (m) { return growRow(monName(m.m), { mine: m.a, idx: m.b }, ""); }).join(""), { cls: "in" }) + "</div>";
+  if (!hidden) h += "<p style='padding:10px 0'>Your fund did better in " + won + " of " + count(c.months.length, "month") + ".</p>";
   return "<div>" + fold("vs", "<span>Your fund and another one</span><span class='v'>" + pts(d) + "</span>", h + "<p class='s mute'>What was, not what will be. Changing funds can cost tax and fees that aren't counted here.</p>", { cls: "in" }) + "</div>";
 }
 
@@ -1437,7 +1434,9 @@ function yearBars(ys, y, sel) {
     return "<button data-bar='" + x.m + "' aria-pressed='" + (x.m === sel) + "' aria-label='" + n + (x.d ? ", " + (hidden ? "hidden" : sgn(d)) : ", the first month") + "'><i class='" + (d > 0 ? "up" : d < 0 ? "down" : "") + "' style='top:" + ((d < 0 ? zero : zero - h) + 8).toFixed(1) + "px;height:" + h.toFixed(1) + "px'></i>" + k + "</button>";
   }).join("") + "</div>";
 }
-function potLines(x) { return POTS.map(function (p) { return "<div class='pl'><span class='ct'>" + gl(p.id) + "<span>" + p.name + fallOf(p.id, x.m) + "</span></span><b>" + (x.d ? chg(x.d[p.id]) : "") + "</b><span class='mute'>" + fmt(x.v[p.id]) + "</span></div>"; }).join(""); }
+function fallsIn(m) { return POTS.map(function (p) { var f = fallOf(p.id, m); return f ? "<div class='row ln'><span class='ct'>" + gl(p.id) + "<span>" + p.name + "</span></span>" + f + "</div>" : ""; }).join(""); }
+/* how much of a month's change came from you, and how much from the markets */
+function aside(x) { return x.noPaid ? "<p class='mute' style='padding:12px 0'>Fill in what you paid in to see how much came from you and how much from the markets.</p>" : "<div class='two'><div><span class='mute s'>You put aside</span><b>" + chg(x.mine) + "</b></div><div><span class='mute s'>Markets did</span><b>" + chg(x.dAll - x.mine) + "</b></div></div>"; }
 function renderMonths() {
   var s = series(), z = s[s.length - 1], x = s.filter(function (q) { return q.m === selB; })[0] || z, h = "", go = function (m) { selB = m; renderMonths(); };
   renderTop(x);
@@ -1445,7 +1444,7 @@ function renderMonths() {
     var y = x.m.slice(0, 4), ys = s.filter(function (q) { return q.m.slice(0, 4) === y; }), a = ys[0], e = ys[ys.length - 1], list = s.map(function (q) { return q.m; });
     lcdNav(x.m, list, go, function () { go(""); }, x === z ? "" : "Latest"); monKnob(x.m, list, go, "Turn for another month", function (k) { head(fmt(s[list.indexOf(k)][lens]), "At the end of " + monName(k)); });
     $("bars").innerHTML = "<div class='row'><p class='s'>" + (e.d ? "In " + y + ": " + diff(e.all - (a.d ? a.all - a.dAll : a.all)) + (a.d ? "" : " since " + monName(a.m).split(" ")[0]) : "What you started with") + "</p>" + dueChip() + "</div>" + yearBars(ys, y, x.m);
-    h += "<div class='card' id='monCard'><b style='font-size:20px'>" + (x.d ? "What changed in " : "Your first month, ") + monName(x.m) + "</b><div style='margin-top:8px'>" + potLines(x) + "</div><button class='btn wide' data-steps='" + x.m + "' style='margin-top:8px'>" + (x.d ? "See what moved it" : "Open " + monName(x.m)) + "</button></div>";
+    h += "<div class='card' id='monCard'>" + (x.d ? "<b style='font-size:20px'>What changed in " + monName(x.m) + "</b><div style='margin-top:8px'>" + stepRows(x) + "</div>" + fallsIn(x.m) + aside(x) : "<b style='font-size:20px'>Your first month, " + monName(x.m) + "</b>") + "<button class='btn line wide' data-m='" + x.m + "' style='margin-top:12px'>Edit numbers</button></div>";
   } else { var t = todayKey().slice(0, 7); lcdNav(t, [], go, null, ""); $("bars").innerHTML = dueChip(); monKnob(t, [], go, "Turns once there are two months", function () {}); }
   $("months").innerHTML = h + growSection() + growthChart(s); var gc = compare("investments"); if (gc) { also(gc); growChartOn(gc); } gc = versus(); if (gc) growChartOn(gc);
 }
@@ -1459,7 +1458,7 @@ function growthChart(s) {
     var up = l.map(function (x, i) { return base[i] + x.v[p]; }), Y = function (v) { return (190 - v / mx * 186).toFixed(1); };
     h += '<polygon fill="var(--' + p + ')" points="' + up.map(function (v, i) { return X1(i) + "," + Y(v); }).join(" ") + " " + base.map(function (v, i) { return X1(i) + "," + Y(v); }).reverse().join(" ") + '"/>'; base = up;
   });
-  h = "<div class='row' style='align-items:flex-start;padding-bottom:10px'><span><b style='display:block;font-size:20px'>" + fmt(val(z)) + "</b><span class='s mute'>" + (one ? one.name + ", on its own scale" : "Everything, split by kind") + "</span></span><span style='text-align:right'><b style='display:block'>" + chg(val(z) - val(a)) + "</b><span class='s mute'>since " + monName(a.m, true) + "</span></span></div><div style='margin:0 calc(var(--p) * -1)'>" + '<svg viewBox="0 0 390 190" preserveAspectRatio="none" style="display:block;width:100%;height:190px" role="img" aria-label="' + (one ? one.name + " by month" : "Your total by month, split by pot") + '">' + h + "</svg></div><div class='row s mute' style='padding:6px 0'><span>" + monName(a.m, true) + "</span><span>" + monName(z.m, true) + "</span></div>";
+  h = "<p style='padding-bottom:10px'>" + (one ? one.name + ", on its own scale" : "Everything, split by kind") + (!one && a.m >= monAdd(z.m.slice(0, 4) + "-01", -1) ? "" : ". " + diff(val(z) - val(a)) + " since " + monName(a.m, true)) + "</p><div style='margin:0 calc(var(--p) * -1)'>" + '<svg viewBox="0 0 390 190" preserveAspectRatio="none" style="display:block;width:100%;height:190px" role="img" aria-label="' + (one ? one.name + " by month" : "Your total by month, split by pot") + '">' + h + "</svg></div><div class='row s mute' style='padding:6px 0'><span>" + monName(a.m, true) + "</span><span>" + monName(z.m, true) + "</span></div>";
   h += "<div class='gpk' role='group' aria-label='What to show'>" + [{ id: "", name: "Everything" }].concat(POTS).map(function (p) { return "<button data-growpot='" + p.id + "' aria-pressed='" + ((one ? one.id : "") === p.id) + "'>" + (p.id ? "<i style='background:var(--" + p.id + ")'></i>" : "") + p.name + "</button>"; }).join("") + "</div>";
   return fold("chart", "<span>Growth over time</span>", h);
 }
@@ -1472,29 +1471,29 @@ function inOut(x, id) { return x.paid[id] ? ": " + fmt(x.paid[id]) + (id === "pe
 function stepRows(x) {
   var a = x.all - x.dAll, run = a, pts = [a]; POTS.forEach(function (p) { run += x.d[p.id]; pts.push(run); });
   var lo = Math.min.apply(null, pts), w = Math.max.apply(null, pts) - lo || 1, at = function (v) { return 22 + (v - lo) / w * 78; };
-  var row = function (n, l, r, cls, v, end, last) { return "<div class='sr" + (end ? " end" : "") + "'><span>" + n + "</span><span class='sb'>" + (hidden ? "" : "<i class='" + cls + "' style='left:" + l.toFixed(1) + "%;width:" + (r - l).toFixed(1) + "%'></i>" + (last == null ? "" : "<u style='left:" + last.toFixed(1) + "%'></u>")) + "</span><b>" + v + "</b></div>"; };
+  var row = function (n, l, r, cls, v, end, last) { return "<div class='stp" + (end ? " end" : "") + "'><span>" + n + "</span><span class='sb'>" + (hidden ? "" : "<i class='" + cls + "' style='left:" + l.toFixed(1) + "%;width:" + (r - l).toFixed(1) + "%'></i>" + (last == null ? "" : "<u style='left:" + last.toFixed(1) + "%'></u>")) + "</span><b>" + v + "</b></div>"; };
   run = a; var h = row("Before", 0, at(a), "", fmt(a), true, at(a));
   POTS.forEach(function (p) { var d = x.d[p.id], b = run + d; h += row(p.name, at(Math.min(run, b)), at(Math.max(run, b)), Math.round(d) ? d < 0 ? "down" : "up" : "", chg(d), false, at(b)); run = b; });
   return "<div class='steps'>" + h + row("After", 0, at(run), "all", fmt(run), true) + "</div>";
 }
-/* the window of one month: the steps, what came from you and from the markets, the month's money in and out, and the pots in full */
+/* the window of one month: the steps, what came from you and from the markets, and where it stands in the sheet */
 var stepFrom = "", stepY = 0; /* the window the month was opened from, and how far down it was; stays while the arrows go to other months */
 function backFrom() { var y = stepY; if (stepFrom === "safe") openSafe(); else openPot(stepFrom); dlg.scrollTop = y; }
 function openSteps(m) {
   var s = series(), i = s.map(function (q) { return q.m; }).indexOf(m), x = s[i]; if (!x) return; selB = m;
-  var f = flow(m), t = f && Math.max(f.i, f.e, 1), go = function (d, l) { var q = s[i + d]; return "<button class='ico' data-steps='" + (q ? q.m : "") + "' aria-label='" + l + "'" + (q ? "" : " disabled") + ">" + ARR(d) + "</button>"; };
+  var f = flow(m), go = function (d, l) { var q = s[i + d]; return "<button class='ico' data-steps='" + (q ? q.m : "") + "' aria-label='" + l + "'" + (q ? "" : " disabled") + ">" + ARR(d) + "</button>"; };
   var h = (stepFrom ? "<button class='row' data-back style='justify-content:flex-start;gap:4px;min-height:44px;margin:-10px 0 6px -6px;padding-right:12px;font-weight:700'>" + ARR(-1) + "Back to " + (stepFrom === "safe" ? "emergency money" : potOf(stepFrom).name.toLowerCase()) + "</button>" : "") + "<div class='row'><div class='row stn'>" + go(-1, "Month before") + "<h2>" + monName(m, true) + "</h2>" + go(1, "Month after") + "</div>" + X + "</div>";
-  if (x.d) h += "<div class='chg huge'>" + tri(x.dAll) + diff(x.dAll) + "</div><p class='mute' style='text-align:center'>" + movedText(x.dAll, m).replace(/^.*?(than at|since) /, "$1 ") + "</p>" + stepRows(x) + fallLine(m) + (x.noPaid ? "<p class='mute' style='padding:12px 0'>Fill in what you paid in to see how much came from you and how much from the markets.</p>" : "<div class='two'><div><span class='mute s'>You put aside</span><b>" + chg(x.mine) + "</b></div><div><span class='mute s'>Markets did</span><b>" + chg(x.dAll - x.mine) + "</b></div></div>");
+  if (x.d) h += "<div class='chg huge'>" + tri(x.dAll) + diff(x.dAll) + "</div><p class='mute' style='text-align:center'>" + movedText(x.dAll, m).replace(/^.*?(than at|since) /, "$1 ") + "</p>" + stepRows(x) + fallLine(m) + aside(x);
   else h += "<div class='chg huge'>" + fmt(x.all) + "</div><p class='mute' style='text-align:center'>Your first month</p>";
-  if (f && (f.i || f.e)) h += "<div style='padding:14px 0 6px'><div class='row s'><span>Earned</span><b>" + fmt(f.i) + "</b></div><div class='bar' style='margin:4px 0 10px;width:" + (f.i / t * 100).toFixed(1) + "%'></div><div class='row s'><span>Spent</span><b>" + fmt(f.e) + "</b></div><div class='bar' style='margin-top:4px;background:var(--coral);width:" + (f.e / t * 100).toFixed(1) + "%'></div></div>";
-  h += fold(x.d ? "pots" : "m:first", "<span>Each pot in full</span>", POTS.map(function (p) { return line(p.name, "<b>" + fmt(x.v[p.id]) + "</b>", (x.d && x.d[p.id] ? diff(x.d[p.id]) + inOut(x, p.id) : "") + (p.id === "bank" && x.parts ? (x.d && x.d.bank ? ". " : "") + PARTS.map(function (q) { return q.name + " " + fmt(x.parts[q.id]); }).join(", ") : "")); }).join("") + "<p class='s mute' style='padding:4px 0 6px'>Counted on 1 " + monName(monAdd(m, 1)) + ", row " + monAdd(m, 1).split("-").reverse().join("-") + " in your sheet. What you put in is in row " + m.split("-").reverse().join("-") + ".</p>", { cls: "in", open: !x.d });
+  if (!x.d) h += POTS.map(function (p) { return line(p.name, "<b>" + fmt(x.v[p.id]) + "</b>", ""); }).join("");
+  h += "<p class='s mute' style='padding:10px 0 6px'>Counted on 1 " + monName(monAdd(m, 1)) + ", row " + monAdd(m, 1).split("-").reverse().join("-") + " in your sheet. What you put in is in row " + m.split("-").reverse().join("-") + ".</p>";
   openDlg(h + "<div style='display:flex;gap:8px;margin-top:10px'><button class='btn' style='flex:1;padding:0 8px' data-m='" + m + "'>Edit numbers</button>" + (f ? "<button class='btn line' style='flex:1' data-spend='" + m + "'>Spending</button>" : "") + "</div>");
   if (view === "months") renderMonths();
 }
 function monthTap(e) {
   var b = e.target.closest("[data-m],[data-spend],[data-bar],[data-steps],[data-back]"), d = b && b.dataset; if (!b) return;
   if (d.back != null) { backFrom(); return; } if (d.from) { stepFrom = d.from; stepY = dlg.scrollTop; } else if (e.currentTarget.id !== "dlgIn") stepFrom = "";
-  if (d.steps) openSteps(d.steps); else if (d.m) openMonth(d.m); else if (d.spend) { closeDlg(); selM = d.spend; selD = ""; setView("spending"); }
+  if (d.steps && e.currentTarget.id === "kicker") jump($("monCard")); else if (d.steps) openSteps(d.steps); else if (d.m) openMonth(d.m); else if (d.spend) { closeDlg(); selM = d.spend; selD = ""; setView("spending"); }
   else if (d.bar) { selB = d.bar; renderMonths(); var n = $("bars").querySelector(".yb [data-bar='" + selB + "']"); if (n) n.focus({ preventScroll: true }); }
 }
 $("months").addEventListener("click", monthTap); $("dlgIn").addEventListener("click", monthTap); $("kicker").addEventListener("click", monthTap); $("bars").addEventListener("click", monthTap);
@@ -1555,19 +1554,13 @@ function renderCal() {
   } });
   var day = days[selD], b = "", kind = function (n, sum, body) { return body ? "<div class='kind'><h3><span>" + n + "</span>" + sum + "</h3>" + body + "</div>" : ""; };
   var rows = function (k) { return (day ? day.rows : []).filter(function (r) { return r.k === k; }).map(function (r) { return entryLine(r, (k === "t" ? "" : "<bdi>" + esc(r.c) + "</bdi>" + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "")) + (r.d > t ? (k === "t" ? "Not" : ", not") + " counted yet" : "")); }).join(""); };
-  b += kind("Spent", day ? "<b>" + fmt(day.e) + "</b>" : "", rows("e")) + kind("Earned", day ? "<b class='up'>" + (hidden ? "" : "+") + fmt(day.i) + "</b>" : "", rows("i")) + kind("Moved between your accounts", "", rows("t"));
+  b += kind("Spent", "", rows("e")) + kind("Earned", day ? "<b class='up'>" + (hidden ? "" : "+") + fmt(day.i) + "</b>" : "", rows("i")) + kind("Moved between your accounts", "", rows("t"));
   h += "<div class='card' id='calDay'><h2 style='font-size:20px;font-weight:900'>" + (selD === t ? "Today, " : "") + dayText(selD) + "</h2>" + (b || "<p class='mute' style='padding:6px 0 4px'>" + (selD > t ? "Still to come." : "Nothing on this day.") + "</p>") + "</div>";
-  /* once a month: the numbers filled in this month, which are about the month before */
-  var about = monAdd(m, -1), on = dueDate(ASKS[0], about), due = asksOn(on), empty = due.filter(function (q) { return q.v == null; }), late = on <= t && empty.length;
-  var had = function (f) { return due.filter(function (q) { return q.v != null && q.a.f === f; }).map(function (q) { return line(askName(q.a), "<b>" + fmt(q.v) + "</b>"); }).join(""); };
-  if (due.length) h += fold("calnums", "<span>Savings and investments</span><span class='v" + (late ? " good" : "") + "'>" + (empty.length ? empty.length + " to fill in" : monName(about)) + "</span>",
-    (empty.length ? line(empty.length > 2 ? "Numbers for " + monName(about) : esc(names(empty)), "<button class='btn' id='calAdd' style='height:44px'>Add</button>", (late ? "Due since " : "From ") + dayText(on)) : "") + kind("At the end of " + monName(about), "", had("val")) + kind("Put in during " + monName(about), "", had("paid")), { open: !!late });
   $("calen").innerHTML = h;
-  var in3 = " in " + MN[p[1] - 1].slice(0, 3), kept = f ? f.i - f.e : 0, most = f ? Object.keys(f.c).sort(function (a, b) { return f.c[b] - f.c[a]; })[0] : "";
-  $("dayKeys").innerHTML = key("spent", "Spent" + in3, f ? fmt(f.e) : null, "out") + key("earned", "Earned" + in3, f ? fmt(f.i) : null, "in") + key("kept", kept < 0 ? "Overspent" : "Kept" + in3, f ? fmt(Math.abs(kept)) : null, "wallet") + key("top", "Most went to", most ? "<bdi>" + esc(most) + "</bdi>" : null, most ? catGl(most) : "tag");
-  if ($("calAdd")) $("calAdd").addEventListener("click", function () { askNext(empty.map(function (q) { return { a: q.a, m: q.m }; })); });
+  var in3 = " in " + MN[p[1] - 1].slice(0, 3), kept = f ? f.i - f.e : 0, bl = bills().on.reduce(function (a, g) { return a + (g.e ? g.v / g.e : 0); }, 0);
+  $("dayKeys").innerHTML = key("spent", "Spent" + in3, f ? fmt(f.e) : null, "out") + key("earned", "Earned" + in3, f ? fmt(f.i) : null, "in") + key("kept", kept < 0 ? "Overspent" : "Kept" + in3, f ? fmt(Math.abs(kept)) : null, "wallet") + key("bills", "Bills a month", bl ? (hidden ? "" : "about ") + fmt(bl) : null, "months");
 }
-$("dayKeys").addEventListener("click", function (e) { var b = e.target.closest("[data-key]"), k = b && b.dataset.key; if (k === "top") { var S = document.querySelector("#spend [data-fold=spent]"); if (S) { S.open = true; jump(S.querySelector("details.item")); } return; } if (b) jump(k === "kept" ? $("spend") : document.querySelector("#view-days [data-fold=" + k + "]") || $("spend")); });
+$("dayKeys").addEventListener("click", function (e) { var b = e.target.closest("[data-key]"), k = b && b.dataset.key; if (k === "bills") { var now = todayKey().slice(0, 7); if ((selM || now) !== now) goMon(now); jump(document.querySelector("#spend [data-fold=bills]")); return; } if (b) jump(k === "kept" ? $("spend") : document.querySelector("#view-days [data-fold=" + k + "]") || $("spend")); });
 $("calBox").addEventListener("click", function (e) { var b = e.target.closest("[data-d]"); if (!b) return; selD = b.dataset.d; renderCal(); var n = $("calBox").querySelector("[data-d='" + selD + "']"); if (n) n.focus({ preventScroll: true }); });
 /* a sideways swipe over the days turns the month */
 (function () {
@@ -1676,14 +1669,17 @@ function billsHtml() {
   var B = bills(), t = todayKey(), now = t.slice(0, 7), nx = monAdd(now, 1); if (!B.on.length && !B.parts.length && !B.maybe.length) return "";
   var body = "", sum = B.on.reduce(function (a, g) { return a + (g.e ? g.v / g.e : 0); }, 0), two = B.on.some(function (g) { return g.e === 2; }), held = B.held.map(function (g) { return g.pay.n; });
   if (B.ask.length) body += "<div class='mf'><b>" + (B.ask.length === 1 ? "Is <bdi>" + esc(B.ask[0].n) + "</bdi> a regular bill?" : "Are these your " + B.ask.length + " regular bills?") + "</b><p class='mute' style='margin:4px 0 10px'>Goldbox found " + (B.ask.length === 1 ? "it" : "them") + " because " + (B.ask.length === 1 ? "it comes" : "they come") + " back every month or two.</p><button class='btn wide' data-bill='ask'>Check " + (B.ask.length === 1 ? "it" : "the list") + "</button></div>";
-  if (sum) body += "<p style='padding:4px 4px 8px'>They come to about <b>" + fmt(sum) + "</b> a month." + (two ? " Bills that come every two months are counted as half a month each." : "") + (held.length ? " " + esc(held.join(", ")) + " isn't in here, because it's under Bank payments." : "") + "</p>";
+  if (sum && (two || held.length)) body += "<p class='s mute' style='padding:4px 4px 8px'>" + [two ? "Bills that come every two months count half in each month." : "", held.length ? esc(held.join(", ")) + " isn't in here, because it's under Bank payments." : ""].filter(Boolean).join(" ") + "</p>";
   var late = B.on.filter(function (g) { return g.late; }), odd = billNews(now).filter(function (x) { return x.id !== "late"; }).concat(late.map(function (g) { return { id: "late", t: "<bdi>" + esc(g.n) + "</bdi> hasn't come", s: "Expected in " + monName(g.next) + ". The last one was " + fmt(g.last.v) + " on " + dayText(g.last.d) + "." }; }));
   if (odd.length) body += billBox("Worth a look", "", odd.map(newsRow).join(""));
+  var seen = [], open = function (g, name, small, v) { return "<button class='row ln' style='width:100%;min-height:56px' data-bill='" + esc(g.k) + "'><span><span dir='auto' style='display:block;text-align:left;font-weight:700'>" + name + "</span><span class='s mute'>" + small + "</span></span><b style='white-space:nowrap'>" + v + "</b></button>"; };
   [[now, "Still to come in " + monName(now)], [nx, "Coming in " + monName(nx)]].forEach(function (q) {
-    var l = coming(q[0]).filter(function (x) { return q[0] !== nx || !(x.g && x.g.late && x.g.e === 2 && coming(now).some(function (y) { return y.g === x.g; })); }); if (!l.length) return;
-    body += billBox(q[1], "<b>" + (l.some(function (x) { return x.about; }) && !hidden ? "about " : "") + fmt(l.reduce(function (a, x) { return a + x.v; }, 0)) + "</b>", l.map(function (x) { return line(esc(x.n), "<b style='white-space:nowrap'>" + (x.about && !hidden ? "about " : "") + fmt(x.v) + "</b>", x.w); }).join(""));
+    var l = coming(q[0]).filter(function (x) { return q[0] !== nx || !(x.g && x.g.late && x.g.e === 2 && coming(now).some(function (y) { return y.g === x.g; })); }); if (!l.length) return; var all = l.reduce(function (a, x) { return a + x.v; }, 0);
+    body += billBox(q[1], Math.abs(all - sum) < 1 ? "" : "<b>" + (l.some(function (x) { return x.about; }) && !hidden ? "about " : "") + fmt(all) + "</b>", l.map(function (x) { var v = (x.about && !hidden ? "about " : "") + fmt(x.v); if (!x.g || !x.g.ks) return line(esc(x.n), "<b style='white-space:nowrap'>" + v + "</b>", x.w); seen.push(x.g.k); return open(x.g, esc(x.n), x.w, v); }).join(""));
   });
-  if (B.on.length) body += fold("allbills", "<span>All your bills</span><span class='v'>" + count(B.on.length, "bill") + "</span>", B.on.map(function (g) { return "<button class='row ln' style='width:100%;min-height:56px' data-bill='" + esc(g.k) + "'><span><span dir='auto' style='display:block;text-align:left;font-weight:700'>" + esc(g.n) + "</span><span class='s mute'>" + every(g.e) + ", last on " + dayYear(g.last.d) + "</span></span><b style='white-space:nowrap'>" + fmt(g.last.v) + "</b></button>"; }).join(""), { cls: "in" });
+  /* every bill is in the list once: the ones that aren't due soon come after the ones that are */
+  var rest = B.on.filter(function (g) { return seen.indexOf(g.k) < 0; });
+  if (rest.length) body += billBox(seen.length ? "Your other bills" : "Your bills", "", rest.map(function (g) { return open(g, esc(g.n), every(g.e) + ", last on " + dayYear(g.last.d), fmt(g.last.v)); }).join(""));
   if (B.maybe.length) body += "<button class='btn line wide' data-bill='add' style='margin-top:10px'>Add a bill that's missing</button>";
   return fold("bills", "<span>Regular bills</span><span class='v" + (odd.length || B.ask.length ? " good" : "") + "'>" + (B.ask.length ? "Check the list" : odd.length ? odd.length + " to look at" : count(B.on.length, "bill")) + "</span>", body, { open: true });
 }
@@ -1748,7 +1744,7 @@ function reviewHtml(m) {
   var s = good ? "Good job! You spent " + fmt(-d) + " less than you usually do." : bad ? "You spent " + fmt(d) + " more than you usually do." : (keep > 0 ? "Good job! You spent about what you usually do." : "You spent about what you usually do.");
   var inc = r.x.i - r.i, why = keep && inc * keep >= .6 * Math.abs(k) ? ", " + (good && keep > 0 || bad && keep < 0 ? "also " : "") + "because you earned " + (keep > 0 ? "more." : "less.") : ".";
   if (keep > 0) s += (bad ? " Still, you kept " : " You kept ") + fmt(k) + " more than usual" + why; else if (keep < 0) s += (bad ? " You kept " : " But you kept ") + fmt(-k) + " less than usual" + why;
-  h = "<p style='padding:4px;font-size:18px;font-weight:700'>" + s + "</p><p class='s mute' style='padding:0 4px 4px'>You spent " + fmt(r.x.e) + ", and your average of the " + r.n + " months before is " + fmt(r.u) + "." + (r.x.half ? " Bills that come every two months are split in half." : "") + (r.x.inv ? " " + fmt(r.x.inv) + " moved to investments isn't counted." : "") + "</p>";
+  h = "<p style='padding:4px;font-size:18px;font-weight:700'>" + s + "</p><p class='s mute' style='padding:0 4px 4px'>" + (Math.abs(r.x.e - flow(m).e) > 1 ? "Counted this way you spent " + fmt(r.x.e) + ". " : "") + "Your average of the " + r.n + " months before is " + fmt(r.u) + "." + (r.x.half ? " Bills that come every two months are split in half." : "") + (r.x.inv ? " " + fmt(r.x.inv) + " moved to investments isn't counted." : "") + "</p>";
   var over = r.over.slice(0, 3).map(function (q) { q.why = whyOver(r, q, m); return q; }), news = billNews(m);
   if (r.under.length) h += billBox("Good job here", "", r.under.slice(0, 3).map(function (q) { return row(q, than(q)); }).join(""));
   if (over.length) h += billBox("Higher than usual", "", over.map(function (q) { return row(q, than(q) + " " + q.why); }).join(""));
@@ -1776,9 +1772,8 @@ function renderSpending() {
   if (ms.indexOf(m) < 0) { $("spend").innerHTML = "<div class='card'><b style='font-size:20px'>" + monName(m, true) + "</b><p class='mute'>" + (m > last ? "Nothing here yet. Your last MoneyManager file ends in " + monName(last) + "." : "Nothing spent or earned in this month.") + "</p></div>" + (m === todayKey().slice(0, 7) ? billsHtml() : ""); return; }
   var i = ms.indexOf(m), f = flow(m), kept = f.i - f.e, before = ms.slice(Math.max(0, i - 6), i).map(flow), usual = {};
   before.forEach(function (b) { Object.keys(b.c).forEach(function (c) { usual[c] = (usual[c] || 0) + b.c[c] / before.length; }); });
-  var say = kept >= 0 ? "You kept " + fmt(kept) + (f.i && !hidden ? ", " + Math.round(kept / f.i * 100) + "% of what you earned" : "") : "You spent " + fmt(-kept) + " more than you earned";
-  var cats = Object.keys(f.c).sort(function (a, b) { return f.c[b] - f.c[a]; }), mx = Math.max.apply(null, cats.map(function (c) { return Math.max(f.c[c], usual[c] || 0); }).concat(1)), t = Math.max(f.i, f.e, 1);
-  var h = "<div class='card'><b style='font-size:20px'>" + monName(m, true) + "</b><p style='margin:2px 0 12px'>" + say + "</p><div class='row'><span>Earned</span><b>" + fmt(f.i) + "</b></div><div class='bar' style='margin:6px 0 12px;width:" + f.i / t * 100 + "%'></div><div class='row'><span>Spent</span><b>" + fmt(f.e) + "</b></div><div class='bar' style='margin-top:6px;background:var(--coral);width:" + f.e / t * 100 + "%'></div></div>";
+  var cats = Object.keys(f.c).sort(function (a, b) { return f.c[b] - f.c[a]; }), mx = Math.max.apply(null, cats.map(function (c) { return Math.max(f.c[c], usual[c] || 0); }).concat(1));
+  var h = "";
   h += reviewHtml(m) + (m === todayKey().slice(0, 7) ? billsHtml() : "");
   var item = function (c) {
     var u = usual[c] || 0, l = f.rows.filter(function (r) { return r.k === "e" && r.c === c; });
@@ -1791,7 +1786,7 @@ function renderSpending() {
   if (cats.length) h += fold("spent", "<span>What you spent on</span><span class='v'>" + count(cats.length, "category", "categories") + "</span>", body, { open: true });
   [["i", "What you earned", "earned"], ["t", "Moved between accounts", "moved"]].forEach(function (g) {
     var l = f.rows.filter(function (r) { return r.k === g[0]; }); if (!l.length) return;
-    h += fold(g[2], "<span>" + g[1] + "</span><span class='v'>" + fmt(l.reduce(function (a, r) { return a + r.v; }, 0)) + "</span>", "<div class='card' style='margin:0;padding:4px 16px'>" + l.map(function (r) { return entryLine(r, dayText(r.d) + (r.k === "i" && r.n ? ", <bdi>" + esc(r.c) + "</bdi>" : "")); }).join("") + "</div>");
+    h += fold(g[2], "<span>" + g[1] + "</span><span class='v'>" + (g[0] === "t" ? fmt(l.reduce(function (a, r) { return a + r.v; }, 0)) : kept > 0 && !hidden ? "You kept " + Math.round(kept / f.i * 100) + "%" : count(l.length, "time")) + "</span>", "<div class='card' style='margin:0;padding:4px 16px'>" + l.map(function (r) { return entryLine(r, dayText(r.d) + (r.k === "i" && r.n ? ", <bdi>" + esc(r.c) + "</bdi>" : "")); }).join("") + "</div>");
   });
   if (f.later) h += "<p class='s mute' style='padding:0 20px 12px'>" + count(f.later, "entry", "entries") + " with a later date " + (f.later === 1 ? "isn't" : "aren't") + " counted yet.</p>";
   var el = $("spend"); el.innerHTML = h; el.dataset.m = m;
@@ -2136,7 +2131,7 @@ function bigCard(b, fav) {
 function slipMonths(far) { var now = todayKey().slice(0, 7), a = slips.concat(att).map(function (s) { return s.id; }).concat((+now.slice(0, 4) - (far ? 6 : 1)) + "-01").sort(), out = [], m = a[0]; while (m <= now) { out.push(m); m = monAdd(m, 1); } return out; }
 /* The screen shows one part at a time. The four keys choose look, cuts, hours or off; the others stand behind one of those, reached by a tile. Everything is drawn, and only the chosen part is shown */
 var slipP = "look", PANES = { look: "", cuts: "", hours: "", off: "", all: "look", fav: "look", cant: "look", nums: "cuts", time: "cuts", base: "cuts", ask: "hours", days: "hours", rules: "hours", owed: "hours" };
-var PNAME = { look: "Checks", cuts: "Your pay", hours: "Hours", off: "Days off", all: "All payslips", fav: "In your favor", cant: "What Goldbox can't check", nums: "All the numbers", time: "Over time", base: "Base salary", ask: "To ask at work", days: "Day by day", rules: "Your overtime rules", owed: "Special days and money owed" };
+var PNAME = { look: "Checks", cuts: "Your pay", hours: "Hours", off: "Days off", all: "All payslips", fav: "In your favor", cant: "What Goldbox can't check", nums: "Everything taken off", time: "Over time", base: "Base salary", ask: "To ask at work", days: "Day by day", rules: "Your overtime rules", owed: "Special days and money owed" };
 function pane(id, body) { var up = PANES[id]; return "<div class='pane' data-pane='" + id + "'" + (id === slipP ? "" : " hidden") + ">" + (up ? "<button class='pback' data-go='" + up + "'>" + ARR(-1) + "Back to " + PNAME[up].toLowerCase() + "</button><h2 class='ph'>" + PNAME[id] + "</h2>" : "") + body + "</div>"; }
 function tile(id, icon, small) { return "<button data-go='" + id + "'>" + gl(icon) + "<span>" + PNAME[id] + (small ? "<small>" + small + "</small>" : "") + "</span></button>"; }
 function tiles(l) { l = l.filter(Boolean); return l.length ? "<div class='tiles'>" + l.join("") + "</div>" : ""; }
@@ -2158,7 +2153,7 @@ function slipHead(m) { var s = slipOf(m); if (s) head(fmt(s.v.net), "Paid for " 
 function renderSlip() {
   var list = slipMonths(), m = list.indexOf(slipM) >= 0 ? slipM : monAdd(todayKey().slice(0, 7), -1), s = slipOf(m), h = "", el = $("slip"), go = function (k) { slipM = k; renderAll(); };
   var pick = function (t, line) { return "<label class='file'><span class='btn wide" + (line ? " line" : "") + "'>" + t + "</span><input type='file' id='slipFile' multiple accept='.pdf,.xlsx,.csv,application/pdf'></label>"; };
-  var all = bigOnes(), good = all.good.length, allTile = all.n ? tile("all", all.bad.length || all.maybe.length ? "look" : "ok", all.bad.length ? count(all.bad.length, "mistake") : all.maybe.length ? count(all.maybe.length, "month") + " to look at" : "No mistakes") : "";
+  var all = bigOnes(), good = all.good.length, allTile = all.n && !all.bad.length && !all.maybe.length ? tile("all", all.bad.length || all.maybe.length ? "look" : "ok", all.bad.length ? count(all.bad.length, "mistake") : all.maybe.length ? count(all.maybe.length, "month") + " to look at" : "No mistakes") : "";
   if (!s) {
     if (PANES[slipP] !== "hours" && ["hours", "all", "fav"].indexOf(slipP) < 0) slipP = "look";
     slipHead(m); $("slipBox").innerHTML = "<button class='lsay' data-key='look'><span>Add the payslip for " + monName(m) + "<small>It is checked at once</small></span>" + gl("slip") + "</button>" + takenLines([]);
@@ -2170,14 +2165,14 @@ function renderSlip() {
     var ckRow = function (x) { return "<button class='lk' data-ck='" + x.id + "' data-s='look'>" + (against(x) ? mark("look") : "") + "<span>" + x.t + (x.g ? "<small>" + x.g + "</small>" : "") + "</span><i class='go'>" + ARR(1) + "</i></button>"; };
     if (slipP === "off" && !offHas(v)) slipP = "look"; if (slipP === "base" && payTrail().length < 2) slipP = "cuts";
     slipHead(m); slipFace(m, s, c, bad);
-    h += pane("look", askPay() + bigSay(all) + "<div class='card verdict' data-v='" + (bad.length ? "look" : ok ? "ok" : "skip") + "'><div class='row' style='justify-content:flex-start;padding:4px 0 12px'>" + mark(bad.length ? "look" : ok ? "ok" : "skip") + "<div><h2 class='st'>" + (bad.length ? count(bad.length, "thing") + " to look at" : ok ? (sk ? "Everything checked is right" : "Everything is ok") : "Nothing could be checked") + "</h2><p class='s mute'>" + count(ok, "check") + " right" + (sk ? ", " + sk + " not checked" : "") + "</p></div></div>" +
-      bad.map(ckRow).join("") + (ok + sk ? "<div class='oks' style='border-top:1px solid var(--line)'>" + of("ok").concat(of("skip")).map(function (x) { return "<button data-ck='" + x.id + "' data-s='" + x.s + "'>" + mark(x.s) + ckName(x) + "</button>"; }).join("") + "</div>" : "") + "</div>" + owedNote(m) + payFill(m, v) +
+    h += pane("look", askPay() + bigSay(all) + "<div class='card verdict' data-v='" + (bad.length ? "look" : ok ? "ok" : "skip") + "'>" +
+      bad.map(ckRow).join("") + (ok + sk ? "<div class='oks'" + (bad.length ? " style='border-top:1px solid var(--line)'" : "") + ">" + of("ok").concat(of("skip")).map(function (x) { return "<button data-ck='" + x.id + "' data-s='" + x.s + "'>" + mark(x.s) + ckName(x) + "</button>"; }).join("") + "</div>" : "") + "</div>" + owedNote(m) + payFill(m, v) +
       tiles([allTile, (plus.length || good) && tile("fav", "gift", count(plus.length || good, plus.length ? "thing" : "month")), tile("cant", "tag", "Yours to check")]));
     h += pane("all", bigCard(all)) + pane("fav", (plus.length ? "<div class='card'><b>In " + monName(m) + "</b>" + plus.map(ckRow).join("") + "</div>" : "") + bigCard(all, true));
     h += pane("cant", "<div class='card'><p>These need your contract or your own notes:</p><ul class='nc'><li>Whether your base salary, hours, overtime and travel are what you agreed</li><li>Whether the pay for Shabbat hours is right. Only the hours are compared</li><li>Whether vacation days, sick days and recreation pay are counted right</li><li>Whether the right part of your pay counts for pension</li><li>Whether your credit points are the ones you're entitled to</li><li>Whether the pension fund received the money. Its own site shows that</li></ul></div>");
     var trail = payTrail(), n = slips.filter(function (x) { return x.id <= m; }).length;
-    h += pane("cuts", paySplit(s) + tiles([slipTime(m) && tile("time", "months", count(Math.min(12, n), "payslip")), trail.length > 1 && tile("base", "investments", fmt(trail[trail.length - 1].b)), tile("nums", "slip", "As on the payslip")]));
-    h += pane("nums", (s.cuts && s.cuts.length ? "<div class='card'><h3 class='gh' style='margin-top:0'>Everything taken off</h3>" + linesOf(s, "cuts").map(function (q) { return line("<bdi>" + esc(q.n) + "</bdi>", "<b>" + fmt(q.v) + "</b>"); }).join("") + "</div>" : "") + SLIP.map(function (g) { var l = g.f.filter(function (f) { return v[f[0]] != null; }); return l.length ? "<div class='card'><h3 class='gh' style='margin-top:0'>" + g.t + "</h3>" + l.map(function (f) { return line(f[1], "<b>" + slipVal(f, v[f[0]]) + "</b>", "<bdi>" + f[2] + "</bdi>"); }).join("") + "</div>" : ""; }).join(""));
+    h += pane("cuts", paySplit(s) + tiles([slipTime(m) && tile("time", "months", count(Math.min(12, n), "payslip")), trail.length > 1 && tile("base", "investments", fmt(trail[trail.length - 1].b)), s.cuts && s.cuts.length && tile("nums", "slip", count(s.cuts.length, "line"))]));
+    h += pane("nums", s.cuts && s.cuts.length ? "<div class='card'>" + linesOf(s, "cuts").map(function (q) { return line("<bdi>" + esc(q.n) + "</bdi>", "<b>" + fmt(q.v) + "</b>"); }).join("") + "</div>" : "");
     h += pane("time", slipTime(m)) + pane("base", payFold()) + attCard(m) + pane("off", offPart(m, v));
     h += "<div" + (PANES[slipP] || slipP === "hours" ? " hidden" : "") + "><div style='display:flex;gap:10px;padding:4px 12px 16px'><button class='btn line' data-type style='flex:1'>Edit numbers</button><div style='flex:1'>" + pick("Add files", true) + "</div></div><p id='slipMsg' role='status' style='padding:0 20px 12px' hidden></p></div>";
   }
@@ -2218,7 +2213,7 @@ var OFF = [["vacLeft", "Vacation left", "sun"], ["vacAdd", "Vacation added", "in
 function offHas(v) { return OFF.some(function (f) { return v[f[0]] != null; }); }
 function offPart(m, v) {
   var l = slips.filter(function (x) { return x.id <= m && x.v.vacLeft != null; }).sort(function (a, b) { return a.id < b.id ? -1 : 1; }).slice(-12);
-  return "<div class='tiles'>" + OFF.filter(function (f) { return v[f[0]] != null; }).map(function (f) { var neg = f[0] === "vacUsed" && v.vacUsed < 0; return stat(neg ? "Vacation given back" : f[1], days(neg ? -v.vacUsed : v[f[0]]), neg ? "in" : f[2]); }).join("") + "</div>" + (l.length > 1 ? "<div class='card'><b>Vacation left, month by month</b>" + (hidden ? "" : bars(l.map(function (x) { return x.v.vacLeft; }), "var(--mint)", "Vacation left, payslip by payslip")) + "<div class='row s mute' style='padding-top:4px'><span>" + monName(l[0].id) + ", " + days(l[0].v.vacLeft) + "</span><span style='text-align:right'>" + monName(l[l.length - 1].id) + ", " + days(l[l.length - 1].v.vacLeft) + "</span></div></div>" : "");
+  return "<div class='tiles'>" + OFF.filter(function (f) { return v[f[0]] != null && f[0] !== "vacLeft"; }).map(function (f) { var neg = f[0] === "vacUsed" && v.vacUsed < 0; return stat(neg ? "Vacation given back" : f[1], days(neg ? -v.vacUsed : v[f[0]]), neg ? "in" : f[2]); }).join("") + "</div>" + (l.length > 1 ? "<div class='card'><b>Vacation left, month by month</b>" + (hidden ? "" : bars(l.map(function (x) { return x.v.vacLeft; }), "var(--mint)", "Vacation left, payslip by payslip")) + "<div class='row s mute' style='padding-top:4px'><span>" + monName(l[0].id) + ", " + days(l[0].v.vacLeft) + "</span><span style='text-align:right'>" + monName(l[l.length - 1].id) + "</span></div></div>" : "");
 }
 /* the payslip knows what was paid into the pension: offered, never written by itself */
 var PENPAID = ASKS.filter(function (a) { return a.id === "pension-paid"; })[0];
@@ -2234,7 +2229,7 @@ function slipTime(m) {
   var y = l.filter(function (x) { return x.id.slice(0, 4) === m.slice(0, 4); }), sum = function (ks) { return y.reduce(function (a, x) { return a + ks.reduce(function (b, k) { return b + (x.v[k] || 0); }, 0); }, 0); };
   return "<div class='card'><b>Paid to your bank</b>" + bars(l.map(function (x) { return x.v.net; }), "var(--mint)", "Paid to your bank, payslip by payslip") + "<div class='row s mute'><span>" + monName(l[0].id) + "</span><span>" + monName(l[l.length - 1].id) + "</span></div><h3 class='gh'>" + count(y.length, "payslip") + " from " + m.slice(0, 4) + "</h3>" +
     [["Total pay", ["gross"]], ["Paid to your bank", ["net"]], ["Income tax", ["tax"]], ["National Insurance and health", ["ni", "health"]], ["Overtime", null], ["Into your pension", ["penE", "penR", "sev"], "Your part, your employer's and severance"], ["Into your study fund", ["studyE", "studyR"]]].map(function (q) { var t = q[1] ? sum(q[1]) : y.reduce(function (a, x) { return a + overtime(x.v).pay; }, 0); return t ? line(q[0], "<b>" + fmt(t) + "</b>", q[2]) : ""; }).join("") +
-    "<h3 class='gh'>Month by month</h3>" + l.slice().reverse().map(function (x) { return line(monName(x.id), "<b>" + fmt(x.v.net) + "</b>", "Total pay " + fmt(x.v.gross) + (x.v.vacLeft != null ? ", " + days(x.v.vacLeft) + " of vacation left" : "")); }).join("") + "</div>";
+    "<h3 class='gh'>Month by month</h3>" + l.slice().reverse().map(function (x) { return line(monName(x.id), "<b>" + fmt(x.v.net) + "</b>", "Total pay " + fmt(x.v.gross)); }).join("") + "</div>";
 }
 /* the payslip on the display: whether something needs a look, and what was taken off; and the four keys */
 /* what was taken off, on the display's payslip */
@@ -2249,13 +2244,13 @@ function takenLines(l) {
   while (o.length < n) o.push("<div class='lln'></div>"); return o.join("");
 }
 function slipFace(m, s, c, bad) {
-  var v = s.v, a = attOf(m), one = bad[0], n = c.filter(function (x) { return x.s !== "skip"; }).length;
+  var v = s.v, a = attOf(m), one = bad[0], ok = c.filter(function (x) { return x.s === "ok"; }).length, sk = c.filter(function (x) { return x.s === "skip"; }).length, n = c.length - sk;
   $("side").innerHTML = "<span>out of</span><b>" + fmt(v.gross) + "</b>";
-  $("slipBox").innerHTML = "<button class='lsay' data-key='look'" + (one ? " data-one='" + one.id + "'" : "") + "><span>" + (one ? "<b>" + one.t + "</b><small>" + (bad.length > 1 ? "and " + (bad.length - 1) + " more to look at" : "The one thing to look at") + "</small>" : n ? "Everything checked is right<small>" + count(n, "check") + "</small>" : "Nothing could be checked") + "</span>" + gl(one ? "look" : n ? "ok" : "slip") + "</button>" + takenLines(takenOf(v));
-  $("slipKeys").innerHTML = key("cuts", "Your pay", fmt(v.gross), "wallet") + key("hours", "Hours", a ? hm(workH(a)) : v.hours != null ? hm(v.hours) : "Add a report", "hours") + key("off", v.vacLeft != null ? "Vacation left" : "Days off", v.vacLeft != null ? days(v.vacLeft) : offHas(v) ? "Open" : null, "sun") + key("look", bad.length ? "To look at" : "Checks", bad.length ? bad.length + " of " + (bad.length > 9 ? n : count(n, "check")) : n ? "All right" : "Not checked", bad.length ? "look" : "ok", bad.length ? "hot" : "");
+  $("slipBox").innerHTML = "<button class='lsay' data-key='look'><span>" + (one ? "<b>" + count(bad.length, "thing") + " to look at</b>" : n ? "Everything checked is right" : "Nothing could be checked") + "<small>" + (n ? count(ok, "check") + " right" : "") + (sk ? (n ? ", " : "") + sk + " not checked" : "") + "</small></span>" + gl(one ? "look" : n ? "ok" : "slip") + "</button>" + takenLines(takenOf(v));
+  $("slipKeys").innerHTML = key("cuts", "Your pay", "Where it went", "wallet") + key("hours", "Hours", a ? hm(workH(a)) : v.hours != null ? hm(v.hours) : "Add a report", "hours") + key("off", v.vacLeft != null ? "Vacation left" : "Days off", v.vacLeft != null ? days(v.vacLeft) : offHas(v) ? "Open" : null, "sun") + key("look", "Checks", bad.length ? "See the list" : n ? "All right" : "Not checked", bad.length ? "look" : "ok", bad.length ? "hot" : "");
 }
 $("mach").addEventListener("click", function (e) {
-  var b = view === "slip" && e.target.closest("[data-key]"); if (!b) return; goPane(b.dataset.key); if (b.dataset.one) openCheck(navNow.m, b.dataset.one);
+  var b = view === "slip" && e.target.closest("[data-key]"); if (!b) return; goPane(b.dataset.key);
 });
 function slipSay(t, bad) { var e = $("slipMsg"); if (!e) return; e.hidden = !t; e.textContent = t; e.className = bad ? "bad" : "mute"; }
 
@@ -2993,11 +2988,11 @@ function attCard(m) {
     var o = attOt(a, r, true), own = a.days.some(function (x) { return x.q; }), ask = askWork(a, r), lt = lateSum(a, r), vt = vacTaken(a.days, r), tot = workH(a), s = slipOf(m), fl = a.days.filter(function (x) { return fillOf(x, r); }), fh = fl.reduce(function (t, x) { return t + fillOf(x, r); }, 0), fits = (own ? offDays(a, r).some(function (y) { return gainOf(y.x, r) <= .025; }) : s && hasOt(s.v) && !fitsSlip(s.v, a, r)) ? otFits() : null;
     nAsk = ask.filter(function (q) { return q.g <= 0; }).length;
     body = (oldCopy(a) ? "<div class='card'><p class='bad'><b>Add this report again.</b> An older version of Goldbox read it, and the times of shifts past midnight are missing.</p></div>" : "") +
-      "<div class='tiles'>" + stat("Worked", hm(tot), "hours") + stat("Days", count(a.days.filter(function (x) { return x.a || !x.x; }).length, "day"), "days") + stat("At 125%", hm(o[0])) + stat("At 150%", hm(o[1])) + (o[2] > .001 ? stat("Shabbat, at 150%", hm(o[2])) : "") + (vt ? stat("Vacation taken", inDays(vt * r.vd, r), "sun") : "") + (lt.n ? stat("Late", hm(lt.min / 60)) : "") + "</div>";
-    more = line("Hours worked", "<b>" + hm(tot) + "</b>", count(a.days.filter(function (x) { return x.a || !x.x; }).length, "day")) + line("At 125%", "<b>" + hm(o[0]) + "</b>") + line("At 150%", "<b>" + hm(o[1]) + "</b>") + (o[2] > .001 ? line("Shabbat, at 150%", "<b>" + hm(o[2]) + "</b>") + line("150% line on the payslip", "<b>" + hm(o[1] + o[2]) + "</b>", "Regular days and Shabbat together") + line("Added to your vacation", "<b>" + inDays(o[3], r) + "</b>", "For work on Shabbat, " + hm(o[3]) + "") : "") + (vt ? line("Vacation taken", "<b>" + inDays(vt * r.vd, r) + "</b>", hm(vt * r.vd) + "") : "") +
+      "<div class='tiles'>" + stat("At 125%", hm(o[0])) + stat("At 150%", hm(o[1])) + (o[2] > .001 ? stat("Shabbat, at 150%", hm(o[2])) : "") + (vt ? stat("Vacation taken", inDays(vt * r.vd, r), "sun") : "") + (lt.n ? stat("Late", hm(lt.min / 60)) : "") + "</div>";
+    more = (o[2] > .001 ? line("150% line on the payslip", "<b>" + hm(o[1] + o[2]) + "</b>", "Regular days and Shabbat together") + line("Added to your vacation", "<b>" + inDays(o[3], r) + "</b>", "For work on Shabbat, " + hm(o[3]) + "") : "") + 
       (a.days.some(function (x) { return x.vx; }) ? line("Days off instead of a Friday", "<b>" + hm(a.days.reduce(function (t, x) { return t + (x.vx || 0); }, 0)) + "</b>", "Counted in the monthly hours. Not worked, and not taken from your vacation") : "") +
       (a.std != null ? line("Regular hours", "<b>" + hm(regH(a)) + "</b>") + line("Absences", "<b>" + hm(absH(a)) + "</b>", "Vacation, holidays and days off") + (a.fill != null ? line("Filled up", "<b>" + hm(a.fill) + "</b>", "To reach the month's standard hours") : "") + line("In the monthly total", "<b>" + hm(Math.max(a.std, regH(a) + absH(a))) + "</b>", "The report's standard for this month is " + hm(a.std)) : (fl.length || a.fill ? line("Filled up to full days", "<b>" + hm(fh) + "</b>", count(fl.length, "short day") + (a.fill != null ? ". The report says " + hm(a.fill) : "") + "") : "") + (r.fill ? line("In the monthly total", "<b>" + hm(monthH(a, r)) + "</b>", "Regular hours, Sunday to Thursday, by your rules" + (vt ? ". Vacation adds " + hm(vt * r.vd) : "")) : "")) +
-      (lt.n ? line("Late", "<b>" + hm(lt.min / 60) + "</b>", count(lt.n, "day") + ". After the free " + r.gr + " minutes, " + hm(lt.cost / 60) + " could be taken off" + (a.late ? ". The report counts " + count(a.late[0], "day") + ", " + hm(a.late[1]) : "")) : "") +
+      (lt.n ? line("Late, after the free " + r.gr + " minutes", "<b>" + hm(lt.cost / 60) + "</b>", "This could be taken off, for " + count(lt.n, "day") + (a.late ? ". The report counts " + count(a.late[0], "day") + ", " + hm(a.late[1]) : "")) : "") +
       "";
     asks = [["To ask at work", ask.filter(function (q) { return q.g <= 0; }), ""], ["In your favor", ask.filter(function (q) { return q.g > 0; }), "Raise these at work only if you want to."]].map(function (g) { return g[1].length ? "<h3 class='gh'>" + g[0] + "</h3>" + (g[2] ? "<p class='s mute'>" + g[2] + "</p>" : "") + "<ul class='nc' style='margin-top:0'>" + g[1].map(function (q) { var s = side(q.g, m); return "<li>" + q.t + (s ? "<br><span class='s'>" + s + "</span>" : "") + "</li>"; }).join("") + "</ul>" : ""; }).join("") +
       (ask.some(function (q) { return q.g; }) ? "<p class='s mute'>For overtime, only the extra 25% or 50% is counted. With a fixed monthly salary it can be more.</p>" : "") +
