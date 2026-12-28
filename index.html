@@ -460,17 +460,28 @@ function rowOf(f, x) { return f === "val" ? monAdd(x, 1) : x; }
 function cell(a, x) { return numAt(rowOf(a.f, x), a.pot); }
 function cellVal(a, x) { var n = cell(a, x); return n && n[a.f] != null ? n[a.f] : null; }
 /* every month from the first to the last whose end was counted, each pot carrying its last known value forward */
+/* the row whose paid-in amount is what the pot already held when it was first written down, "" when there is none. That is the first amount ever
+   paid in when nothing was counted before it. Else it is one of the first three amounts that is large next to the pot, while the pot didn't grow by it.
+   A sheet holds zeros for the months before a pot began, so a count of 0 is not a beginning */
+function opening(pot) {
+  var l = nums.filter(function (n) { return n.pot === pot; }).sort(function (p, q) { return p.m < q.m ? -1 : 1; });
+  var o = l.filter(function (n) { return n.paid; }).slice(0, 3).filter(function (o, i) {
+    var had = l.filter(function (n) { return n.val > 0 && n.m <= o.m; }).pop(), then = l.filter(function (n) { return n.val != null && n.m > o.m; })[0]; if (!had) return !i;
+    return o.paid > (i || !then ? .5 : .15) * had.val && (!then || Math.abs(then.val - had.val - o.paid) > Math.abs(then.val - had.val));
+  })[0];
+  return o ? o.m : "";
+}
 function series() {
   var by = {}; nums.forEach(function (n) { by[n.id] = n; });
   var ms = nums.filter(function (n) { return n.val != null; }).map(function (n) { return monAdd(n.m, -1); }).sort(); if (!ms.length) return [];
-  var out = [], last = {}, begun = {}, m = ms[0], end = ms[ms.length - 1];
+  var out = [], last = {}, open = {}, m = ms[0], end = ms[ms.length - 1];
+  POTS.forEach(function (p) { open[p.id] = opening(p.id); });
   for (; m <= end; m = monAdd(m, 1)) {
     var r = { m: m, v: {}, paid: {}, start: {}, has: {}, all: 0, long: 0 };
     POTS.forEach(function (p) {
       var n = by[m + "-" + p.id], c = by[monAdd(m, 1) + "-" + p.id]; if (c && c.val != null) { last[p.id] = c.val; r.has[p.id] = true; if (c.parts) r.parts = c.parts; }
       r.v[p.id] = last[p.id] || 0; r.all += r.v[p.id]; if (p.long) r.long += r.v[p.id];
-      /* the first amount ever paid into a pot is what was already in it when you started, not a deposit of that month */
-      if (n && n.paid) { if (begun[p.id]) r.paid[p.id] = n.paid; else { begun[p.id] = 1; r.start[p.id] = n.paid; } }
+      if (n && n.paid) { if (open[p.id] === m) r.start[p.id] = n.paid; else r.paid[p.id] = n.paid; }
       else if (n && n.paid === 0) r.paid[p.id] = 0;
     });
     var pr = out[out.length - 1];
@@ -485,8 +496,11 @@ function series() {
 }
 /* all you ever paid in, and what came on top: the same sum as in the sheet */
 function lifetime(pot) {
-  var paid = 0, val = null, vm = ""; nums.forEach(function (n) { if (n.pot !== pot) return; paid += n.paid || 0; if (n.val != null && n.m > vm) { vm = n.m; val = n.val; } });
-  return { paid: paid, val: val || 0, grow: (val || 0) - paid };
+  var paid = 0, val = null, vm = "", l = nums.filter(function (n) { return n.pot === pot; }), one = l.filter(function (n) { return n.val > 0; }).sort(function (a, b) { return a.m < b.m ? -1 : 1; })[0], had = 0;
+  l.forEach(function (n) { paid += n.paid || 0; if (n.val != null && n.m > vm) { vm = n.m; val = n.val; } });
+  /* a first count that no paid-in amount accounts for was already there, and isn't growth */
+  if (one && paid && !opening(pot)) { had = one.val; paid += had; }
+  return { paid: paid, val: val || 0, grow: (val || 0) - paid, had: had };
 }
 function dueDate(a, m) { return monAdd(m, 1) + "-" + pad(pref().askDay || 1); }
 /* what is missing now (this month and the month before), else what comes next */
@@ -628,7 +642,7 @@ function openPot(id) {
   var h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + p.name + "</div><h2 style='font-size:36px'>" + fmt(v) + " ₪</h2></div>" + X + "</div>";
   if (r && r.d) h += "<p style='margin-top:4px'><b>" + chg(r.d[id]) + "</b> in " + monName(r.m) + "</p>";
   if (l12.length > 1) h += bars(l12.map(function (x) { return x.v[id]; }), "var(--" + id + ")", p.name + " by month") + "<div class='row s mute'><span>" + monName(l12[0].m) + "</span><span>" + monName(r.m) + "</span></div>";
-  if (p.paid && L.paid) h += "<div style='margin-top:16px'><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>" + (id === "pension" ? "You and your work paid in" : "You moved in, all together") + "</span><b>" + fmt(L.paid) + "</b></div><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>Market growth on top</span><b>" + sgn(L.grow) + (hidden ? "" : " <span class='mute s'>" + (L.grow / L.paid * 100).toFixed(1) + "%</span>") + "</b></div></div>";
+  if (p.paid && L.paid) h += "<div style='margin-top:16px'><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>" + (id === "pension" ? "You and your work paid in" : "You moved in, all together") + (L.had ? "<span class='s mute' style='display:block'>With " + fmt(L.had) + " that was there when you started</span>" : "") + "</span><b>" + fmt(L.paid) + "</b></div><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>Market growth on top</span><b>" + sgn(L.grow) + (hidden ? "" : " <span class='mute s'>" + (L.grow / L.paid * 100).toFixed(1) + "%</span>") + "</b></div></div>";
   var gc = p.paid ? compare(id) : null; if (gc) h += line("Grew since " + monName(gc.from, true), "<b>" + pc(gc.mine) + "</b>", gc.idx != null ? "The " + idxName(gc.k) + " made " + pc(gc.idx) + (hedged(gc.k) ? " in dollars, and your fund is hedged" : " in shekels") : "");
   if (id === "crypto") h += coinHtml(s);
   if (id === "investments" || id === "crypto") h += buysHtml(id, r);
@@ -680,19 +694,18 @@ function idx(k, x, mid) { var b = plain(k), q = market && market.i[b] && market.
    didn't come from deposits, over what was in the pot, each deposit weighed by the part of the time it was in there (Modified Dietz) */
 /* late = months by which every deposit is taken to go in later than written, only to test whether that fits better */
 function spans(pot, late) {
-  var l = nums.filter(function (n) { return n.pot === pot; }).sort(function (p, q) { return p.m < q.m ? -1 : 1; }), v = l.filter(function (n) { return n.val != null; }), out = [];
-  var firstPaid = l.filter(function (n) { return n.paid; })[0];
+  var l = nums.filter(function (n) { return n.pot === pot; }).sort(function (p, q) { return p.m < q.m ? -1 : 1; }), v = l.filter(function (n) { return n.val != null; }), out = [], first = opening(pot);
   for (var i = 1; i < v.length; i++) {
     var a = monAdd(v[i - 1].m, -1), b = monAdd(v[i].m, -1), n = monDiff(a, b), v0 = v[i - 1].val, v1 = v[i].val, dep = [], D = 0, W = 0, seen = 0;
     for (var m = monAdd(a, 1); m <= b; m = monAdd(m, 1)) {
       var o = l.filter(function (q) { return q.m === monAdd(m, -(late || 0)); })[0], by = pot === "pension" ? [] : buysIn(pot, m), got = pot === "pension" ? 0 : sumBuys(pot, m), paid = o && o.paid != null ? o.paid : by.length ? got : null;
       if (paid == null) continue; seen++;
-      if (!paid || (o && o === firstPaid && v0 > 0 && i === 1)) continue; /* the first amount is what was already in it */
+      if (!paid || (o && o.m === first && v0 > 0)) continue; /* already in v0 */
       /* written purchases go in on their own day, the rest of the month's amount on the 21st */
       var k = got > paid ? paid / got : 1, put = by.map(function (q) { return [m, q.v * k, +q.d.slice(8)]; }); if (!by.length || paid - got > .5) put.push([m, by.length ? paid - got : paid, 21]);
       put.forEach(function (q) { dep.push(q); D += q[1]; W += q[1] * (monDiff(m, b) + Math.max(0, 30 - q[2]) / 30) / n; });
     }
-    out.push({ a: a, b: b, v0: v0, v1: v1, dep: dep, w: v0 + W, blank: seen < n, r: v0 + W > 0 ? (v1 - v0 - D) / (v0 + W) : null });
+    out.push({ a: a, b: b, v0: v0, v1: v1, dep: dep, w: v0 + W, blank: seen < n, r: v0 > 0 && v0 + W > 0 ? (v1 - v0 - D) / (v0 + W) : null }); /* growth starts at the first count that isn't 0 */
   }
   return out;
 }
@@ -853,12 +866,12 @@ function otherFund() {
 function versus() {
   var a = follows("investments"), b = market && a ? otherFund() : ""; if (!b) return null;
   var ms = Object.keys(market.fx).filter(function (m) { return idx(a, m) && idx(b, m); }).sort(), to = ms[ms.length - 1]; if (!to) return null;
-  var start = growFrom(to), inv = spans("investments")[0]; if (!start) start = inv ? inv.a : ms[0]; var from = ms.filter(function (m) { return m >= start; })[0], l = ms.filter(function (m) { return m >= from; }); if (l.length < 2) return null;
+  var start = growFrom(to), inv = spans("investments").filter(function (s) { return s.v0 > 0; })[0]; if (!start) start = inv ? inv.a : ms[0]; var from = ms.filter(function (m) { return m >= start; })[0], l = ms.filter(function (m) { return m >= from; }); if (l.length < 2) return null;
   var A = idx(a, from), B = idx(b, from), c = { id: "vs", ka: a, kb: b, from: from, to: to, n: monDiff(from, to), a: "Your fund", b: "The other", pts: l.map(function (m) { return [m, idx(a, m) / A - 1, idx(b, m) / B - 1]; }) }, z = c.pts[c.pts.length - 1];
   c.mine = z[1]; c.idx = z[2]; c.fx = market.fx[to][0] / market.fx[from][0] - 1;
   c.months = l.slice(1).map(function (m, i) { return { m: m, a: idx(a, m) / idx(a, l[i]) - 1, b: idx(b, m) / idx(b, l[i]) - 1 }; });
   /* the same money on the same days in the other fund: what was there at the start of the time, and every deposit since */
-  var S = spans("investments").filter(function (s) { return s.a >= from && s.b <= to; });
+  var S = spans("investments").filter(function (s) { return s.v0 > 0 && s.a >= from && s.b <= to; });
   if (S.length && S.every(function (s) { return idx(a, s.b) && idx(b, s.b); }) && idx(b, S[0].a)) { var ua = S[0].v0 / idx(a, S[0].a), ub = S[0].v0 / idx(b, S[0].a), end = S[S.length - 1]; S.forEach(function (s) { s.dep.forEach(function (d) { ua += d[1] / (idxOn(a, d[0], d[2]) || idx(a, d[0])); ub += d[1] / (idxOn(b, d[0], d[2]) || idx(b, d[0])); }); }); c.wa = ua * idx(a, end.b); c.wb = ub * idx(b, end.b); c.wm = end.b; }
   return c;
 }
