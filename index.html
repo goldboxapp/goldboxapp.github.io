@@ -729,7 +729,7 @@ if (window.ResizeObserver) new ResizeObserver(function () { $("mach").style.setP
 /* goes to a part under the machine, and opens it if it was folded */
 function jump(el) { if (!el) return; if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
 
-/* The knob. v: what it points at, a month or a day. face(v): { ticks [{t label or "", v what it leads to, or ""}], at the tick it points at, mid what stands in the middle, text }. next(v, n): one further or back, also past the last tick, "" when there is nothing there.
+/* The knob. v: what it points at, a month. face(v): { ticks [{t label or "", v what it leads to, or ""}], at the tick it points at, mid what stands in the middle, text }. next(v, n): one further or back, also past the last tick, "" when there is nothing there.
    peek(v): writes only the big number and the line under it. go(v): draws the whole tab for it.
    Turn it by dragging in any direction, tap a mark to go straight to it, or use the arrow keys. A tap on the middle opens the window with all years and months.
    Drawing a whole tab takes too long to do at every tick, so while it turns only the pointer, the marks, the month and the big number change. The rest follows once it rests or is let go */
@@ -1594,16 +1594,16 @@ function asksOn(d) {
 }
 var DN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 function dayHead(d, v) { var t = todayKey(), when = DN[dow(d)].slice(0, 3) + " " + dayText(d); head(fmt(v), d > t ? when + " is still to come" : "Spent " + (d === t ? "today, " : "on ") + when); }
-function spentOn(d) { var x = tx.filter(function (q) { return q.id === d.slice(0, 7); })[0]; return x ? x.rows.reduce(function (t, r) { return t + (r.d === d && r.k === "e" ? r.v : 0); }, 0) : 0; }
+function spentHead(m) { var now = todayKey().slice(0, 7), f = flow(m); head(fmt(f ? f.e : 0), m > now ? monName(m, true) + " is still to come" : m === now ? "Spent this month" : "Spent in " + monName(m, true)); }
 function renderCal() {
   var t = todayKey(), list = calMonths(), m = list.indexOf(selM) >= 0 ? selM : t.slice(0, 7), days = {}, doc = tx.filter(function (x) { return x.id === m; })[0], f = flow(m);
-  if (selD.slice(0, 7) !== m) selD = m === t.slice(0, 7) ? t : m + "-01";
+  if (selD.slice(0, 7) !== m) selD = ""; /* the whole month, until a day is tapped */
   (doc ? doc.rows : []).forEach(function (r) { var d = days[r.d] = days[r.d] || { e: 0, i: 0, rows: [] }; d.rows.push(r); if (r.k !== "t") d[r.k] += r.v; });
   var sel = days[selD], big = sel && sel.rows.filter(function (r) { return r.k === "e"; }).sort(function (a, b) { return b.v - a.v; })[0];
-  dayHead(selD, sel ? sel.e : 0);
+  if (selD) dayHead(selD, sel ? sel.e : 0); else spentHead(m);
   $("side").innerHTML = (big ? "<b>" + gl(catGl(big.c)) + "<span dir='auto' style='overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>" + esc(big.c) + "</span></b>" : "") + (sel && sel.i ? "<span class='up'>" + fmt(sel.i) + " earned</span>" : "");
-  var home = function () { selM = selD = ""; renderAll(); }, toDay = function (d) { var same = d.slice(0, 7) === m; selD = d; selM = d.slice(0, 7); if (same) renderCal(); else renderAll(); };
-  lcdNav(m, list, goMon, home, selD === t ? "" : "Today");
+  var home = function () { selM = selD = ""; renderAll(); };
+  lcdNav(m, list, goMon, home, m === t.slice(0, 7) ? "" : "This month");
   var p = m.split("-"), lead = new Date(+p[0], p[1] - 1, 1).getDay(), end = new Date(+p[0], +p[1], 0).getDate(), top = Math.max.apply(null, Object.keys(days).map(function (d) { return days[d].e; }).concat(1)), h = "<div class='cal' id='calGrid'>";
   ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].forEach(function (w) { h += "<span class='wd' aria-hidden='true'>" + w + "</span>"; }); for (var i = 0; i < lead; i++) h += "<span></span>";
   for (i = 1; i <= end; i++) {
@@ -1612,18 +1612,15 @@ function renderCal() {
   }
   h += "</div><div class='key'><span><i></i>Spent</span><span><i class='got'></i>Earned</span></div>";
   $("calBox").innerHTML = h; h = "";
-  setKnob({ v: selD, go: toDay, say: "Turn for another day", next: function (v, n) { var q = v.split("-"), d = ymd(new Date(+q[0], q[1] - 1, +q[2] + n)); return list.indexOf(d.slice(0, 7)) < 0 ? "" : d; }, peek: function (v) { dayHead(v, spentOn(v)); }, face: function (v) {
-    var q = v.split("-"), z = new Date(+q[0], +q[1], 0).getDate(), tk = []; for (var i = 1; i <= z; i++) tk.push({ t: i === 1 || i % 5 === 0 && i < 30 || i === z ? String(i) : "", n: String(i), v: v.slice(0, 8) + pad(i) });
-    return { ticks: tk, at: +q[2] - 1, mid: MN[q[1] - 1].slice(0, 3), text: dayText(v) };
-  } });
+  monKnob(m, list, goMon, "Turn for another month", spentHead);
   var day = days[selD], b = "", kind = function (n, sum, body) { return body ? "<div class='kind'><h3><span>" + n + "</span>" + sum + "</h3>" + body + "</div>" : ""; };
   var rows = function (k) { return (day ? day.rows : []).filter(function (r) { return r.k === k; }).map(function (r) { return entryLine(r, (k === "t" ? "" : "<bdi>" + esc(r.c) + "</bdi>" + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "")) + (r.d > t ? (k === "t" ? "Not" : ", not") + " counted yet" : "")); }).join(""); };
   b += kind("Spent", "", rows("e")) + kind("Earned", day ? "<b class='up'>" + (hidden ? "" : "+") + fmt(day.i) + "</b>" : "", rows("i")) + kind("Moved between your accounts", "", rows("t"));
-  h += "<div class='card' id='calDay'><h2 style='font-size:20px;font-weight:900'>" + (selD === t ? "Today, " : "") + dayText(selD) + "</h2>" + (b || "<p class='mute' style='padding:6px 0 4px'>" + (selD > t ? "Still to come." : "Nothing on this day.") + "</p>") + "</div>";
+  if (selD) h += "<div class='card' id='calDay'><div class='row'><h2 style='font-size:20px;font-weight:900'>" + (selD === t ? "Today, " : "") + dayText(selD) + "</h2><button class='btn line' data-whole style='height:44px;flex:none'>Whole month</button></div>" + (b || "<p class='mute' style='padding:6px 0 4px'>" + (selD > t ? "Still to come." : "Nothing on this day.") + "</p>") + "</div>";
   if (dayP === "bills" && !billsHtml()) dayP = "spent";
   $("calen").innerHTML = dayP === "spent" ? h : "";
   var in3 = " in " + MN[p[1] - 1].slice(0, 3), kept = f ? f.i - f.e : 0, bl = bills().on.reduce(function (a, g) { return a + (g.e ? g.v / g.e : 0); }, 0);
-  $("dayKeys").innerHTML = key("spent", "Spent" + in3, f ? fmt(f.e) : null, "out") + key("earned", "Earned" + in3, f ? fmt(f.i) : null, "in") + key("kept", kept < 0 ? "Overspent" : "Kept" + in3, f ? fmt(Math.abs(kept)) : null, "wallet") + key("bills", "Bills a month", bl ? (hidden ? "" : "about ") + fmt(bl) : null, "months");
+  $("dayKeys").innerHTML = key("spent", "Spent" + in3, f ? selD ? fmt(f.e) : "Where it went" : null, "out") + key("earned", "Earned" + in3, f ? fmt(f.i) : null, "in") + key("kept", kept < 0 ? "Overspent" : "Kept" + in3, f ? fmt(Math.abs(kept)) : null, "wallet") + key("bills", "Bills a month", bl ? (hidden ? "" : "about ") + fmt(bl) : null, "months");
   $("dayKeys").querySelectorAll("button").forEach(function (b) { var on = b.dataset.key === dayP; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
 }
 /* Spending shows one part at a time, chosen by its key, like Work: what you spent (with the day on the display), what you earned, what you kept (how the month went) and your bills */
@@ -1631,11 +1628,12 @@ var dayP = "spent";
 function goDay(id) { dayP = id; renderAll(); jump($("view-days")); }
 function sect(id, head, body) { return "<section class='sec' data-fold='" + id + "'><div class='sh'>" + head + "</div><div>" + body + "</div></section>"; }
 $("dayKeys").addEventListener("click", function (e) { var b = e.target.closest("[data-key]"); if (b) goDay(b.dataset.key); });
-$("calBox").addEventListener("click", function (e) { var b = e.target.closest("[data-d]"); if (!b) return; selD = b.dataset.d; if (dayP !== "spent") { dayP = "spent"; renderAll(); } else renderCal(); var n = $("calBox").querySelector("[data-d='" + selD + "']"); if (n) n.focus({ preventScroll: true }); });
+$("calBox").addEventListener("click", function (e) { var b = e.target.closest("[data-d]"); if (!b) return; var was = b.dataset.d; selD = selD === was && dayP === "spent" ? "" : was; if (dayP !== "spent") { dayP = "spent"; renderAll(); } else renderCal(); var n = $("calBox").querySelector("[data-d='" + was + "']"); if (n) n.focus({ preventScroll: true }); });
+$("calen").addEventListener("click", function (e) { if (e.target.closest("[data-whole]")) { selD = ""; renderCal(); } });
 /* a sideways swipe over the days turns the month */
 (function () {
   var x0 = null, y0 = 0; $("calBox").addEventListener("touchstart", function (e) { x0 = e.touches.length === 1 && e.target.closest("#calGrid") ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true });
-  $("calBox").addEventListener("touchend", function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) < 50 || Math.abs(dx) < 1.5 * Math.abs(dy)) return; var l = calMonths(); goMon(l[l.indexOf(selD.slice(0, 7)) + (dx < 0 ? 1 : -1)]); }, { passive: true });
+  $("calBox").addEventListener("touchend", function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) < 50 || Math.abs(dx) < 1.5 * Math.abs(dy)) return; var l = calMonths(); goMon(l[l.indexOf(navNow.m) + (dx < 0 ? 1 : -1)]); }, { passive: true });
 })();
 
 /* ---------- Regular bills ----------
