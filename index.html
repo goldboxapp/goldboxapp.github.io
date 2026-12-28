@@ -1560,7 +1560,12 @@ function renderCal() {
   var in3 = " in " + MN[p[1] - 1].slice(0, 3), kept = f ? f.i - f.e : 0, bl = bills().on.reduce(function (a, g) { return a + (g.e ? g.v / g.e : 0); }, 0);
   $("dayKeys").innerHTML = key("spent", "Spent" + in3, f ? fmt(f.e) : null, "out") + key("earned", "Earned" + in3, f ? fmt(f.i) : null, "in") + key("kept", kept < 0 ? "Overspent" : "Kept" + in3, f ? fmt(Math.abs(kept)) : null, "wallet") + key("bills", "Bills a month", bl ? (hidden ? "" : "about ") + fmt(bl) : null, "months");
 }
-$("dayKeys").addEventListener("click", function (e) { var b = e.target.closest("[data-key]"), k = b && b.dataset.key; if (k === "bills") { var now = todayKey().slice(0, 7); if ((selM || now) !== now) goMon(now); jump(document.querySelector("#spend [data-fold=bills]")); return; } if (b) jump(k === "kept" ? $("spend") : document.querySelector("#view-days [data-fold=" + k + "]") || $("spend")); });
+/* what came in during the month on the display, behind its key */
+function openEarned() {
+  var m = selM || todayKey().slice(0, 7), f = flow(m); if (!f) return; var l = f.rows.filter(function (r) { return r.k === "i"; }), kept = f.i - f.e;
+  openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>Earned in " + monName(m, true) + "</div><h2 style='font-size:36px'>" + fmt(f.i) + "</h2></div>" + X + "</div>" + (kept > 0 && !hidden ? "<p style='margin:4px 0 10px'>You kept " + Math.round(kept / f.i * 100) + "% of it.</p>" : "") + (l.length ? l.map(function (r) { return entryLine(r, dayText(r.d) + (r.n ? ", <bdi>" + esc(r.c) + "</bdi>" : "")); }).join("") : "<p class='mute' style='padding:10px 0'>Nothing earned in this month yet.</p>"));
+}
+$("dayKeys").addEventListener("click", function (e) { var b = e.target.closest("[data-key]"), k = b && b.dataset.key; if (k === "bills") { var now = todayKey().slice(0, 7); if ((selM || now) !== now) goMon(now); jump(document.querySelector("#spend [data-fold=bills]")); return; } if (k === "earned") { openEarned(); return; } if (b) jump(k === "kept" ? $("spend") : document.querySelector("#view-days [data-fold=" + k + "]") || $("spend")); });
 $("calBox").addEventListener("click", function (e) { var b = e.target.closest("[data-d]"); if (!b) return; selD = b.dataset.d; renderCal(); var n = $("calBox").querySelector("[data-d='" + selD + "']"); if (n) n.focus({ preventScroll: true }); });
 /* a sideways swipe over the days turns the month */
 (function () {
@@ -1784,10 +1789,8 @@ function renderSpending() {
   var body = cats.slice(0, few).map(item).join("") + (rest.length ? fold("small", "<span>" + rest.length + " smaller ones</span><span class='v'>" + fmt(rest.reduce(function (a, c) { return a + f.c[c]; }, 0)) + "</span>", rest.map(item).join(""), { cls: "in" }) : "");
   if (before.length && cats.length) body += "<p class='s mute' style='padding:4px 8px 0'>The line is your average of the " + (before.length > 1 ? before.length + " months" : "month") + " before. Orange is over it.</p>";
   if (cats.length) h += fold("spent", "<span>What you spent on</span><span class='v'>" + count(cats.length, "category", "categories") + "</span>", body, { open: true });
-  [["i", "What you earned", "earned"], ["t", "Moved between accounts", "moved"]].forEach(function (g) {
-    var l = f.rows.filter(function (r) { return r.k === g[0]; }); if (!l.length) return;
-    h += fold(g[2], "<span>" + g[1] + "</span><span class='v'>" + (g[0] === "t" ? fmt(l.reduce(function (a, r) { return a + r.v; }, 0)) : kept > 0 && !hidden ? "You kept " + Math.round(kept / f.i * 100) + "%" : count(l.length, "time")) + "</span>", "<div class='card' style='margin:0;padding:4px 16px'>" + l.map(function (r) { return entryLine(r, dayText(r.d) + (r.k === "i" && r.n ? ", <bdi>" + esc(r.c) + "</bdi>" : "")); }).join("") + "</div>");
-  });
+  var mv = f.rows.filter(function (r) { return r.k === "t"; });
+  if (mv.length) h += fold("moved", "<span>Moved between accounts</span><span class='v'>" + fmt(mv.reduce(function (a, r) { return a + r.v; }, 0)) + "</span>", "<div class='card' style='margin:0;padding:4px 16px'>" + mv.map(function (r) { return entryLine(r, dayText(r.d)); }).join("") + "</div>");
   if (f.later) h += "<p class='s mute' style='padding:0 20px 12px'>" + count(f.later, "entry", "entries") + " with a later date " + (f.later === 1 ? "isn't" : "aren't") + " counted yet.</p>";
   var el = $("spend"); el.innerHTML = h; el.dataset.m = m;
 }
