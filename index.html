@@ -197,7 +197,7 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .keys button span{display:block;white-space:nowrap}.lk2{min-height:44px;padding:0 4px;font-weight:700;text-decoration:underline}.keys b{overflow:hidden;text-overflow:ellipsis;display:block;font-size:15px;font-weight:600;white-space:nowrap}.keys .gl{position:absolute;left:11px;top:50%;margin-top:-11px}
 .keys button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}.keys button:disabled{opacity:.55}
 #grip{position:absolute;left:16%;width:68%;top:0;margin-top:13.5%;aspect-ratio:1;border-radius:50%;touch-action:none}#knob{position:relative;cursor:grab;border-radius:24px;user-select:none;-webkit-user-select:none;width:100%;max-width:170px;margin:0 auto;text-align:center}#knob:active{cursor:grabbing}#knob svg{display:block;width:100%;overflow:visible}
-#mach.turning .face,#mach.turning .keys{opacity:.4}#knob p{font-size:14px;line-height:1.25;font-weight:600;margin-top:4px}#knob text{font:600 20px Barlow,system-ui,sans-serif;fill:var(--ink);text-anchor:middle}#knob .yr{font-size:28px;font-weight:700}#knob .on{font-weight:800;fill:var(--accent)}
+#mach.turning .face,#mach.turning .keys{opacity:.4}#knob p{font-size:14px;line-height:18px;font-weight:600;margin-top:4px}#knob text{font:600 20px Barlow,system-ui,sans-serif;fill:var(--ink);text-anchor:middle}#knob .yr{font-size:28px;font-weight:700}#knob .on{font-weight:800;fill:var(--accent)}
 nav{position:fixed;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:3}
 nav div{max-width:536px;margin:0 auto;display:flex;gap:6px;background:#24272B;border-radius:18px;padding:7px;box-shadow:0 0 0 1px #0002,0 6px 18px #0004}
 nav button{flex:1;height:50px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:12px;background:#3A3E44;color:#fff;font-size:16px;font-weight:700}
@@ -738,9 +738,11 @@ function jump(el) { if (!el) return; if (el.tagName === "DETAILS") el.open = tru
 /* The knob. v: what it points at, a month. face(v): { ticks [{t label or "", v what it leads to, or ""}], at the tick it points at, mid what stands in the middle, text }. next(v, n): one further or back, also past the last tick, "" when there is nothing there.
    peek(v): writes only the big number and the line under it. go(v): draws the whole tab for it.
    Turn it by dragging in any direction, tap a mark to go straight to it, or use the arrow keys. A tap on the middle opens the window with all years and months.
-   Drawing a whole tab takes too long to do at every tick, so while it turns only the pointer, the marks, the month and the big number change. The rest follows once it rests or is let go */
+   Its marks go all the way around like a clock's, December on top, so from December to January is a step like any other and the pointer never leaps.
+   Drawing a whole tab takes too long to do under a finger, so while it turns only the pointer, the marks, the month and the big number change. The rest follows once the finger lets go */
 var knob = { ticks: [], at: 0 }, turn = null;
-function kAng(i) { return -225 + 270 * i / Math.max(1, knob.ticks.length - 1); }
+function kAng(i) { return -90 + kGap() * (i + 1); }
+function kGap() { return 360 / Math.max(1, knob.ticks.length); }
 function setKnob(o) {
   var to = o.go; o.go = function (v) { hold(); to(v); }; knob = o; o.step = function (n) { var to = o.next(o.v, n); if (!to) return false; o.go(to); return true; };
   if (turn && turn.view !== view) endTurn(); paintKnob(turn ? turn.v : o.v);
@@ -752,14 +754,15 @@ function paintKnob(v) {
     h += "<path d='M" + P(82, b) + "L" + P(on ? 91 : 87, b) + "' stroke='" + (on ? "#FF5A1F" : "var(--ink)") + "' stroke-width='" + (on ? 5 : 2.5) + "' stroke-linecap='round'" + (t.v ? "" : " opacity='.3'") + "/>" + ((o.ticks.length < 20 || on || Math.abs(i - o.at) > 2) && (t.t || on && t.n) ? "<text x='" + q[0] + "' y='" + (+q[1] + 7) + "'" + (on ? " class='on'" : "") + (t.v ? "" : " opacity='.6'") + ">" + (t.t || t.n) + "</text>" : "");
   });
   h += "<circle cx='121' cy='120' r='73' fill='var(--edge)'/><circle cx='118' cy='112' r='73' fill='var(--key)'/><circle cx='118' cy='112' r='64' fill='var(--dial)'/><path id='kPtr' d='M" + P(50, a) + "L" + P(58, a) + "' stroke='#FF5A1F' stroke-width='9' stroke-linecap='round'/><text class='yr' x='118' y='122'>" + o.mid + "</text>";
-  $("knobIn").innerHTML = "<svg viewBox='0 0 236 206' aria-hidden='true'>" + h + "</svg><p>" + o.say + "</p>"; if (turn) aimKnob();
+  $("knobIn").innerHTML = "<svg viewBox='0 -2 236 229.06' aria-hidden='true'>" + h + "</svg><p>" + o.say + "</p>"; aimKnob();
   var K = $("knob"); K.setAttribute("aria-label", o.say); K.setAttribute("aria-valuemin", 1); K.setAttribute("aria-valuemax", o.ticks.length); K.setAttribute("aria-valuenow", o.at + 1); K.setAttribute("aria-valuetext", o.text || "");
 }
-/* the pointer stays under the finger, also between two marks */
-function aimKnob() { $("kPtr").setAttribute("transform", "rotate(" + turn.sum.toFixed(1) + " 118 112)"); }
-function endTurn() { if (!turn) return; clearTimeout(turn.rest); cancelAnimationFrame(turn.wait); turn = null; $("mach").classList.remove("turning"); }
-/* draws the whole tab for where the knob is now */
-function settle() { if (!turn) return; $("mach").classList.remove("turning"); if (turn.v !== knob.v) knob.go(turn.v); }
+/* the pointer goes with the finger, also between two marks. lean: how far it stands from its mark, in degrees */
+var lean = 0, leanT = 0;
+function aimKnob() { var p = $("kPtr"); if (p) p.setAttribute("transform", "rotate(" + (turn ? turn.sum : lean).toFixed(1) + " 118 112)"); }
+function endTurn() { if (!turn) return; cancelAnimationFrame(turn.wait); lean = turn.sum; turn = null; $("mach").classList.remove("turning"); cancelAnimationFrame(leanT); leanT = requestAnimationFrame(rest); }
+/* let go between two marks, it glides onto its own */
+function rest() { if (turn) return; lean = Math.abs(lean) < .5 ? 0 : lean - Math.sign(lean) * Math.min(6, Math.abs(lean) * .3 + .4); aimKnob(); if (lean) leanT = requestAnimationFrame(rest); }
 /* twelve ticks for the months of the chosen one's year */
 function monKnob(m, list, go, say, peek) {
   setKnob({ v: m, go: go, say: say, peek: peek, next: function (v, n) { var i = list.indexOf(v); return i >= 0 && list[i + n] || ""; }, face: function (v) {
@@ -767,55 +770,79 @@ function monKnob(m, list, go, say, peek) {
   } });
 }
 (function () {
-  var K = $("knob"), from = null, at = null, mid = false, moved = false, box = null, tap = false;
-  /* box: where the knob was when it was grabbed. A month with more weeks makes the display taller and would throw the angle off */
-  var ang = function (e) { var b = box, s = b.width / 236; return { a: Math.atan2(e.clientY - b.top - 112 * s, e.clientX - b.left - 118 * s) * 180 / Math.PI, r: Math.hypot(e.clientY - b.top - 112 * s, e.clientX - b.left - 118 * s) / s }; };
-  /* Two ways to read a finger. A straight swipe counts by how far it goes around the knob's middle; started in the middle, up or right goes on and down or left goes back.
-     Nobody draws a circle exactly around the middle, though, and then that way would go back for a part of every round. So once the movement bends (35 degrees within 120 px), only its bending counts until the finger is lifted: a full circle is always 360 degrees, wherever it is.
-     g: the straight way so far, c: the bending so far, l: the last pieces of the path as [length, bend] */
-  var way = null;
-  function feed(d) {
-    var w = way, x = at[0] - w.p[0], y = at[1] - w.p[1], n = Math.hypot(x, y);
-    if (!w.round) { w.g += d; turn.sum += d; }
-    if (n < 6) return; var a = Math.atan2(y, x) * 180 / Math.PI, b = w.a == null ? 0 : ((a - w.a) % 360 + 540) % 360 - 180; w.a = a; w.p = at;
-    if (Math.abs(b) > 120) { w.l = []; return; } /* turned around on the spot */
-    w.c += b; w.l.push([n, b]); if (w.round) { turn.sum += b; return; }
-    var len = w.l.reduce(function (t, q) { return t + q[0]; }, 0); while (len > 120) len -= w.l.shift()[0];
-    if (Math.abs(w.l.reduce(function (t, q) { return t + q[1]; }, 0)) > 35) { w.round = true; turn.sum += w.c - w.g; }
+  /* Reading a finger. The rule that keeps the knob from leaping: a piece of the finger's way turns it by that piece only, seen from one middle (the pivot). Nothing is ever added all at once, and what changes the way of reading never moves the knob itself.
+     A straight swipe: its length counts. Which way is on is decided once, at its start: around the knob's middle, or up and right when it begins at the middle or runs across it. Going back along it goes back.
+     A circle: nobody draws one exactly around the knob, so once the way bends, its own middle is worked out from the last pieces and the finger is followed around that. A finger that rests and creeps a little then turns it a little.
+     id: only the first finger counts. l: the last points of the way, 8 px apart. u: where the swipe is heading, always the way that goes on (s: 1) or back (-1). owe: what the start of a circle turned too little or the wrong way, given back bit by bit while it goes on */
+  var K = $("knob"), f = null;
+  var spot = function (e, b) { var k = b.width / 236, x = e.clientX - b.left - 118 * k, y = e.clientY - b.top - 114 * k; return { x: x / k, y: y / k, r: Math.hypot(x, y) / k, a: Math.atan2(y, x) * 180 / Math.PI }; };
+  /* the circle that fits a few points best: its middle and radius, or null when they don't lie on one */
+  function circle(l) {
+    var n = l.length, mx = 0, my = 0, a = 0, b = 0, c = 0, d = 0, e = 0, bad = 0; l.forEach(function (p) { mx += p[0] / n; my += p[1] / n; });
+    l.forEach(function (p) { var x = p[0] - mx, y = p[1] - my, z = x * x + y * y; a += x * x; b += y * y; c += x * y; d += x * z / 2; e += y * z / 2; });
+    var q = a * b - c * c; if (q < 1e-6) return null; var x = (d * b - e * c) / q, y = (e * a - d * c) / q, r = Math.sqrt(x * x + y * y + (a + b) / n);
+    l.forEach(function (p) { bad = Math.max(bad, Math.abs(Math.hypot(p[0] - mx - x, p[1] - my - y) - r)); });
+    return r > 9 && r < 170 && bad < Math.max(3.5, r * .3) ? { x: x + mx, y: y + my, r: r } : null;
   }
-  /* past the first or the last mark the knob stands still, like a real one at its end. What the finger does beyond it isn't kept, and it goes on from the place where it got there (way.o), so it turns back at once */
-  function stop() {
-    var o = turn.sum; if (!o || knob.next(turn.v, o > 0 ? 1 : -1)) return false; turn.sum = 0;
-    if (way && !way.round) { way.g -= o; if ((way.c - way.g) * o > 0) way.c = way.g; }
-    return true;
+  /* looks at the way every 8 px: is it a circle or a swipe? */
+  function look(p) {
+    var l = f.l, z = l[l.length - 1], n = Math.hypot(p[0] - z[0], p[1] - z[1]), len = 0, bend = 0, i; if (n < 8) return;
+    var dir = [(p[0] - z[0]) / n, (p[1] - z[1]) / n], g = dir[0] * f.u[0] + dir[1] * f.u[1] < 0 ? -1 : 1; f.u = [f.u[0] + dir[0] * g, f.u[1] + dir[1] * g]; n = Math.hypot(f.u[0], f.u[1]); f.u = [f.u[0] / n, f.u[1] / n];
+    l.push(p); for (i = l.length - 1; i > 0; i--) { len += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); if (len > 130) { l.splice(0, i - 1); break; } }
+    for (i = 2; i < l.length; i++) { var a = Math.atan2(l[i - 1][1] - l[i - 2][1], l[i - 1][0] - l[i - 2][0]), t = Math.atan2(l[i][1] - l[i - 1][1], l[i][0] - l[i - 1][0]) - a; t = Math.atan2(Math.sin(t), Math.cos(t)); if (Math.abs(t) > 2.1) { l.splice(0, i - 1); return; } bend += t; }
+    if (Math.abs(bend) > .7) {
+      var c = circle(l); if (!c) return;
+      if (!f.c) { f.c = c; f.owe = Math.max(-100, Math.min(100, bend * 180 / Math.PI - f.g)); }
+      else { f.c.x += (c.x - f.c.x) * .3; f.c.y += (c.y - f.c.y) * .3; f.c.r += (c.r - f.c.r) * .3; }
+    } else if (f.c && len > 110 && Math.abs(bend) < .2) { /* it went on straight: a swipe, on in the way it was turning */
+      var h = [p[0] - l[0][0], p[1] - l[0][1]], k = (l[0][0] - f.c.x) * h[1] - (l[0][1] - f.c.y) * h[0]; n = Math.hypot(h[0], h[1]); f.u = [h[0] / n, h[1] / n]; f.s = k < 0 ? -1 : 1; f.c = null; f.owe = 0;
+    }
   }
-  /* once a frame, however fast it is turned: goes over every mark passed, and shows the last one */
-  var run = function () {
-    if (!turn) return; turn.wait = 0; var v = turn.v, gap, n, to;
-    while (Math.abs(turn.sum) > (gap = 270 / Math.max(1, knob.ticks.length - 1)) * .6) { n = turn.sum > 0 ? 1 : -1; to = knob.next(turn.v, n); if (!to) break; turn.v = to; turn.sum -= n * gap; }
-    stop();
-    if (turn.v === v) { aimKnob(); return; }
+  /* one piece of the way, in degrees */
+  function feed(p) {
+    var dx = p[0] - f.at[0], dy = p[1] - f.at[1], d, m; f.at = p; if (!dx && !dy) return;
+    if (!f.u) { /* the way a swipe turns it, decided once */
+      var w = [p[0] - f.from[0], p[1] - f.from[1]], n = Math.hypot(w[0], w[1]), c = f.near ? 0 : (f.px * w[1] - f.py * w[0]) / Math.hypot(f.px, f.py) / n;
+      f.s = Math.abs(c) > .55 ? Math.sign(c) : w[0] - w[1] < 0 ? -1 : 1; f.u = [w[0] / n, w[1] / n];
+    }
+    if (f.c) { var x = p[0] - dx / 2 - f.c.x, y = p[1] - dy / 2 - f.c.y, q = Math.max(Math.hypot(x, y), f.c.r * .8, 14); d = (x * dy - y * dx) / (q * q); }
+    else d = (dx * f.u[0] + dy * f.u[1]) * f.s / (50 * f.k);
+    d *= 180 / Math.PI; if (!f.c) f.g += d; else if (f.owe * d > 0) { m = Math.sign(d) * Math.min(Math.abs(f.owe), Math.abs(d) * .5); f.owe -= m; d += m; }
+    turn.sum += d; go(); look(p);
+  }
+  /* goes over every mark passed. At the first or the last one it stands still, like a real knob at its end: what the finger does beyond it isn't kept, so it turns back at once */
+  function go() {
+    var gap = kGap(), n, to; while (turn.sum) { n = turn.sum > 0 ? 1 : -1; to = knob.next(turn.v, n); if (!to) { turn.sum = 0; f.owe = 0; if (!f.c) f.g = 0; return; } if (Math.abs(turn.sum) <= gap * .6) return; turn.v = to; turn.sum -= n * gap; }
+  }
+  /* shows it, once a frame however fast it is turned */
+  function show() {
+    if (!turn) return; turn.wait = 0; if (turn.v === turn.shown) { aimKnob(); return; } turn.shown = turn.v;
     paintKnob(turn.v); knob.peek(turn.v); $("mach").classList.add("turning"); var p = $("lnav").querySelector(".pick"); if (p) p.textContent = monName(turn.v.slice(0, 7), true);
-    clearTimeout(turn.rest); turn.rest = setTimeout(settle, 160);
-  };
-  K.addEventListener("pointerdown", function (e) { if (e.button) return; from = [e.clientX, e.clientY]; box = K.querySelector("svg").getBoundingClientRect(); at = from; mid = ang(e).r < 30; way = { p: at, a: null, g: 0, c: 0, l: [], round: false, o: [0, 0] }; moved = false; tap = e.pointerType === "touch" && ang(e).r > 80; try { K.setPointerCapture(e.pointerId); } catch (x) {} });
-  K.addEventListener("pointermove", function (e) {
-    if (!from) return; if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 6) return;
-    /* only the round part (#grip) turns, in any direction. A finger that starts beside it scrolls the page */
-    if (!moved && tap) { from = null; return; }
-    if (!moved) turn = { v: knob.v, sum: 0, view: view, wait: 0, rest: 0 }; moved = true; if (!turn) return;
-    var s = box.width / 236, x = at[0] - way.o[0] - box.left - 118 * s, y = at[1] - way.o[1] - box.top - 112 * s, dx = e.clientX - at[0], dy = e.clientY - at[1], q = Math.hypot(x, y); at = [e.clientX, e.clientY];
-    feed((mid ? dx - dy : (x * dy - y * dx) / Math.max(q, 1)) / (Math.max(mid ? 0 : q, 50 * s)) * 180 / Math.PI); if (stop()) way.o = [way.o[0] + dx, way.o[1] + dy]; if (!turn.wait) turn.wait = requestAnimationFrame(run);
+  }
+  K.addEventListener("pointerdown", function (e) {
+    if (e.button || f) return; var b = K.querySelector("svg").getBoundingClientRect(), o = spot(e, b), p = [e.clientX, e.clientY];
+    f = { id: e.pointerId, from: p, at: p, box: b, k: b.width / 236, px: o.x, py: o.y, near: o.r < 30, out: e.pointerType === "touch" && o.r > 80, moved: false, l: [p], u: null, s: 1, c: null, g: 0, owe: 0 };
+    try { K.setPointerCapture(e.pointerId); } catch (x) {}
   });
-  /* let go: the last movement counts too, and the pointer goes onto its mark */
-  var done = function () { from = null; if (!turn) return; run(); var v = turn.v; endTurn(); if (v !== knob.v) knob.go(v); else { paintKnob(v); } };
+  K.addEventListener("pointermove", function (e) {
+    if (!f || e.pointerId !== f.id) return;
+    if (e.pointerType === "mouse" && !e.buttons && e.isTrusted) { done(); return; } /* let go outside the window */
+    if (!f.moved) {
+      if (Math.hypot(e.clientX - f.from[0], e.clientY - f.from[1]) < 6) return;
+      if (f.out) { f = null; return; } /* only the round part (#grip) turns. A finger that starts beside it scrolls the page */
+      f.moved = true; cancelAnimationFrame(leanT); turn = { v: knob.v, shown: knob.v, sum: lean, view: view, wait: 0 }; lean = 0;
+    }
+    if (!turn) return; var l = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (l.length ? l : [e]).forEach(function (q) { feed([q.clientX, q.clientY]); }); /* every point of the way, also those between two frames */
+    if (!turn.wait) turn.wait = requestAnimationFrame(show);
+  });
+  function done() { f = null; if (!turn) return; show(); var v = turn.v; endTurn(); if (v !== knob.v) knob.go(v); }
   K.addEventListener("pointerup", function (e) {
-    if (!from) return; if (moved) { done(); return; } from = null; var p = ang(e), n = navNow; if (p.r < 30 && n.list.length) { pickMon(n.m, n.list, +n.m.slice(0, 4), n.go); return; } if (p.r < 64 || p.r > 125) return;
+    if (!f || e.pointerId !== f.id) return; if (f.moved) { done(); return; } var p = spot(e, f.box), n = navNow; f = null; if (p.r < 30 && n.list.length) { pickMon(n.m, n.list, +n.m.slice(0, 4), n.go); return; } if (p.r < 64 || p.r > 125) return;
     var best = -1, gap = 999; knob.ticks.forEach(function (t, i) { var d = Math.abs(((p.a - kAng(i)) % 360 + 540) % 360 - 180); if (d < gap) { gap = d; best = i; } });
     if (best >= 0 && gap < 20 && knob.ticks[best].v && best !== knob.at) knob.go(knob.ticks[best].v);
   });
-  /* the browser took the finger over to scroll: back to where the knob was */
-  K.addEventListener("pointercancel", function () { from = null; if (!turn) return; var v = turn.v; endTurn(); if (v !== knob.v) renderAll(); else paintKnob(v); });
+  /* the browser took the finger away: it stays where it got to */
+  ["pointercancel", "lostpointercapture"].forEach(function (t) { K.addEventListener(t, function (e) { if (f && e.pointerId === f.id) done(); }); });
   K.addEventListener("keydown", function (e) { var n = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!n || !knob.step) return; e.preventDefault(); knob.step(n); });
 })();
 
