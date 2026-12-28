@@ -33,6 +33,8 @@ FUNDS = {
     "ksm35": ("KSM Tel Aviv 35", "KSM-F59.TA", "", ""), "tchcy": ("Tachlit Cyber Security", "TCH-F63.TA", "", "u"), "hrlen": ("Harel S&P Energy", "HRL-F96.TA", "", "u"),
     "cspx": ("iShares S&P 500 (CSPX)", "CSPX.L", "sp500", "d"), "soxx": ("US chip makers (SOXX)", "SOXX", "", "du"), "hack": ("US cyber security (HACK)", "HACK", "", "du"), "vtv": ("US value shares (VTV)", "VTV", "", "du"), "ewy": ("South Korea (EWY)", "EWY", "", "d"),
 }
+# the numbers these have on the Tel Aviv exchange, for as many as were found
+NUMBER = {"hrl": 1149020, "ibi": 1148162, "ibih": 1200435, "ksm": 1146471, "ksmh": 1146604, "more": 1165810, "moreh": 1165828, "mtf": 1150333, "mtfh": 1150572, "tch": 1144385, "tchh": 1143817, "ksm35": 1146570, "ksmw": 1145804, "ksmwh": 1147073, "tchwh": 1143866}
 FXNEWS = IL
 DROP, FXDROP, KEEP = -.02, -.02, 6
 MONTHS = "January February March April May June July August September October November December".split()
@@ -129,7 +131,7 @@ def main():
             ends = [ms[m][0] for m in sorted(ms) if ms[m][0]]
             if any(not .6 < b / a < 1.6 for a, b in zip(ends, ends[1:])): raise ValueError("a jump that can't be right, such as a split")
             abroad = "d" in fl  # p: the price of one unit when the series stood at 100, in shekels, or in dollars for a fund abroad
-            new["i"][k] = {"n": name, **({"ab": 1} if abroad else {"ils": 1}), **({"of": of} if of else {}), **({"hg": 1} if "h" in fl else {}), **({"us": 1} if "u" in fl else {}), "p": round(days[d0] / (1 if abroad else 100), 4), "m": ms}
+            new["i"][k] = {"n": name, **({"ab": 1} if abroad else {"ils": 1}), **({"of": of} if of else {}), **({"hg": 1} if "h" in fl else {}), **({"us": 1} if "u" in fl else {}), **({"no": NUMBER[k]} if k in NUMBER else {}), "p": round(days[d0] / (1 if abroad else 100), 4), "m": ms}
         except Exception as e: bad.append(f"{name}: {e}")
     todo = [(k, INDEX[k][3], new["i"][k]["m"], DROP) for k in INDEX if k in new["i"]] + [("fx", FXNEWS, new["fx"], FXDROP)]
     for k, words, ms, lim in todo:
