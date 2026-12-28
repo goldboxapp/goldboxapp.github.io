@@ -1,0 +1,13 @@
+name: Probe
+on: { push: { branches: [market-test] } }
+permissions: { contents: read }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          for i in 1 2 3; do curl -s -m 40 -w "\nGDELT %{http_code} %{errormsg}\n" "https://api.gdeltproject.org/api/v2/doc/doc?query=%22Wall%20Street%22%20stocks%20sourcelang:english&mode=artlist&format=json&maxrecords=3&startdatetime=20250301000000&enddatetime=20250331235959" | tail -c 700; sleep 7; done
+          curl -s -m 40 -o g.xml -w "GOOGLE %{http_code}\n" "https://news.google.com/rss/search?q=%22Wall%20Street%22%20stocks%20month%20after:2025-03-01%20before:2025-04-01&hl=en-US&gl=US&ceid=US:en"; grep -o "<item>" g.xml | wc -l; head -c 3000 g.xml
+          curl -s -m 40 -o /dev/null -w "\nYAHOO %{http_code}\n" -A "Mozilla/5.0" "https://query1.finance.yahoo.com/v8/finance/chart/%5ESP500TR?range=5d&interval=1d"
+          curl -s -m 40 -o /dev/null -w "BOI %{http_code}\n" "https://edge.boi.gov.il/FusionEdgeServer/sdmx/v2/data/dataflow/BOI.STATISTICS/EXR/1.0/RER_USD_ILS?startperiod=2026-12-01&format=csv"
