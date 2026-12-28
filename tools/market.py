@@ -9,7 +9,7 @@ US = (r"\bS&P 500|Nasdaq(?! Dubai)|Dow Jones|Wall Street(?! Journal)|(?:U\.S\.|A
       r"Federal Reserve (?:raises|cuts|hikes|lowers|keeps|chair)|interest rates?|inflation|tariffs?|recession|bank failure|bank run|bond market|Treasury|oil prices?|crude|trade war|debt ceiling|credit rating|government shutdown|layoffs|Nvidia|artificial intelligence",
       r"United States|\bU\.S\.|\bUS\b(?!\$| dollar)|Trump|Biden|global|worldwide|Brent|OPEC")
 IL = (r"\bshekel|Tel Aviv Stock|Bank of Israel|Israeli? economy|Israel's (?:credit|economy|sovereign)", r"credit rating|budget|interest rates?|inflation|deficit|gross domestic|high-tech", r"Israel")
-COIN = (r"\bbitcoin|ethereum|crypto(?:currency)? (?:market|exchange|crash|firm|hedge)|FTX|Binance|stablecoin", r"cryptocurrenc\w+|\bcrypto\b", r"regulat\w+|\bban|fraud|hack|theft|stolen|collapse|lawsuit|legal")
+COIN = (r"\bbitcoin|ethereum|crypto(?:currency)? (?:market|exchange|crash|firm|hedge)|FTX|Binance|stablecoin|\bXRP\b|Ripple Labs|Solana|Dogecoin|Litecoin", r"cryptocurrenc\w+|\bcrypto\b", r"regulat\w+|\bban|fraud|hack|theft|stolen|collapse|lawsuit|legal")
 DOWN = r"\b(?:falls?|fell|fallen|drops?|dropp\w+|plung\w+|plummet\w*|crash\w*|declin\w+|sell-?offs?|slump\w*|tumbl\w+|lowest|worst|loses?|losses|bear market)\b"
 # key: name, Yahoo symbol, counted in shekels, words for the news
 INDEX = {
@@ -19,6 +19,9 @@ INDEX = {
     "ta125": ("Tel Aviv 125", "^TA125.TA", True, IL),
     "btc": ("Bitcoin", "BTC-USD", False, COIN),
 }
+# coins people hold most, by their price in dollars. The news of crypto is kept once, under btc
+COINS = {"eth": ("Ethereum", "ETH-USD"), "xrp": ("XRP", "XRP-USD"), "bnb": ("BNB", "BNB-USD"), "sol": ("Solana", "SOL-USD"), "doge": ("Dogecoin", "DOGE-USD"), "ada": ("Cardano", "ADA-USD"), "trx": ("TRON", "TRX-USD"),
+    "link": ("Chainlink", "LINK-USD"), "avax": ("Avalanche", "AVAX-USD"), "xlm": ("Stellar", "XLM-USD"), "bch": ("Bitcoin Cash", "BCH-USD"), "ltc": ("Litecoin", "LTC-USD"), "dot": ("Polkadot", "DOT-USD")}
 # funds: key: name, Yahoo symbol, the index it follows or "", flags. h = currency hedged, d = in dollars and listed abroad (else Tel Aviv, in agorot),
 # u = no index above but moves with the dollar. Several makers and kinds on purpose, so the list says nothing about anyone
 FUNDS = {
@@ -114,7 +117,11 @@ def main():
     try: new["fx"] = months(boi(), False)
     except Exception as e: bad.append(f"dollar rate: {e}")
     for k, (name, sym, ils, _) in INDEX.items():
+        if k == "btc": continue  # with the coins
         try: new["i"][k] = {"n": name, **({"ils": 1} if ils else {}), "m": months(yahoo(sym))}
+        except Exception as e: bad.append(f"{name}: {e}")
+    for k, (name, sym) in {"btc": INDEX["btc"][:2], **COINS}.items():  # c: a coin, p: the price of one in dollars when the series stood at 100
+        try: days = yahoo(sym); new["i"][k] = {"n": name, "c": 1, "p": float(f"{days[min(d for d in days if d[:7] >= START)]:.7g}"), "m": months(days)}
         except Exception as e: bad.append(f"{name}: {e}")
     for k, (name, sym, of, fl) in FUNDS.items():
         try:
@@ -133,7 +140,7 @@ def main():
             try: l = news(words, b)
             except Exception as e: bad.append(f"news {k} {b}: {e}"); continue
             box[b] = {"p": round(p, 4), "l": l}
-    new["i"] = {k: new["i"][k] for k in [*INDEX, *FUNDS] if k in new["i"]}
+    new["i"] = {k: new["i"][k] for k in [*INDEX, *COINS, *FUNDS] if k in new["i"]}
     if {k: v for k, v in new.items() if k != "at"} != {k: v for k, v in old.items() if k != "at"}:
         new["at"] = dt.date.today().isoformat(); json.dump(new, open(OUT, "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":")); print("updated")
     else: print("nothing new")

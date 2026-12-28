@@ -201,7 +201,7 @@ function parseAmt(s) {
          paid = what was put in during m itself; parts = {fund, checking}, the two halves of the bank's val.
          Everywhere else the app speaks of the month a number is about: see rowOf.
    tx:   one month of MoneyManager {id: "2026-12", rows: [{d, t, a, c, s, n, v, k}]}. k = e spent, i earned, t moved between own accounts.
-   sets: one document "main" {goal, leaf (not used since v15), askDay, pays, mmAt, inv, invH, penIs, penH, buys, vs}. pays = what leaves the bank by itself [{id, n name, d day, v? amount}]. */
+   sets: one document "main" {goal, leaf (not used since v15), askDay, pays, mmAt, inv, invH, penIs, penH, buys, vs, coin, coins}. pays = what leaves the bank by itself [{id, n name, d day, v? amount}]. */
 var POTS = [
   { id: "investments", name: "Investments", long: true, paid: true },
   { id: "pension", name: "Pension", long: true, paid: true },
@@ -605,7 +605,7 @@ function askNext(list) {
   if (!list.length) { closeDlg(); return; }
   var x = list.shift(), a = x.a; if (a === MM) { openMM(); return; }
   var row = rowOf(a.f, x.m), prev = nums.filter(function (n) { return n.pot === a.pot && n.m < row && n[a.f] != null; }).sort(function (p, q) { return p.m < q.m ? 1 : -1; })[0], cur = cell(a, x.m), prevM = prev && (a.f === "val" ? monAdd(prev.m, -1) : prev.m);
-  var halves = a.parts, inputs = halves ? PARTS.map(function (p) { return "<label style='display:block;margin-top:14px'><b>" + p.name + "</b><input class='num' style='margin-top:6px' data-part='" + p.id + "' inputmode='text' autocomplete='off' value='" + (cur && cur.parts ? cur.parts[p.id] : "") + "'></label>"; }).join("") : "<input class='num' id='askV' inputmode='text' enterkeyhint='done' autocomplete='off' aria-label='Amount' value='" + (cur && cur[a.f] != null ? cur[a.f] : a.id === "investments-paid" && buysIn(x.m).length ? sumBuys(x.m) : "") + "'>";
+  var halves = a.parts, inputs = halves ? PARTS.map(function (p) { return "<label style='display:block;margin-top:14px'><b>" + p.name + "</b><input class='num' style='margin-top:6px' data-part='" + p.id + "' inputmode='text' autocomplete='off' value='" + (cur && cur.parts ? cur.parts[p.id] : "") + "'></label>"; }).join("") : "<input class='num' id='askV' inputmode='text' enterkeyhint='done' autocomplete='off' aria-label='Amount' value='" + (cur && cur[a.f] != null ? cur[a.f] : a.id === "investments-paid" && buysIn("investments", x.m).length ? sumBuys("investments", x.m) : "") + "'>";
   openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>" + (a.f === "val" ? "End of " : "") + monName(x.m, true) + "</div><h2>" + a.q + "</h2></div>" + X + "</div>" + (a.hint ? "<p class='mute' style='margin-top:6px'>" + a.hint + "</p>" : "") +
     "<form id='askF' method='dialog'>" + inputs + "<p id='askS' class='mute' style='margin-top:10px'>" + (prev ? "Last time " + fmt(prev[a.f]) + (halves ? " together" : "") + ", in " + monName(prevM) : "You can also type a sum, like 5000+300") + "</p>" +
     "<div style='display:flex;gap:8px;margin-top:16px'><button class='btn' style='flex:1'>Save</button>" + (prev ? "<button type='button' class='btn line' id='askSame' style='flex:1'>Same as before</button>" : "") + "</div>" + (list.length ? "<button type='button' class='btn wide mute' id='askSkip' style='background:none;color:inherit;margin-top:6px'>Skip this one</button>" : "") + "</form>");
@@ -629,7 +629,8 @@ function openPot(id) {
   if (l12.length > 1) h += bars(l12.map(function (x) { return x.v[id]; }), "var(--" + id + ")", p.name + " by month") + "<div class='row s mute'><span>" + monName(l12[0].m) + "</span><span>" + monName(r.m) + "</span></div>";
   if (p.paid && L.paid) h += "<div style='margin-top:16px'><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>" + (id === "pension" ? "You and your work paid in" : "You moved in, all together") + "</span><b>" + fmt(L.paid) + "</b></div><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>Market growth on top</span><b>" + sgn(L.grow) + (hidden ? "" : " <span class='mute s'>" + (L.grow / L.paid * 100).toFixed(1) + "%</span>") + "</b></div></div>";
   var gc = p.paid ? compare(id) : null; if (gc) h += line("Grew since " + monName(gc.from, true), "<b>" + pc(gc.mine) + "</b>", gc.idx != null ? "The " + idxName(gc.k) + " made " + pc(gc.idx) + (hedged(gc.k) ? " in dollars, and your fund is hedged" : " in shekels") : "");
-  if (id === "investments") h += buysHtml(r);
+  if (id === "crypto") h += coinHtml(s);
+  if (id === "investments" || id === "crypto") h += buysHtml(id, r);
   if (id === "bank" && r && r.parts) h += "<div style='margin-top:14px'>" + PARTS.map(function (q) { return line(q.name, "<b>" + fmt(r.parts[q.id]) + "</b>"); }).join("") + "</div>";
   if (s.length > 1) h += "<div style='margin-top:" + (p.paid && L.paid ? 8 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { return line(monName(x.m), "<b>" + fmt(x.v[id]) + "</b>", x.d ? chg(x.d[id]) + inOut(x, id) : ""); }).join(""), { cls: "in" }) + "</div>";
   h += "<button class='btn wide' id='potEdit' style='margin-top:14px'>Update " + p.name.toLowerCase() + "</button>";
@@ -641,15 +642,15 @@ function openPot(id) {
    market.json comes with the app and is the same for everyone, so asking for it says nothing about you:
    {at, fx: {"2026-11": [end, on21]}, i: {sp500: {n, ils?, of?, hg?, ab?, us?, p?, m: {"2026-11": [end, on21]}}}, news: {sp500 or fx: {"2026-11": {p, l: [{t, u, s, d}]}}}}.
    fx = shekels for a dollar; ils = counted in shekels, of = the index a fund
-   follows, hg = currency hedged, ab = listed abroad, us = moves with the dollar though no index is named, p = one unit's price at 100. An index starts at 100, with dividends where the source has them. end = the last close of the month (what a
+   follows, hg = currency hedged, ab = listed abroad, us = moves with the dollar though no index is named, p = one unit's price at 100, c = a coin, p in dollars. An index starts at 100, with dividends where the source has them. end = the last close of the month (what a
    count on the 1st sees), on21 = the 21st, when deposits are taken to go in (an assumption from the old sheet: the real day isn't known, and a few days change little). What you invest in (sets.main.inv, penIs) stays in your own data. */
 var market = null, growP = "12", FALL = -.04;
 function loadMarket() { fetch("market.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.i && j.fx) { market = j; renderAll(); } }).catch(function () {}); }
 function monDiff(a, b) { return (b.slice(0, 4) - a.slice(0, 4)) * 12 + (b.slice(5) - a.slice(5)); }
 /* which index a pot is held against; "" = none. A * at the end = a currency-hedged fund: it is held against the index in dollars, and the
-   dollar rate plays no part. Kept in sets.main: inv, invH for investments (hedged when missing), penIs, penH for the pension (not hedged when missing) */
+   dollar rate plays no part. Kept in sets.main: inv, invH for investments (hedged when missing), penIs, penH for the pension (not hedged when missing), coin for crypto (not compared until one is chosen) */
 function follows(pot) {
-  var P = pref(), k = pot === "investments" ? P.inv || "sp500" : pot === "pension" ? P.penIs || "sp500" : "btc", h = pot === "investments" ? P.invH !== false : pot === "pension" && !!P.penH;
+  var P = pref(), k = pot === "investments" ? P.inv || "sp500" : pot === "pension" ? P.penIs || "sp500" : P.coin || "", h = pot === "investments" ? P.invH !== false : pot === "pension" && !!P.penH;
   return k === "other" ? "" : k + (h && !(market && market.i[k] && market.i[k].ils) ? "*" : "");
 }
 /* a fund is held against its own price; what it follows (its index, hedged or not) explains it */
@@ -660,32 +661,37 @@ function idxOn(k, x, day) {
   if (!day || day === 21) return idx(k, x, true); var a = idx(k, monAdd(x, -1)), b = idx(k, x, true), c = idx(k, x);
   return day < 21 ? (a && b ? a + (b - a) * day / 21 : b) : (b && c ? b + (c - b) * Math.min(1, (day - 21) / 9) : b);
 }
-/* purchases, sets.main.buys: [{id, d day, v paid, u units, o? = units that were there before}] */
-function buysIn(m) { return (pref().buys || []).filter(function (b) { return !b.o && b.v > 0 && b.d.slice(0, 7) === m; }); }
-function sumBuys(m) { return Math.round(buysIn(m).reduce(function (a, b) { return a + b.v; }, 0) * 100) / 100; }
-function unitsAt(m) { return Math.round((pref().buys || []).reduce(function (a, b) { return a + (b.d.slice(0, 7) <= m ? b.u || 0 : 0); }, 0) * 1e4) / 1e4; }
-function unitPrice(k, x) { var f = fund(k), q = f && f.m[x]; return q && q[0] != null ? q[0] * f.p / 100 * rate(plain(k), x) : null; }
+/* purchases, sets.main.buys for investments and coins for crypto: [{id, d day, v paid, u units, o? = units that were there before}] */
+function bought(pot) { return pref()[pot === "crypto" ? "coins" : "buys"] || []; }
+function buysIn(pot, m) { return bought(pot).filter(function (b) { return !b.o && b.v > 0 && b.d.slice(0, 7) === m; }); }
+function sumBuys(pot, m) { return Math.round(buysIn(pot, m).reduce(function (a, b) { return a + b.v; }, 0) * 100) / 100; }
+function unitsAt(pot, m) { var r = pot === "crypto" ? 1e8 : 1e4; return Math.round(bought(pot).reduce(function (a, b) { return a + (b.d.slice(0, 7) <= m ? b.u || 0 : 0); }, 0) * r) / r; }
+function coin(k) { var q = market && market.i[plain(k)]; return q && q.c ? q : null; }
+function unitPrice(k, x) { var f = fund(k) || coin(k), q = f && f.m[x]; return q && q[0] != null ? q[0] * f.p / 100 * rate(plain(k), x) : null; }
+function priceText(p) { return p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: p < 10 ? 4 : 2 }); }
 function plain(k) { return k.replace("*", ""); }
 function hedged(k) { return k.slice(-1) === "*"; }
+function theName(k) { return (coin(k) ? "" : "the ") + idxName(k); }
 function idxName(k) { k = plain(k); return market && market.i[k] ? esc(market.i[k].n) : k === "sp500" ? "S&amp;P 500" : "index"; }
 function rate(k, x, mid) { if (hedged(k) || market.i[k].ils) return 1; var q = market.fx[x]; return q ? q[mid ? 1 : 0] : null; }
 function idx(k, x, mid) { var b = plain(k), q = market && market.i[b] && market.i[b].m[x], f = q && rate(k, x, mid); return q && f && q[mid ? 1 : 0] != null ? q[mid ? 1 : 0] * f : null; }
 /* a pot from one count to the next: {a, b months, v0, v1, dep: [[month, amount]], r}. r is what the money itself did: the change that
    didn't come from deposits, over what was in the pot, each deposit weighed by the part of the time it was in there (Modified Dietz) */
-function spans(pot) {
+/* late = months by which every deposit is taken to go in later than written, only to test whether that fits better */
+function spans(pot, late) {
   var l = nums.filter(function (n) { return n.pot === pot; }).sort(function (p, q) { return p.m < q.m ? -1 : 1; }), v = l.filter(function (n) { return n.val != null; }), out = [];
   var firstPaid = l.filter(function (n) { return n.paid; })[0];
   for (var i = 1; i < v.length; i++) {
     var a = monAdd(v[i - 1].m, -1), b = monAdd(v[i].m, -1), n = monDiff(a, b), v0 = v[i - 1].val, v1 = v[i].val, dep = [], D = 0, W = 0, seen = 0;
     for (var m = monAdd(a, 1); m <= b; m = monAdd(m, 1)) {
-      var o = l.filter(function (q) { return q.m === m; })[0], by = pot === "investments" ? buysIn(m) : [], got = sumBuys(m), paid = o && o.paid != null ? o.paid : by.length ? got : null;
+      var o = l.filter(function (q) { return q.m === monAdd(m, -(late || 0)); })[0], by = pot === "pension" ? [] : buysIn(pot, m), got = pot === "pension" ? 0 : sumBuys(pot, m), paid = o && o.paid != null ? o.paid : by.length ? got : null;
       if (paid == null) continue; seen++;
       if (!paid || (o && o === firstPaid && v0 > 0 && i === 1)) continue; /* the first amount is what was already in it */
       /* written purchases go in on their own day, the rest of the month's amount on the 21st */
       var k = got > paid ? paid / got : 1, put = by.map(function (q) { return [m, q.v * k, +q.d.slice(8)]; }); if (!by.length || paid - got > .5) put.push([m, by.length ? paid - got : paid, 21]);
       put.forEach(function (q) { dep.push(q); D += q[1]; W += q[1] * (monDiff(m, b) + Math.max(0, 30 - q[2]) / 30) / n; });
     }
-    out.push({ a: a, b: b, v0: v0, v1: v1, dep: dep, blank: seen < n, r: v0 + W > 0 ? (v1 - v0 - D) / (v0 + W) : null });
+    out.push({ a: a, b: b, v0: v0, v1: v1, dep: dep, w: v0 + W, blank: seen < n, r: v0 + W > 0 ? (v1 - v0 - D) / (v0 + W) : null });
   }
   return out;
 }
@@ -747,7 +753,7 @@ function growSay(c, v) {
   return h;
 }
 /* why a pot made more or less than its index, step by step: the index in dollars, what the dollar did, what funds like it lost or gained on the
-   way (the chosen fund, else the average of similar funds), and what is left. All but the last are measured; for the last only likely reasons are given */
+   way (the chosen fund, else the average of similar funds), and what is left. All but the last are measured; doubt() says whether the last makes sense and what to check */
 function gapParts(pot, c) {
   var k = follows(pot), u = under(k), a = idx(u, c.from), b = idx(u, c.to); if (!u || !a || !b) return null;
   var q = market.i[plain(u)], own = fund(k) && idx(k, c.from) && idx(k, c.to) ? idx(k, c.to) / idx(k, c.from) - 1 : null, like = [];
@@ -757,27 +763,43 @@ function gapParts(pot, c) {
   o.fund = o.fundR == null ? null : o.fundR - o.index; o.rest = c.mine - (o.fundR == null ? o.index : o.fundR); o.gap = c.mine - o.index; return o;
 }
 function pts(n) { return hidden ? "•••" : (Math.abs(n) < .0005 ? "" : n > 0 ? "+" : "−") + Math.abs(n * 100).toFixed(1); }
+/* does what is left make sense? Allowed: 1.5 points, or 1 a year (half a point more when the funds' cost is only estimated, or for a pension's fees).
+   Above that it says so, with what to check: first a setting or a month that fits the numbers clearly better, then the months that stand out, in shekels */
+function median(l) { l = l.slice().sort(function (a, b) { return a - b; }); return l.length ? l[Math.floor(l.length / 2)] : 0; }
+function doubt(pot, c, g) {
+  var yrs = c.n / 12, L = [], less = g.rest < 0, own = fund(follows(pot)), k = own && !g.own ? under(follows(pot)) : c.k, step = !g.own && g.fundR != null ? Math.pow((1 + g.fundR) / (1 + g.index), 1 / c.n) - 1 : 0;
+  var off = function (s, q) { var i = idx(q, s.b), j = idx(q, s.a); return i && j ? s.r - (i / j - 1) - step * monDiff(s.a, s.b) : 0; }, all = c.l.map(function (s) { return { s: s, o: off(s, k), v: off(s, k) * s.w }; }), sum = all.reduce(function (t, x) { return t + x.v; }, 0);
+  var room = Math.max(.015, (g.fund != null && !g.own || pot === "pension" && less ? .015 : .01) * yrs) * Math.max(1, 1 + g.index);
+  if (Math.abs(g.rest) <= room) return { ok: true, sum: sum, L: L };
+  var usual = median(all.map(function (x) { return Math.abs(x.o); })), dated = bought(pot).length && pot !== "pension", better = function (list) { return c.l.length >= 6 && usual > .004 && median(list) < .6 * usual; };
+  if (pot === "crypto" && !dated) L.push("Coins you bought or sold aren't written down, so they count as growth or loss. Add them under Crypto.");
+  if (pot !== "crypto" && !own && !market.i[plain(k)].ils) { var other = hedged(k) ? plain(k) : k + "*"; if (better(c.l.map(function (s) { return Math.abs(off(s, other)); }))) L.push("Your months fit " + theName(k) + (hedged(k) ? " without hedging" : ", hedged,") + " much better. Check the hedged box below."); }
+  if (pot !== "crypto" && !dated) [1, -1].forEach(function (z) { var t = spans(pot, z).filter(function (s) { return s.r != null && s.a >= c.from && s.b < c.to; }); if (better(t.map(function (s) { return Math.abs(off(s, k)); }))) L.push("Your numbers fit much better if each deposit went in a month " + (z > 0 ? "later" : "earlier") + " than it is written. Check which month the deposits belong to."); });
+  /* a month that is made up for by the next one is a count on another day, and adds nothing to the gap */
+  var paired = {}; all.forEach(function (x, i) { var y = all[i + 1]; if (y && !paired[i] && x.o * y.o < 0 && Math.abs(x.v + y.v) < .5 * Math.min(Math.abs(x.v), Math.abs(y.v))) paired[i] = paired[i + 1] = 1; });
+  var out = all.filter(function (x, i) { return !paired[i] && x.o < 0 === less && Math.abs(x.o) > Math.max(.015, 3 * usual); }).sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); }).slice(0, 3), usualDep = median([].concat.apply([], c.l.map(function (s) { return s.dep.map(function (d) { return d[1]; }); })));
+  if (!L.length || pot === "crypto") out.forEach(function (x) {
+    var a = Math.abs(x.v), near = function (d) { return d > 0 && Math.abs(a - d) < .15 * d; }, one = near(usualDep) || x.s.dep.some(function (d) { return near(d[1]); }), t = "<b>" + monName(x.s.b, true) + "</b> ended about " + fmt(a) + " ₪ " + (less ? "lower" : "higher") + " than expected. ";
+    if (pot === "crypto") t += less ? "Were coins sold or moved, or is a number wrong?" : "Is a purchase missing, or a number wrong?";
+    else if (less) t += one ? "That is about one deposit: did it really go in that month?" : "Is the number wrong, or was money taken out?";
+    else t += x.s.blank ? "No deposit is filled in for it." : one ? "That is about one deposit: is one missing?" : "Is the number wrong, or a deposit missing?";
+    L.push(t);
+  });
+  if (!L.length) L.push("No single month stands out, it is a little every month. That points at " + (pot === "crypto" ? "the coin chosen below, or purchases that aren't written down." : "the " + (own ? "fund" : "index") + " chosen below, or " + (less ? "fees, or cash that waits before it is invested." : "small deposits that aren't written down.")));
+  return { ok: false, sum: sum, L: L };
+}
 function gapHtml(pot, c) {
-  var g = gapParts(pot, c); if (!g) return ""; var N = idxName(g.u), low = g.gap < 0, h, L = [];
+  var g = gapParts(pot, c); if (!g) return ""; var N = theName(g.u), low = g.gap < 0, h, L = [];
   var row = function (t, v, note, how) { return "<div class='row ln'><span><span style='display:block'>" + t + "</span>" + (note ? "<span class='s mute'>" + (how ? "<b>" + how + ".</b> " : "") + note + "</span>" : "") + "</span><b style='white-space:nowrap'>" + v + "</b></div>"; };
-  h = row("The " + N + (market.i[plain(g.u)].ils ? "" : " in dollars"), pc(g.usd));
+  h = row(N.charAt(0).toUpperCase() + N.slice(1) + (market.i[plain(g.u)].ils ? "" : " in dollars"), pc(g.usd));
   if (Math.abs(g.fx) >= .0005) h += row("The dollar", pts(g.fx), "It " + (g.fx < 0 ? "lost" : "gained") + " value against the shekel, and this money isn't hedged.", "Measured");
   if (g.fund != null) h += row(hedged(g.u) ? "Hedging, fees and dividend tax" : "Fees and dividend tax", pts(g.fund), (g.own ? "From your fund's own price." : "From the prices of " + count(g.likes, "similar fund") + ", not your own.") + (hedged(g.u) ? " Hedging costs or earns the gap between interest rates in Israel and the US." : ""), g.own ? "Measured" : "Estimated");
-  /* likely reasons for the rest, the ones your own numbers point to first */
-  var blank = c.l.filter(function (s) { return s.blank; }), ref = function (s) { return s.i != null ? s.r - s.i : 0; }, worst = c.l.reduce(function (a, s) { return Math.abs(ref(s)) > Math.abs(ref(a)) ? s : a; }), swing = null;
-  c.l.forEach(function (s, i) { var t = c.l[i + 1]; if (t && ref(s) * ref(t) < 0 && Math.min(Math.abs(ref(s)), Math.abs(ref(t))) > .01 && Math.abs(ref(s) + ref(t)) < .5 * Math.abs(ref(s)) && (!swing || Math.abs(ref(s)) > Math.abs(ref(swing[0])))) swing = [s, t]; });
-  if (Math.abs(g.rest) >= .005) {
-    if (blank.length) L.push(blank.length === 1 ? monName(blank[0].b, true) + " has no deposit filled in." : count(blank.length, "month") + " have no deposit filled in.");
-    if (swing) L.push(monName(swing[0].b, true) + " was " + (ref(swing[0]) > 0 ? "above" : "below") + " the market and " + monName(swing[1].b) + " was the other way round. That is what counting on another day looks like.");
-    else if (Math.abs(ref(worst)) > .015) L.push("The biggest difference is in " + monName(worst.b, true) + ": yours " + pc(worst.r) + ", the market " + pc(worst.i) + ".");
-    if (pot === "pension" && g.rest < 0) L.push("A pension takes fees and insurance out of what is paid in, which looks like lower growth here.");
-    if (pot === "investments") L.push(g.rest < 0 ? "Your broker's fees, or cash that waited before it was invested." : "A deposit that isn't written down looks like growth.");
-    if (pot === "investments" && !c.l.some(function (s) { return buysIn(s.b).length; })) L.push("The day you bought isn't known, so the 21st is used. Writing down purchases makes this exact.");
-    if (!swing) L.push("Counting on another day or hour than the market's close.");
-  }
-  h += row("What is left", pts(g.rest), Math.abs(g.rest) < .005 ? "Too small to mean anything. Counting on another day or hour is enough." : "") + (L.length ? "<div class='s mute' style='padding:0 0 10px'><b>Likely reasons, not measured.</b><ul style='margin:4px 0 0;padding-left:18px'>" + L.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul></div>" : "");
+  var d = doubt(pot, c, g); L = d.L;
+  h += row("What is left", pts(g.rest), d.ok ? "Small enough. Counting on another day or hour, and fees, can do that." : "No cause found for it");
+  var end = "<div style='padding:12px 0 4px'><h3 style='font-size:17px;font-weight:900'>" + (d.ok ? "This makes sense" : "This doesn't make sense yet") + "</h3><p class='s' style='margin-top:4px'>" + (d.ok ? "The steps below explain the difference." : pts(Math.abs(g.rest)).replace("+", "") + " points have no cause I can find, about " + fmt(Math.abs(d.sum)) + " ₪" + (g.rest < 0 ? " less" : " more") + " than expected. " + (L.length ? "Check this first:" : "")) + "</p>" + (!d.ok && L.length ? "<ul class='s' style='margin:6px 0 0;padding-left:18px'>" + L.map(function (t) { return "<li style='margin-top:4px'>" + t + "</li>"; }).join("") + "</ul>" : "") + "</div>";
   h += row("<b>" + potOf(pot).name + "</b>", pc(g.mine)) + "<p class='s mute'>The steps are percentage points. When you paid in plays almost no part: both sides count only the time the money was in.</p>";
-  return fold("why-" + pot, "<span>Why " + (pot === "pension" ? "your pension is " : "yours is ") + (Math.abs(g.gap) < .0005 ? "the same as the " : low ? "lower than the " : "higher than the ") + N + "</span><span class='v'>" + pts(g.gap) + "</span>", h, { cls: "in", open: pot === "investments" });
+  h = end + h;
+  return fold("why-" + pot, "<span>Why " + (pot === "investments" ? "yours is " : "your " + pot + " is ") + (Math.abs(g.gap) < .0005 ? "the same as " : low ? "lower than " : "higher than ") + N + (d.ok ? "" : "<span class='s mute' style='display:block'>Doesn't make sense yet, see what to check</span>") + "</span><span class='v'>" + pts(g.gap) + "</span>", h, { cls: "in", open: pot === "investments" });
 }
 function growRow(name, c, note) {
   var w = hidden || !c ? "" : c.mine > .0005 ? " class='up'" : c.mine < -.0005 ? " class='down'" : "";
@@ -791,13 +813,13 @@ function growSection() {
   h += "<div style='margin-top:16px'><div class='s mute' style='display:grid;grid-template-columns:1fr 76px 76px;gap:8px;padding-bottom:6px'><span>" + since(base) + "</span><span style='text-align:right'>Yours</span><span style='text-align:right'>Market</span></div>";
   if (inv) h += growRow("Investments", inv, inv.k ? idxName(inv.k) + (hedged(inv.k) ? ", hedged" : "") : "");
   if (pen) h += growRow("Pension", pen, [own(pen), pen.k ? idxName(pen.k) + (hedged(pen.k) ? ", hedged" : "") : ""].filter(Boolean).join(", "));
-  if (cr) h += growRow("Crypto", cr, [own(cr), "Bitcoin"].filter(Boolean).join(", ") + ". Yours is the whole change, with anything you bought or sold");
-  h += "</div><div>" + (inv ? gapHtml("investments", inv) : "") + "</div>" + (pen ? "<div>" + gapHtml("pension", pen) + "</div>" : "") + "<p class='s mute' style='padding-top:8px'>Money you put in isn't counted as growth. The bank isn't here, because it changes with pay and spending.</p>";
+  if (cr) h += growRow("Crypto", cr, [own(cr), cr.k ? idxName(cr.k) : ""].filter(Boolean).concat(bought("crypto").length ? "Without the coins you wrote down as bought" : "Yours is the whole change, with anything you bought or sold").join(". "));
+  h += "</div><div>" + (inv ? gapHtml("investments", inv) : "") + "</div>" + (pen ? "<div>" + gapHtml("pension", pen) + "</div>" : "") + (cr ? "<div>" + gapHtml("crypto", cr) + "</div>" : "") + "<p class='s mute' style='padding-top:8px'>Money you put in isn't counted as growth. The bank isn't here, because it changes with pay and spending.</p>";
   var pick = function (id, v, k, t) {
     return "<label class='row' style='min-height:54px'><span>" + t + "</span><select data-set='" + id + "' style='height:46px;border:0;border-radius:10px;background:var(--field);padding:0 10px;font-weight:800;max-width:190px'>" + fundList(v) + "<option value='other'" + (v === "other" ? " selected" : "") + ">Something else</option></select></label>" +
       (k && !market.i[plain(k)].ils ? "<label class='row' style='min-height:44px'><span class='s mute'>Currency hedged, so the dollar rate doesn't count</span><input type='checkbox' data-hedge='" + (id === "inv" ? "invH" : "penH") + "' style='width:24px;height:24px;flex:none;accent-color:var(--gold)'" + (hedged(k) ? " checked" : "") + "></label>" : "");
   };
-  if (market) h += "<div class='ln' style='margin-top:6px'>" + (inv ? pick("inv", P.inv || "sp500", inv.k, "You invest in") : "") + (pen ? pick("penIs", P.penIs || "sp500", pen.k, "Your pension follows") : "") + "</div>";
+  if (market) h += "<div class='ln' style='margin-top:6px'>" + (inv ? pick("inv", P.inv || "sp500", inv.k, "You invest in") : "") + (pen ? pick("penIs", P.penIs || "sp500", pen.k, "Your pension follows") : "") + (cr ? coinPick() : "") + "</div>";
   if (inv && inv.alt != null) h += "<div class='ln' style='margin-top:6px'><p class='s mute'>The same deposits on the same months, all in " + (fund(inv.k) ? "the fund" : "the index") + "</p><div class='row'><span>Would be worth</span><b>" + fmt(inv.alt) + "</b></div><div class='row'><span>Yours are worth</span><b>" + fmt(inv.v) + "</b></div><div class='row'><span>Difference</span><b>" + sgn(inv.v - inv.alt) + "</b></div></div>";
   h += vsHtml(versus());
   if (inv) h += "<div>" + fold("growm", "<span>Yours and the market, month by month</span>", inv.l.slice().reverse().map(function (s) { return growRow(monName(s.b), { mine: s.r, idx: s.i }, s.blank ? "No deposit filled in" : ""); }).join(""), { cls: "in" }) + "</div>";
@@ -808,10 +830,15 @@ $("months").addEventListener("click", function (e) {
 });
 $("months").addEventListener("change", function (e) { var k = e.target.dataset.set, g = e.target.dataset.hedge, o = {}; if (k) o[k] = e.target.value; else if (g) o[g] = e.target.checked; else return; setPref(o); });
 
+function coinPick() {
+  var v = pref().coin || "", o = function (q, t) { return "<option value='" + q + "'" + (q === v ? " selected" : "") + ">" + t + "</option>"; };
+  return "<label class='row' style='min-height:54px'><span>Your coin</span><select data-set='coin' style='height:46px;border:0;border-radius:10px;background:var(--field);padding:0 10px;font-weight:800;max-width:190px'>" + (v ? "" : o("", "Choose")) + Object.keys(market.i).filter(coin).map(function (q) { return o(q, idxName(q)); }).join("") + o("other", "Something else") + "</select></label>";
+}
+
 /* every index and fund in the file as a list to choose from. not = one to leave out */
 function fundList(v, not) {
   var t = { "": "", of: "Funds in Tel Aviv", w: "Funds abroad" }, grp = function (q) { var z = market.i[q]; return z.ab ? "w" : z.ils && q !== "ta125" ? "of" : ""; };
-  return Object.keys(t).map(function (g) { var o = Object.keys(market.i).filter(function (q) { return q !== "btc" && q !== not && grp(q) === g; }).map(function (q) { return "<option value='" + q + "'" + (q === v ? " selected" : "") + ">" + idxName(q) + "</option>"; }).join(""); return t[g] && o ? "<optgroup label='" + t[g] + "'>" + o + "</optgroup>" : o; }).join("");
+  return Object.keys(t).map(function (g) { var o = Object.keys(market.i).filter(function (q) { return !coin(q) && q !== "btc" && q !== not && grp(q) === g; }).map(function (q) { return "<option value='" + q + "'" + (q === v ? " selected" : "") + ">" + idxName(q) + "</option>"; }).join(""); return t[g] && o ? "<optgroup label='" + t[g] + "'>" + o + "</optgroup>" : o; }).join("");
 }
 
 /* ---------- Your fund next to another one ----------
@@ -849,29 +876,45 @@ function vsHtml(c) {
 
 /* ---------- Purchases ----------
    Written down one by one in the investments window. With the units, the fund's price says what they are worth, next to the number you typed */
-function buysHtml(r) {
-  var l = (pref().buys || []).slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; }), k = follows("investments"), h = "", all = l.length && l.every(function (b) { return b.u; }) && l.some(function (b) { return b.o; });
-  if (r && all) { var u = unitsAt(r.m), p = unitPrice(k, r.m), v = p && u * p; if (v) h += line("Your units at the fund's price", "<b>" + fmt(v) + "</b>", (hidden ? "•••" : u.toLocaleString("en-US")) + " units, " + p.toFixed(2) + " ₪ each at the end of " + monName(r.m)) + line("You wrote", "<b>" + fmt(r.v.investments) + "</b>", Math.abs(r.v.investments - v) <= Math.max(5, v * .01) ? "They match" : sgn(r.v.investments - v) + " ₪. Cash or another holding, a purchase that's missing here, or a price from another day"); }
-  var rows = l.map(function (b) { return "<button class='row ln' style='width:100%' data-buy='" + esc(b.id) + "'><span><span style='display:block'>" + (b.o ? "Had before " : "") + dayText(b.d) + (b.d.slice(0, 4) !== todayKey().slice(0, 4) ? " " + b.d.slice(0, 4) : "") + "</span><span class='s mute'>" + (b.u ? (hidden ? "•••" : b.u.toLocaleString("en-US")) + " units" + (b.v && !b.o ? ", " + (b.v / b.u).toFixed(2) + " ₪ each" : "") : "Units not filled in") + "</span></span><b>" + (b.v ? fmt(b.v) : "") + "</b></button>"; });
+function buysHtml(pot, r) {
+  var C = pot === "crypto", W = C ? "coins" : "units", l = bought(pot).slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; }), k = follows(pot), h = "", all = l.length && l.every(function (b) { return b.u; }) && l.some(function (b) { return b.o; });
+  if (r && all && !C) { var u = unitsAt(pot, r.m), p = unitPrice(k, r.m), v = p && u * p; if (v) h += line("Your units at the fund's price", "<b>" + fmt(v) + "</b>", (hidden ? "•••" : u.toLocaleString("en-US")) + " units, " + p.toFixed(2) + " ₪ each at the end of " + monName(r.m)) + line("You wrote", "<b>" + fmt(r.v.investments) + "</b>", Math.abs(r.v.investments - v) <= Math.max(5, v * .01) ? "They match" : sgn(r.v.investments - v) + " ₪. Cash or another holding, a purchase that's missing here, or a price from another day"); }
+  var rows = l.map(function (b) { return "<button class='row ln' style='width:100%' data-buy='" + esc(b.id) + "' data-bpot='" + pot + "'><span><span style='display:block'>" + (b.o ? "Had before " : "") + dayText(b.d) + (b.d.slice(0, 4) !== todayKey().slice(0, 4) ? " " + b.d.slice(0, 4) : "") + "</span><span class='s mute'>" + (b.u ? unitText(b.u) + " " + W + (b.v && (C || !b.o) ? ", " + priceText(b.v / b.u) + " ₪ each" : "") : (C ? "Coins" : "Units") + " not filled in") + "</span></span><b>" + (b.v ? fmt(b.v) : "") + "</b></button>"; });
   h += rows.slice(0, 6).join("") + (rows.length > 6 ? fold("buys-old", "<span>Older</span><span class='v'>" + (rows.length - 6) + "</span>", rows.slice(6).join(""), { cls: "in" }) : "");
-  if (l.length && !all) h += "<p class='s mute' style='padding:6px 0'>" + (l.some(function (b) { return b.o; }) ? "Fill in the units of every purchase" : "Add the units you had before your first purchase here") + ", and Goldbox can check your total against the fund's price.</p>";
-  if (l.length && all && !fund(k)) h += "<p class='s mute' style='padding:6px 0'>Choose your fund under Months, Your growth and the market, to check these against its price.</p>";
-  return "<div>" + fold("buys", "<span>What you bought</span>" + (l.length ? "<span class='v'>" + count(l.filter(function (b) { return !b.o; }).length, "purchase") + "</span>" : ""), h + "<button class='btn line wide' data-buy='' style='margin-top:8px'>Add a purchase</button>", { cls: "in" }) + "</div>";
+  if (l.length && !all && !C) h += "<p class='s mute' style='padding:6px 0'>" + (l.some(function (b) { return b.o; }) ? "Fill in the units of every purchase" : "Add the units you had before your first purchase here") + ", and Goldbox can check your total against the fund's price.</p>";
+  if (l.length && all && !C && !fund(k)) h += "<p class='s mute' style='padding:6px 0'>Choose your fund under Months, Your growth and the market, to check these against its price.</p>";
+  return "<div>" + fold(C ? "coins" : "buys", "<span>What you bought</span>" + (l.length ? "<span class='v'>" + count(l.filter(function (b) { return !b.o; }).length, "purchase") + "</span>" : ""), h + "<button class='btn line wide' data-buy='' data-bpot='" + pot + "' style='margin-top:8px'>Add a purchase</button>", { cls: "in" }) + "</div>";
 }
-function openBuy(id) {
-  var l = pref().buys || [], b = l.filter(function (x) { return x.id === id; })[0], n = b || { d: todayKey() };
-  openDlg("<div class='row' style='align-items:flex-start'><h2>" + (b ? "Change a purchase" : "Add a purchase") + "</h2>" + X + "</div><form id='buyF' style='margin-top:8px'><label class='fld'><span>Day</span><input id='buyD' type='date' max='" + todayKey() + "' value='" + n.d + "'></label><label class='fld'><span>You paid, ₪</span><input id='buyV' inputmode='text' autocomplete='off' value='" + (n.v || "") + "'></label><label class='fld'><span>Units<span class='s mute' style='display:block'>If you know them</span></span><input id='buyU' inputmode='decimal' autocomplete='off' value='" + (n.u || "") + "'></label><label class='row' style='min-height:58px'><span>These are the units I had before<span class='s mute' style='display:block'>Everything you held on that day. Not counted as a new deposit</span></span><input type='checkbox' id='buyO' style='width:24px;height:24px;flex:none;accent-color:var(--gold)'" + (n.o ? " checked" : "") + "></label><p id='buyS' class='bad' style='min-height:22px;margin-top:6px'></p><button class='btn wide'>Save</button>" + (b ? "<button type='button' class='btn line wide' id='buyX' style='margin-top:8px'>Delete</button>" : "") + "</form>");
-  var keep = function (list, t) { var was = clean(pref()).buys || []; setPref({ buys: list }); openPot("investments"); toast(t, function () { setPref({ buys: was }); if (dlg.open) openPot("investments"); }); };
+function unitText(u) { return hidden ? "•••" : u.toLocaleString("en-US", { maximumFractionDigits: 8 }); }
+/* crypto: the coin, and what the coins that were written down cost and are worth at the last whole month with a price */
+function coinHtml(s) {
+  if (!market) return ""; var k = follows("crypto"), l = bought("crypto"), h = coinPick(), q = coin(k); if (!q) return "<div style='border-top:1px solid var(--line);margin-top:10px'>" + h + "</div>";
+  var x = Object.keys(q.m).sort().filter(function (m) { return unitPrice(k, m); }).pop(), p = x && unitPrice(k, x), a = l.filter(function (b) { return b.d.slice(0, 7) <= x; }), u = unitsAt("crypto", x), at = " at the end of " + monName(x, true);
+  if (p && !u) h += line("One " + idxName(k), "<b>" + priceText(p) + " ₪</b>", "At the end of " + monName(x, true));
+  if (p && u) {
+    var v = u * p, whole = a.every(function (b) { return b.u; }), cost = a.reduce(function (t, b) { return t + (b.v || 0); }, 0), mine = s.filter(function (y) { return y.m === x && y.has.crypto; })[0];
+    h += line("Your coins are worth", "<b>" + fmt(v) + "</b>", unitText(u) + " " + idxName(k) + ", " + priceText(p) + " ₪ each" + at);
+    if (mine && whole) h += line("You wrote", "<b>" + fmt(mine.v.crypto) + "</b>", Math.abs(mine.v.crypto - v) <= Math.max(5, v * .03) ? "They match" : sgn(mine.v.crypto - v) + " ₪. Coins that are missing here, or a price from another day or hour");
+    if (whole && a.every(function (b) { return b.v; })) h += line("You paid", "<b>" + fmt(cost) + "</b>", priceText(cost / u) + " ₪ for a coin on average") + line(v >= cost ? "Profit" : "Loss", "<b class='" + (hidden ? "" : v >= cost ? "up" : "down") + "'>" + sgn(v - cost) + (hidden ? "" : " (" + pc(v / cost - 1) + ")") + "</b>", "If you had sold" + at + ", before fees and tax");
+    else h += "<p class='s mute' style='padding:6px 0'>Fill in the coins and the amount on every line, and Goldbox can tell your profit or loss.</p>";
+  } else if (!l.length) h += "<p class='s mute' style='padding:6px 0'>To see your real profit or loss, add the coins you have and what you paid for them, all in one line or one purchase at a time.</p>";
+  return "<div style='border-top:1px solid var(--line);margin-top:10px'>" + h + "</div>";
+}
+function openBuy(id, pot) {
+  var C = pot === "crypto", l = bought(pot), b = l.filter(function (x) { return x.id === id; })[0], n = b || { d: todayKey() };
+  openDlg("<div class='row' style='align-items:flex-start'><h2>" + (b ? "Change a purchase" : "Add a purchase") + "</h2>" + X + "</div><form id='buyF' style='margin-top:8px'><label class='fld'><span>Day</span><input id='buyD' type='date' max='" + todayKey() + "' value='" + n.d + "'></label><label class='fld'><span>You paid, ₪</span><input id='buyV' inputmode='text' autocomplete='off' value='" + (n.v || "") + "'></label><label class='fld'><span>" + (C ? "Coins" : "Units") + "<span class='s mute' style='display:block'>If you know them</span></span><input id='buyU' inputmode='decimal' autocomplete='off' value='" + (n.u || "") + "'></label><label class='row' style='min-height:58px'><span>These are the " + (C ? "coins" : "units") + " I had before<span class='s mute' style='display:block'>Everything you held on that day" + (C ? ", with what you paid for all of it" : "") + ". Not counted as a new deposit</span></span><input type='checkbox' id='buyO' style='width:24px;height:24px;flex:none;accent-color:var(--gold)'" + (n.o ? " checked" : "") + "></label><p id='buyS' class='bad' style='min-height:22px;margin-top:6px'></p><button class='btn wide'>Save</button>" + (b ? "<button type='button' class='btn line wide' id='buyX' style='margin-top:8px'>Delete</button>" : "") + "</form>");
+  var keep = function (list, t) { var was = clean(bought(pot)), save = function (x) { var o = {}; o[C ? "coins" : "buys"] = x; setPref(o); }; save(list); openPot(pot); toast(t, function () { save(was); if (dlg.open) openPot(pot); }); };
   $("buyF").addEventListener("submit", function (e) {
     e.preventDefault(); var d = $("buyD").value, o = $("buyO").checked, vt = $("buyV").value.trim(), ut = $("buyU").value.trim().replace(/,/g, ""), v = vt ? parseAmt(vt) : 0, u = ut ? (/^\d+(\.\d+)?$/.test(ut) ? +ut : null) : 0, bad = "";
-    if (!/^\d{4}-\d\d-\d\d$/.test(d) || d > todayKey()) bad = "Choose a day up to today."; else if (v == null || v < 0) bad = "The amount isn't a number, like 2500."; else if (u == null) bad = "The units aren't a number, like 33 or 33.5."; else if (o ? !u : !v) bad = o ? "Fill in how many units you had." : "Fill in what you paid."; else if (o && l.some(function (x) { return x.o && x.id !== id; })) bad = "You already wrote down the units you had before. Change that line instead.";
+    if (!/^\d{4}-\d\d-\d\d$/.test(d) || d > todayKey()) bad = "Choose a day up to today."; else if (v == null || v < 0) bad = "The amount isn't a number, like 2500."; else if (u == null) bad = "The " + (C ? "coins" : "units") + " aren't a number, like 33 or 33.5."; else if (o ? !u : !v) bad = o ? "Fill in how many " + (C ? "coins" : "units") + " you had." : "Fill in what you paid."; else if (o && l.some(function (x) { return x.o && x.id !== id; })) bad = "You already wrote down the " + (C ? "coins" : "units") + " you had before. Change that line instead.";
     if (bad) { $("buyS").textContent = bad; return; }
     var x = { id: b ? b.id : Date.now().toString(36), d: d }; if (v) x.v = v; if (u) x.u = u; if (o) x.o = 1; keep(l.filter(function (q) { return q.id !== x.id; }).concat(x), "Saved");
   });
   $("buyF").addEventListener("input", function () { $("buyS").textContent = ""; });
   if (b) $("buyX").addEventListener("click", function () { keep(l.filter(function (q) { return q.id !== b.id; }), "Deleted"); });
 }
-$("dlgIn").addEventListener("click", function (e) { var b = e.target.closest("[data-buy]"); if (b) openBuy(b.dataset.buy); });
+$("dlgIn").addEventListener("click", function (e) { var b = e.target.closest("[data-buy]"); if (b) openBuy(b.dataset.buy, b.dataset.bpot); });
+$("dlgIn").addEventListener("change", function (e) { if (e.target.dataset.set === "coin") { setPref({ coin: e.target.value }); openPot("crypto"); } });
 
 /* ---------- A big drop ----------
    When a pot fell by 4% or more between two counts without counting deposits: did its index fall, was it the dollar, and what was in the news */
@@ -879,17 +922,17 @@ function falls(pot) { return spans(pot).filter(function (s) { return s.r != null
 function lastFall() { var out = null; ["investments", "pension", "crypto"].forEach(function (p) { var l = spans(p), s = l[l.length - 1]; if (s && s.r != null && s.r <= (p === "crypto" ? -.15 : FALL) && monDiff(s.b, todayKey().slice(0, 7)) <= 1 && (!out || p === "investments")) out = out || { pot: p, s: s }; }); return out; }
 function openFall(pot, m) {
   var s = spans(pot).filter(function (x) { return x.b === m; })[0]; if (!s) return;
-  var k = under(follows(pot)), i1 = idx(k, s.b), i0 = idx(k, s.a), i = i1 && i0 ? i1 / i0 - 1 : null, N = idxName(k), ils = i != null && (hedged(k) || market.i[plain(k)].ils), fx = i != null ? rate(k, s.b) / rate(k, s.a) - 1 : 0, usd = i != null ? (1 + i) / (1 + fx) - 1 : 0, dep = s.dep.reduce(function (a, d) { return a + d[1]; }, 0), t, why;
-  if (i == null) { t = k ? "There are no market figures for this month yet" : "This pot isn't set to follow an index"; why = k ? "They are added a few hours after the month ends. Open this again when you're online." : "Choose what it follows under Months, and the next drop can be explained."; }
-  else if (i > s.r * .5) { t = "The " + N + " doesn't explain this drop"; why = "It made " + pc(i) + (hedged(k) ? " in dollars" : ils ? "" : " in shekels") + " in the same time. Check the number you typed, and whether money was taken out or a deposit was written down that didn't go in."; }
-  else if (!ils && fx < 0 && fx <= usd) { t = "Mostly the dollar, not the shares"; why = "The dollar lost " + pcU(fx) + " against the shekel, while the " + N + " made " + pc(usd) + " in dollars. Together that is " + pc(i) + " in shekels."; }
-  else { t = "The " + N + " fell too"; why = ils ? "It made " + pc(i) + (hedged(k) ? " in dollars. Your fund is hedged, so the dollar rate isn't the reason." : " in the same time.") : "It made " + pc(usd) + " in dollars and the dollar " + (fx < 0 ? "lost " : "gained ") + pcU(fx) + " against the shekel, so " + pc(i) + " in shekels."; if (Math.abs(s.r - i) > .025) why += " Yours fell " + pcU(s.r - i) + (s.r < i ? " more" : " less") + " than that."; }
+  var k = under(follows(pot)), i1 = idx(k, s.b), i0 = idx(k, s.a), i = i1 && i0 ? i1 / i0 - 1 : null, N = theName(k), Nc = N.charAt(0).toUpperCase() + N.slice(1), ils = i != null && (hedged(k) || market.i[plain(k)].ils), fx = i != null ? rate(k, s.b) / rate(k, s.a) - 1 : 0, usd = i != null ? (1 + i) / (1 + fx) - 1 : 0, dep = s.dep.reduce(function (a, d) { return a + d[1]; }, 0), t, why;
+  if (i == null) { t = k ? "There are no market figures for this month yet" : "This pot isn't set to follow an index"; why = k ? "They are added a few hours after the month ends. Open this again when you're online." : (pot === "crypto" ? "Choose your coin under Months, Your growth and the market" : "Choose what it follows under Months") + ", and the next drop can be explained."; }
+  else if (i > s.r * .5) { t = Nc + " doesn't explain this drop"; why = "It made " + pc(i) + (hedged(k) ? " in dollars" : ils ? "" : " in shekels") + " in the same time. Check the number you typed, and whether money was taken out or a deposit was written down that didn't go in."; }
+  else if (!ils && fx < 0 && fx <= usd) { t = "Mostly the dollar, not " + (pot === "crypto" ? "the coin" : "the shares"); why = "The dollar lost " + pcU(fx) + " against the shekel, while " + N + " made " + pc(usd) + " in dollars. Together that is " + pc(i) + " in shekels."; }
+  else { t = Nc + " fell too"; why = ils ? "It made " + pc(i) + (hedged(k) ? " in dollars. Your fund is hedged, so the dollar rate isn't the reason." : " in the same time.") : "It made " + pc(usd) + " in dollars and the dollar " + (fx < 0 ? "lost " : "gained ") + pcU(fx) + " against the shekel, so " + pc(i) + " in shekels."; if (Math.abs(s.r - i) > .025) why += " Yours fell " + pcU(s.r - i) + (s.r < i ? " more" : " less") + " than that."; }
   var h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + potOf(pot).name + ", " + monName(s.b, true) + "</div><h2>" + pc(s.r) + "</h2></div>" + X + "</div><p class='mute' style='margin-top:4px'>" + sgn(s.v1 - s.v0 - dep) + " ₪" + (potOf(pot).paid ? ", without counting what you put in" : "") + "</p><p style='margin-top:16px;font-size:19px;font-weight:900;line-height:1.25'>" + t + "</p><p style='margin-top:6px'>" + why + "</p>";
   /* one month is short for a long-term investor, so the longer view comes with it */
   var was = growP, far = [["12", "Over 12 months"], ["all", "Since you started"]].map(function (q) { growP = q[0]; var c = compare(pot); return c && c.n >= 12 ? line(q[1], "<b>" + pc(c.mine) + "</b>") : ""; }); growP = was; if (far[0] === far[1].replace("Since you started", "Over 12 months")) far.pop();
   h += "<div style='margin-top:12px'>" + far.join("") + "</div>";
   /* news of the index for a fall in the index, news of the shekel when the dollar did it */
-  var nk = market && market.news && market.news[plain(k)] ? plain(k) : "sp500", use = i == null || i > s.r * .5 ? [] : !ils && fx < 0 && fx <= usd ? ["fx", nk] : ils ? [nk] : [nk, "fx"], seen = {};
+  var nk = market && market.news && market.news[plain(k)] ? plain(k) : coin(k) ? "btc" : "sp500", use = i == null || i > s.r * .5 ? [] : !ils && fx < 0 && fx <= usd ? ["fx", nk] : ils ? [nk] : [nk, "fx"], seen = {};
   var news = use.map(function (q) { return market.news && market.news[q] && market.news[q][m]; }).filter(function (w) { return w && w.l.length; });
   if (use.length && Object.keys(market.news || {}).some(function (q) { return Object.keys(market.news[q]).length; })) h += "<h3 style='font-size:17px;font-weight:900;margin:20px 0 2px'>In the news that month</h3>" + (news.length ? news.map(function (w) { return w.l.filter(function (a) { return /^https:\/\//.test(a.u) && !seen[a.u] && (seen[a.u] = 1); }).map(function (a) { return "<a class='ln' style='display:block;color:inherit;text-decoration:none' target='_blank' rel='noopener noreferrer' href='" + esc(a.u) + "'><span dir='auto' style='display:block;font-weight:700'>" + esc(a.t) + "</span><span class='s mute'>" + esc(a.s) + ", " + dayText(a.d) + "</span></a>"; }).join(""); }).join("") + "<p class='s mute' style='margin-top:8px'>From the whole month, by Wikipedia's Current events (CC BY-SA 4.0), some shortened. It happened around the drop, which doesn't prove it caused it.</p>" : "<p class='mute'>Nothing about the markets was found for this month.</p>");
   openDlg(h + "<button class='btn line wide' data-close style='margin-top:16px'>Close</button>");
@@ -1908,7 +1951,7 @@ $("bkFile").addEventListener("change", function () {
     var x = (j.tx || []).filter(function (o) { return o && /^\d{4}-\d\d$/.test(o.id) && Array.isArray(o.rows) && o.rows.every(function (r) { return r && /^\d{4}-\d\d-\d\d$/.test(r.d) && typeof r.v === "number" && /^[eit]$/.test(r.k); }); });
     var s = (j.sets || []).filter(function (o) { return o && o.id === "main" && isN(o.goal) && typeof o.leaf === "number" && o.leaf >= 100; });
     n.forEach(function (o) { var q = o.parts; if (q && !(typeof q.fund === "number" && typeof q.checking === "number" && sumParts(q) === o.val)) delete o.parts; });
-    s.forEach(function (o) { if (!/^\d{4}-\d\d-\d\d$/.test(o.mmAt)) delete o.mmAt; if (!(o.askDay >= 1 && o.askDay <= 28)) delete o.askDay; if (o.buys) o.buys = (Array.isArray(o.buys) ? o.buys : []).filter(function (b) { return b && /^[\w-]+$/.test(b.id) && /^\d{4}-\d\d-\d\d$/.test(b.d) && (b.v == null || b.v >= 0) && (b.u == null || b.u >= 0); }).map(function (b) { var q = { id: b.id, d: b.d }; if (+b.v) q.v = +b.v; if (+b.u) q.u = +b.u; if (b.o) q.o = 1; return q; }); o.pays = (Array.isArray(o.pays) ? o.pays : []).filter(function (p) { return p && typeof p.id === "string" && typeof p.n === "string" && p.d >= 1 && p.d <= 31 && isN(p.v); }); });
+    s.forEach(function (o) { if (!/^\d{4}-\d\d-\d\d$/.test(o.mmAt)) delete o.mmAt; if (!(o.askDay >= 1 && o.askDay <= 28)) delete o.askDay; if (o.coin != null && !/^\w{1,12}$/.test(o.coin)) delete o.coin; ["buys", "coins"].forEach(function (K) { if (o[K]) o[K] = (Array.isArray(o[K]) ? o[K] : []).filter(function (b) { return b && /^[\w-]+$/.test(b.id) && /^\d{4}-\d\d-\d\d$/.test(b.d) && (b.v == null || b.v >= 0) && (b.u == null || b.u >= 0); }).map(function (b) { var q = { id: b.id, d: b.d }; if (+b.v) q.v = +b.v; if (+b.u) q.u = +b.u; if (b.o) q.o = 1; return q; }); }); o.pays = (Array.isArray(o.pays) ? o.pays : []).filter(function (p) { return p && typeof p.id === "string" && typeof p.n === "string" && p.d >= 1 && p.d <= 31 && isN(p.v); }); });
     putMany("nums", n); putMany("tx", x); putMany("sets", s);
     var y = (j.slips || []).filter(function (o) { return o && /^\d{4}-\d\d$/.test(o.id) && o.v && typeof o.v.gross === "number" && typeof o.v.net === "number" && Object.keys(o.v).every(function (k) { return typeof o.v[k] === "number" && SLIPF.some(function (f) { return f[0] === k; }); }) && [o.lines, o.cuts].every(function (l) { return l == null || (Array.isArray(l) && l.every(function (q) { return q && typeof q.n === "string" && typeof q.v === "number"; })); }); });
     putMany("att", (j.att || []).filter(function (o) { return o && /^\d{4}-\d\d$/.test(o.id) && Array.isArray(o.days) && o.days.length && o.days.every(function (x) { return x && /^\d{4}-\d\d-\d\d$/.test(x.d) && typeof x.h === "number" && [x.a, x.b].every(function (t) { return t == null || /^\d\d?:\d\d$/.test(t); }); }); }));
