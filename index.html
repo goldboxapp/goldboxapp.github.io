@@ -186,13 +186,13 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .lsay{display:flex;align-items:center;gap:10px;width:100%;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 12px;margin:4px 0 8px;font-weight:700;min-height:48px}.lsay span{flex:1;min-width:0}.lsay small{display:block;font-size:14px;font-weight:500}
 .lln{display:flex;align-items:center;gap:9px;min-height:30px;font-size:15.5px}.lln span{flex:1}
 /* keys and knob */
-#deck{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:6px;align-items:center;padding:14px 0 14px}
+#deck{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:14px;align-items:center;padding:14px 0 14px}
 .keys{display:grid;gap:10px}
 .keys button{display:block;position:relative;background:var(--key);color:var(--ink);border-radius:13px;min-height:51px;padding:5px 12px;box-shadow:0 5px 0 var(--edge);font-size:15px;line-height:1.3;font-weight:700}
 .keys button span{display:block;white-space:nowrap}.keys b{display:block;font-size:15px;font-weight:600;white-space:nowrap}.keys .gl{position:absolute;right:11px;top:8px}
 .keys button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}.keys button:disabled{opacity:.55}
-#knob{touch-action:none;cursor:grab;border-radius:24px;user-select:none;-webkit-user-select:none;max-width:236px;width:100%;margin:0 auto;text-align:center}#knob:active{cursor:grabbing}#knob svg{display:block;width:100%;overflow:visible}
-#mach.turning .face,#mach.turning .keys{opacity:.4}#knob p{font-size:14px;font-weight:600;margin-top:2px}#knob text{font:600 14px Barlow,system-ui,sans-serif;fill:var(--ink);text-anchor:middle}#knob .yr{font-size:22px;font-weight:700}#knob .on{font-weight:800;fill:var(--accent)}
+#knob{touch-action:pan-y;cursor:grab;border-radius:24px;user-select:none;-webkit-user-select:none;width:100%;text-align:center}#knob:active{cursor:grabbing}#knob svg{display:block;width:100%;overflow:visible}
+#mach.turning .face,#mach.turning .keys{opacity:.4}#knob p{font-size:14px;line-height:1.25;font-weight:600;margin-top:4px}#knob text{font:600 20px Barlow,system-ui,sans-serif;fill:var(--ink);text-anchor:middle}#knob .yr{font-size:28px;font-weight:700}#knob .on{font-weight:800;fill:var(--accent)}
 nav{position:fixed;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:3}
 nav div{max-width:536px;margin:0 auto;display:flex;gap:6px;background:#24272B;border-radius:18px;padding:7px;box-shadow:0 0 0 1px #0002,0 6px 18px #0004}
 nav button{flex:1;height:50px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:12px;background:#3A3E44;color:#fff;font-size:16px;font-weight:700}
@@ -206,7 +206,7 @@ nav [aria-current]{background:#C9D6BC;color:#18220F}
 #view-settings summary>.v{background:#C9D6BC;color:#18220F;border-radius:6px;padding:9px 10px;font-weight:700;max-width:48%;line-height:1.2;text-align:center}#view-settings summary>.v:empty{display:none}#view-settings details details .v{background:none;color:var(--mute);padding:0}
 [data-theme=night] #view-settings .grp>details>summary>.v{background:#16210F;color:#C8EBA0}
 .flat{padding:0}
-@media(max-width:350px){#mach{padding:8px 8px 0}#view-settings{margin:0 8px}#view-settings .grp{margin:0 8px 4px}.disp{padding:7px}.lcd{padding:4px 9px 10px}#lnav{margin-left:-9px}#lnav .ico{width:30px}#lnav .pick{min-width:0;font-size:15px}#deck{grid-template-columns:128px minmax(0,1fr);gap:2px}.keys button{padding:7px 9px;font-size:14px}.keys b{font-size:14px}.keys .gl{width:18px;height:18px;right:8px}nav{left:8px;right:8px}nav button{font-size:14.5px;gap:5px}.lcd .cd{height:48px}.lcd .cd .am{font-size:12px;letter-spacing:0}#goalBar{font-size:13px}.lcd #kicker{font-size:15.5px}#side{font-size:13px}}
+@media(max-width:350px){#mach{padding:8px 8px 0}#view-settings{margin:0 8px}#view-settings .grp{margin:0 8px 4px}.disp{padding:7px}.lcd{padding:4px 9px 10px}#lnav{margin-left:-9px}#lnav .ico{width:30px}#lnav .pick{min-width:0;font-size:15px}#deck{grid-template-columns:minmax(0,1fr) 138px;gap:10px}.keys button{padding:7px 9px;font-size:14px}.keys b{font-size:14px}.keys .gl{width:18px;height:18px;right:8px}nav{left:8px;right:8px}nav button{font-size:14.5px;gap:5px}.lcd .cd{height:48px}.lcd .cd .am{font-size:12px;letter-spacing:0}#goalBar{font-size:13px}.lcd #kicker{font-size:15.5px}#side{font-size:13px}}
 @media(min-width:900px){.wrap{max-width:none;display:grid;grid-template-columns:396px minmax(0,560px);grid-template-rows:auto 1fr;justify-content:center;column-gap:20px;padding:20px}#banner{grid-column:1/-1;margin:0 12px 12px}#mach{grid-column:1;grid-row:2;align-self:start;position:sticky;top:min(12px,calc(100vh - var(--mh,0px) - 12px));background:var(--body);border-radius:30px;padding:16px 14px 16px;box-shadow:0 6px 0 var(--edge)}main{grid-column:2;grid-row:2;padding-bottom:40px}nav{position:static}nav div{box-shadow:none}[data-view=settings] .disp{border-radius:22px;padding-bottom:14px}[data-view=settings] nav{margin-top:16px}#view-settings{border-radius:22px;padding-top:14px}body{background:var(--desk)}}
 /* Payslip shows one part at a time (.pane), with tiles to the parts behind it */
 .pback{display:flex;align-items:center;gap:2px;min-height:44px;margin:-4px 12px 4px 8px;font-weight:700}.pback svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -724,7 +724,7 @@ function jump(el) { if (!el) return; if (el.tagName === "DETAILS") el.open = tru
 
 /* The knob. v: what it points at, a month or a day. face(v): { ticks [{t label or "", v what it leads to, or ""}], at the tick it points at, mid what stands in the middle, text }. next(v, n): one further or back, also past the last tick, "" when there is nothing there.
    peek(v): writes only the big number and the line under it. go(v): draws the whole tab for it.
-   Turn it by dragging, tap a mark to go straight to it, or use the arrow keys. A tap on the middle opens the window with all years and months.
+   Turn it by dragging, with a finger starting sideways so that a swipe up or down still scrolls, tap a mark to go straight to it, or use the arrow keys. A tap on the middle opens the window with all years and months.
    Drawing a whole tab takes too long to do at every tick, so while it turns only the pointer, the marks, the month and the big number change. The rest follows once it rests or is let go */
 var knob = { ticks: [], at: 0 }, turn = null;
 function kAng(i) { return -225 + 270 * i / Math.max(1, knob.ticks.length - 1); }
@@ -735,10 +735,10 @@ function setKnob(o) {
 function paintKnob(v) {
   var o = Object.assign(knob, knob.face(v)), P = function (r, a) { return (118 + r * Math.cos(a * Math.PI / 180)).toFixed(1) + " " + (112 + r * Math.sin(a * Math.PI / 180)).toFixed(1); }, h = "", a = kAng(o.at);
   o.ticks.forEach(function (t, i) {
-    var on = i === o.at, b = kAng(i), q = P(102, b).split(" ");
-    h += "<path d='M" + P(82, b) + "L" + P(on ? 91 : 87, b) + "' stroke='" + (on ? "#FF5A1F" : "var(--ink)") + "' stroke-width='" + (on ? 5 : 2.5) + "' stroke-linecap='round'" + (t.v ? "" : " opacity='.3'") + "/>" + (t.t || on && t.n ? "<text x='" + q[0] + "' y='" + (+q[1] + 5) + "'" + (on ? " class='on'" : "") + (t.v ? "" : " opacity='.6'") + ">" + (t.t || t.n) + "</text>" : "");
+    var on = i === o.at, b = kAng(i), q = P(106, b).split(" ");
+    h += "<path d='M" + P(82, b) + "L" + P(on ? 91 : 87, b) + "' stroke='" + (on ? "#FF5A1F" : "var(--ink)") + "' stroke-width='" + (on ? 5 : 2.5) + "' stroke-linecap='round'" + (t.v ? "" : " opacity='.3'") + "/>" + (t.t || on && t.n ? "<text x='" + q[0] + "' y='" + (+q[1] + 7) + "'" + (on ? " class='on'" : "") + (t.v ? "" : " opacity='.6'") + ">" + (t.t || t.n) + "</text>" : "");
   });
-  h += "<circle cx='121' cy='120' r='73' fill='var(--edge)'/><circle cx='118' cy='112' r='73' fill='var(--key)'/><circle cx='118' cy='112' r='64' fill='var(--dial)'/><path id='kPtr' d='M" + P(38, a) + "L" + P(56, a) + "' stroke='#FF5A1F' stroke-width='9' stroke-linecap='round'/><text class='yr' x='118' y='120'>" + o.mid + "</text>";
+  h += "<circle cx='121' cy='120' r='73' fill='var(--edge)'/><circle cx='118' cy='112' r='73' fill='var(--key)'/><circle cx='118' cy='112' r='64' fill='var(--dial)'/><path id='kPtr' d='M" + P(50, a) + "L" + P(58, a) + "' stroke='#FF5A1F' stroke-width='9' stroke-linecap='round'/><text class='yr' x='118' y='122'>" + o.mid + "</text>";
   $("knobIn").innerHTML = "<svg viewBox='0 0 236 206' aria-hidden='true'>" + h + "</svg><p>" + o.say + "</p>"; if (turn) aimKnob();
   var K = $("knob"); K.setAttribute("aria-label", o.say); K.setAttribute("aria-valuemin", 1); K.setAttribute("aria-valuemax", o.ticks.length); K.setAttribute("aria-valuenow", o.at + 1); K.setAttribute("aria-valuetext", o.text || "");
 }
@@ -754,7 +754,7 @@ function monKnob(m, list, go, say, peek) {
   } });
 }
 (function () {
-  var K = $("knob"), from = null, was = 0, moved = false, box = null;
+  var K = $("knob"), from = null, was = 0, moved = false, box = null, tap = false;
   /* box: where the knob was when it was grabbed. A month with more weeks makes the display taller and would throw the angle off */
   var ang = function (e) { var b = box, s = b.width / 236; return { a: Math.atan2(e.clientY - b.top - 112 * s, e.clientX - b.left - 118 * s) * 180 / Math.PI, r: Math.hypot(e.clientY - b.top - 112 * s, e.clientX - b.left - 118 * s) / s }; };
   /* once a frame, however fast it is turned: goes over every mark passed, and shows the last one */
@@ -765,9 +765,12 @@ function monKnob(m, list, go, say, peek) {
     paintKnob(turn.v); knob.peek(turn.v); $("mach").classList.add("turning"); var p = $("lnav").querySelector(".pick"); if (p) p.textContent = monName(turn.v.slice(0, 7), true);
     clearTimeout(turn.rest); turn.rest = setTimeout(settle, 160);
   };
-  K.addEventListener("pointerdown", function (e) { if (e.button) return; from = [e.clientX, e.clientY]; box = K.querySelector("svg").getBoundingClientRect(); was = ang(e).a; moved = false; try { K.setPointerCapture(e.pointerId); } catch (x) {} });
+  K.addEventListener("pointerdown", function (e) { if (e.button) return; from = [e.clientX, e.clientY]; box = K.querySelector("svg").getBoundingClientRect(); was = ang(e).a; moved = false; tap = e.pointerType === "touch" && ang(e).r > 80; try { K.setPointerCapture(e.pointerId); } catch (x) {} });
   K.addEventListener("pointermove", function (e) {
-    if (!from) return; if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 6) return; if (!moved) turn = { v: knob.v, sum: 0, view: view, wait: 0, rest: 0 }; moved = true; if (!turn) return;
+    if (!from) return; if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 6) return;
+    /* a finger that starts up or down is scrolling the page (touch-action: pan-y), and one beside the round part never turns it */
+    if (!moved && e.pointerType === "touch" && (tap || Math.abs(e.clientY - from[1]) > Math.abs(e.clientX - from[0]))) { from = null; return; }
+    if (!moved) turn = { v: knob.v, sum: 0, view: view, wait: 0, rest: 0 }; moved = true; if (!turn) return;
     var a = ang(e).a, d = a - was; if (d > 180) d -= 360; if (d < -180) d += 360; was = a; turn.sum += d; if (!turn.wait) turn.wait = requestAnimationFrame(run);
   });
   /* let go: the last movement counts too, and the pointer goes onto its mark */
@@ -777,7 +780,8 @@ function monKnob(m, list, go, say, peek) {
     var best = -1, gap = 999; knob.ticks.forEach(function (t, i) { var d = Math.abs(((p.a - kAng(i)) % 360 + 540) % 360 - 180); if (d < gap) { gap = d; best = i; } });
     if (best >= 0 && gap < 20 && knob.ticks[best].v && best !== knob.at) knob.go(knob.ticks[best].v);
   });
-  K.addEventListener("pointercancel", done);
+  /* the browser took the finger over to scroll: back to where the knob was */
+  K.addEventListener("pointercancel", function () { from = null; if (!turn) return; var v = turn.v; endTurn(); if (v !== knob.v) renderAll(); else paintKnob(v); });
   K.addEventListener("keydown", function (e) { var n = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!n || !knob.step) return; e.preventDefault(); knob.step(n); });
 })();
 
