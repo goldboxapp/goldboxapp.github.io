@@ -151,7 +151,7 @@ i.ask{background:var(--gold);border-radius:2px;transform:rotate(45deg)}i.out{bac
 <div id="banner" class="card row" hidden><span id="bannerMsg">Sign in to keep your numbers safe and see them on every device.</span><button class="btn" data-signin>Sign in</button></div>
 <main>
 <section id="view-calendar" hidden><div id="calen"></div></section>
-<section id="view-months" hidden><div class="seg" id="lens"><button data-l="all">Everything</button><button data-l="long">Long-term only</button></div><div id="pots" class="pots" style="padding-top:12px"></div><div id="goalBar" class="card" hidden></div><div class="card" id="fall" style="padding:12px 16px" hidden></div><div class="card row" id="due"></div><div id="months"></div></section>
+<section id="view-months" hidden><div class="seg" id="lens"><button data-l="all">Everything</button><button data-l="long">Long-term only</button></div><div id="pots" class="pots" style="padding-top:12px"></div><div id="goalBar" class="card" hidden></div><div class="card" id="fall" style="padding:12px 16px" hidden></div><div class="card row" id="due"></div><div class="card" id="safe" style="padding:12px 16px" hidden></div><div id="months"></div></section>
 <section id="view-spending" hidden><div id="spend"></div></section>
 <section id="view-slip" hidden><div id="slip"></div></section>
 <section id="view-settings" hidden style="padding-top:14px">
@@ -206,7 +206,7 @@ function parseAmt(s) {
          paid = what was put in during m itself; parts = {fund, checking}, the two halves of the bank's val.
          Everywhere else the app speaks of the month a number is about: see rowOf.
    tx:   one month of MoneyManager {id: "2026-12", rows: [{d, t, a, c, s, n, v, k}]}. k = e spent, i earned, t moved between own accounts.
-   sets: one document "main" {goal, leaf (not used since v15), askDay, pays, mmAt, inv, invH, penIs, penH, buys, vs, also, coin, coins, feeB, feeD (the pension's fees in %, a year on the balance and on each deposit)}. pays = what leaves the bank by itself [{id, n name, d day, v? amount}]. */
+   sets: one document "main" {goal, leaf (not used since v15), askDay, pays, mmAt, inv, invH, penIs, penH, buys, vs, also, coin, coins, fundName, fundMoved, feeB, feeD (the pension's fees in %, a year on the balance and on each deposit)}. pays = what leaves the bank by itself [{id, n name, d day, v? amount}]. */
 var POTS = [
   { id: "investments", name: "Investments", long: true, paid: true },
   { id: "pension", name: "Pension", long: true, paid: true },
@@ -584,7 +584,7 @@ function renderTop(r) {
   $("pots").innerHTML = POTS.map(function (p) { return "<button data-pot='" + p.id + "'" + (lens === "long" && !p.long ? " style='opacity:.5'" : "") + "><span class='s mute'><i style='background:var(--" + p.id + ")'></i>" + p.name + "</span><b>" + fmt(r ? r.v[p.id] : 0) + "</b></button>"; }).join("");
   var g = $("goalBar"), part = P.goal ? Math.max(0, Math.min(1, total / P.goal)) : 0; g.hidden = !P.goal || !r;
   g.innerHTML = "<div class='row'><span>Your goal, " + fmt(P.goal) + " ₪</span><b>" + (hidden ? "•••" : Math.floor(part * 100) + "%") + "</b></div>" + (hidden ? "" : "<div class='track'><i style='background:var(--gold);width:" + (part * 100).toFixed(1) + "%'></i></div>");
-  renderDue();
+  renderDue(); var sf = safeCard(r); $("safe").innerHTML = sf; $("safe").hidden = !sf;
 }
 function dayText(d) { var p = d.split("-"); return +p[2] + " " + MN[p[1] - 1]; }
 function names(l) { var n = l.map(function (x, i) { var t = askName(x.a); return i && x.a !== MM ? t.charAt(0).toLowerCase() + t.slice(1) : t; }); return n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0]; }
@@ -650,12 +650,65 @@ function openPot(id) {
   var gc = p.paid ? compare(id) : null; if (gc) h += line("Grew since " + monName(gc.from, true), "<b>" + pc(gc.mine) + "</b>", gc.idx != null ? "The " + idxName(gc.k) + " made " + pc(gc.idx) + (hedged(gc.k) ? " in dollars, and this money is hedged" : " in shekels" + (id === "pension" ? ", with the dollar in it. Your pension isn't hedged" : "")) : "");
   if (id === "crypto") h += coinHtml(s);
   if (id === "investments" || id === "crypto") h += buysHtml(id, r);
-  if (id === "bank" && r && r.parts) h += "<div style='margin-top:14px'>" + PARTS.map(function (q) { return line(q.name, "<b>" + fmt(r.parts[q.id]) + "</b>"); }).join("") + "</div>";
+  if (id === "bank" && r && r.parts) h += "<div style='margin-top:14px'>" + PARTS.map(function (q) { return line(q.name, "<b>" + fmt(r.parts[q.id]) + "</b>", q.id === "fund" ? "Your emergency money" : "What you spend from"); }).join("") + "</div>";
   if (s.length > 1) h += "<div style='margin-top:" + (p.paid && L.paid ? 8 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { return line(monName(x.m), "<b>" + fmt(x.v[id]) + "</b>", x.d ? chg(x.d[id]) + inOut(x, id) : ""); }).join(""), { cls: "in" }) + "</div>";
   h += "<button class='btn wide' id='potEdit' style='margin-top:14px'>Update " + p.name.toLowerCase() + "</button>";
   openDlg(h);
   $("potEdit").addEventListener("click", function () { var t = todayKey(), m = t.slice(0, 7), back = +t.slice(8) <= 15 ? monAdd(m, -1) : m; /* early in a month you are still filling in the one before */ askNext(ASKS.filter(function (a) { return a.pot === id; }).map(function (a) { return { a: a, m: back }; })); });
 }
+
+/* ---------- Emergency money ----------
+   The money market fund grows from interest only and isn't touched, so it has its own card. It stays a part of the bank, and of the total.
+   A month that rose or fell more than interest could is asked about, and stays out of the interest unless the answer is that it was interest:
+   sets.main.fundMoved = {"2026-12": true money was moved, false it was interest}. fundName = the fund's name, typed in the app only. */
+function safe() {
+  var l = series().filter(function (x) { return x.parts; }); if (!l.length) return null;
+  var z = l[l.length - 1], said = pref().fundMoved || {}, now = todayKey().slice(0, 7), mm = (pref().mmAt || "").slice(0, 7), full = mm && mm < now ? mm : now;
+  var o = { l: l, from: l[0].m, m: z.m, v: z.parts.fund, up: 0, r: 1, n: 0, ask: [], moved: [] };
+  l.slice(1).forEach(function (x, i) {
+    var was = l[i].parts.fund, d = x.parts.fund - was, n = monDiff(l[i].m, x.m), odd = was > 0 ? d / was > .01 * n || d / was < -.002 * n : d !== 0;
+    if (odd && said[x.m] !== false) { (said[x.m] ? o.moved : o.ask).push({ m: x.m, d: d }); return; }
+    o.up += d; if (was > 0) { o.r *= 1 + d / was; o.n += n; }
+  });
+  /* whole months only: the one still running, or cut off by the last MoneyManager file, would look too cheap */
+  var e = tx.map(function (x) { return x.id; }).filter(function (m) { return m < full; }).sort().map(flow).filter(function (f) { return f.e > 0; }).slice(-6);
+  if (e.length) { o.spend = e.reduce(function (t, f) { return t + f.e; }, 0) / e.length; o.ns = e.length; }
+  var pay = slips.filter(function (x) { return x.v.net > 0; }).sort(function (x, y) { return x.id < y.id ? -1 : 1; }).slice(-6).map(function (x) { return x.v.net; });
+  if (pay.length) { o.pay = median(pay); o.np = pay.length; }
+  return o;
+}
+function covers(v, by) { var n = v / by; return hidden ? "•••" : n >= 10 ? String(Math.round(n)) : n.toFixed(1).replace(/\.0$/, ""); }
+function safeCard(r) {
+  if (!r || !r.has.bank && !r.v.bank) return "";
+  var o = safe(); if (!o) return "<div class='row'><span><b style='display:block'>Emergency money</b><span class='s mute'>Fill in the two parts of your bank to see it grow here</span></span><button class='btn line' style='flex:none' data-safe='ask'>Add</button></div>";
+  var nm = pref().fundName || "", t = []; if (o.spend) t.push(covers(o.v, o.spend) + " months of spending"); if (o.pay) t.push(covers(o.v, o.pay) + " months of pay");
+  return "<button class='row' style='width:100%;min-height:44px;text-align:left' data-safe='open'><span><b style='display:block'>Emergency money</b>" + (nm ? "<span class='s mute' dir='auto' style='display:block;text-align:left'>" + esc(nm) + "</span>" : "") + "<span class='s mute'>" + (t.length ? "Covers " + t.join(", or ") : "Your money market fund") + "</span>" + (o.ask.length ? "<span class='s' style='display:block;text-decoration:underline'>Did you move money in " + monName(o.ask[0].m) + "?</span>" : "") + "</span><span style='text-align:right;flex:none'><b style='display:block;font-size:20px'>" + fmt(o.v) + "</b>" + (o.n ? "<span class='s'>" + chg(o.up) + " <span class='mute'>interest</span></span>" : "") + "</span></button>";
+}
+function openSafe() {
+  var o = safe(); if (!o) return; var l = o.l.slice(-24), nm = pref().fundName || "";
+  var h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>Emergency money</div><h2 style='font-size:36px'>" + fmt(o.v) + " ₪</h2></div>" + X + "</div><p class='mute' style='margin-top:4px'>Your money market fund at the end of " + monName(o.m) + ". It's part of your bank, but it isn't for spending.</p>";
+  if (l.length > 1) h += bars(l.map(function (x) { return x.parts.fund; }), "var(--bank)", "Emergency money by month") + "<div class='row s mute'><span>" + monName(l[0].m) + "</span><span>" + monName(o.m) + "</span></div>";
+  h += "<div style='margin-top:14px'>";
+  if (o.spend) h += line("Months of spending", "<b>" + covers(o.v, o.spend) + "</b>", "You spend " + fmt(o.spend) + " a month" + (o.ns > 1 ? ", the average of your last " + o.ns + " full months" : ", from your last full month"));
+  if (o.pay) h += line("Months of pay", "<b>" + covers(o.v, o.pay) + "</b>", "You take home " + fmt(o.pay) + " a month" + (o.np > 1 ? ", going by your last " + o.np + " payslips" : ", going by your payslip"));
+  if (!o.spend) h += "<p class='s mute' style='padding:8px 0'>Add your MoneyManager file to see how many months of spending it covers.</p>";
+  if (!o.pay) h += "<p class='s mute' style='padding:8px 0'>Add a payslip to see how many months of pay it is.</p>";
+  if (o.n) h += line("Interest since " + monName(o.from, true), "<b>" + chg(o.up) + "</b>", hidden ? "" : "It grew " + ((o.r - 1) * 100).toFixed(2) + "%") + line(o.n < 12 ? "A year at this pace" : "A year on average", "<b>" + (hidden ? "•••" : ((Math.pow(o.r, 12 / o.n) - 1) * 100).toFixed(1) + "%") + "</b>", o.n < 6 ? "From only " + count(o.n, "month") + ", so it can still change a lot" : "");
+  else if (o.l.length < 2) h += "<p class='s mute' style='padding:8px 0'>Interest shows from the second month you fill in.</p>";
+  h += o.moved.map(function (x) { return line("Moved in " + monName(x.m, true), "<button class='btn line' style='height:44px;flex:none' data-moved='" + x.m + "' data-is='0'>It was interest</button>", sgn(x.d) + ", not counted as interest"); }).join("") + "</div>";
+  h += o.ask.map(function (x) { return "<div class='mf'><b>Did you move money in " + monName(x.m, true) + "?</b><p class='mute' style='margin:4px 0 10px'>It " + (x.d > 0 ? "rose by " : "fell by ") + fmt(Math.abs(x.d)) + ", more than interest usually does. It isn't counted as interest for now.</p><div class='row' style='gap:8px'><button class='btn line' style='flex:1' data-moved='" + x.m + "' data-is='1'>Yes, I moved it</button><button class='btn line' style='flex:1' data-moved='" + x.m + "' data-is='0'>No</button></div></div>"; }).join("");
+  h += "<label style='display:block;margin-top:14px'><span class='s mute'>Name of the fund, seen only by you</span><input id='safeN' dir='auto' maxlength='60' autocomplete='off' style='display:block;width:100%;height:46px;margin-top:6px' value='" + esc(nm) + "'></label>";
+  openDlg(h);
+  dlg.querySelectorAll("[data-moved]").forEach(function (b) { b.addEventListener("click", function () {
+    var was = pref().fundMoved || {}, n = Object.assign({}, was), y = dlg.scrollTop; n[b.dataset.moved] = b.dataset.is === "1"; setPref({ fundMoved: n }); openSafe(); dlg.scrollTop = y;
+    toast("Saved", function () { setPref({ fundMoved: was }); if (dlg.open && $("safeN")) openSafe(); });
+  }); });
+  $("safeN").addEventListener("change", function () { setPref({ fundName: $("safeN").value.trim() }); toast("Saved"); });
+}
+$("safe").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-safe]"); if (!b) return; if (b.dataset.safe === "open") { openSafe(); return; }
+  var s = series(), r = s[s.length - 1]; askNext([{ a: ASKS.filter(function (a) { return a.parts; })[0], m: r.m }]);
+});
 
 /* ---------- Growth, next to an index ----------
    market.json comes with the app and is the same for everyone, so asking for it says nothing about you:
@@ -2381,7 +2434,7 @@ $("bkFile").addEventListener("change", function () {
     var x = (j.tx || []).filter(function (o) { return o && /^\d{4}-\d\d$/.test(o.id) && Array.isArray(o.rows) && o.rows.every(function (r) { return r && /^\d{4}-\d\d-\d\d$/.test(r.d) && typeof r.v === "number" && /^[eit]$/.test(r.k); }); });
     var s = (j.sets || []).filter(function (o) { return o && o.id === "main" && isN(o.goal) && typeof o.leaf === "number" && o.leaf >= 100; });
     n.forEach(function (o) { var q = o.parts; if (q && !(typeof q.fund === "number" && typeof q.checking === "number" && sumParts(q) === o.val)) delete o.parts; });
-    s.forEach(function (o) { if (!/^\d{4}-\d\d-\d\d$/.test(o.mmAt)) delete o.mmAt; if (!(o.askDay >= 1 && o.askDay <= 28)) delete o.askDay; ["feeB", "feeD"].forEach(function (K) { if (!(o[K] >= 0 && o[K] <= 10 && typeof o[K] === "number")) delete o[K]; }); if (o.coin != null && !/^\w{1,12}$/.test(o.coin)) delete o.coin; ["buys", "coins"].forEach(function (K) { if (o[K]) o[K] = (Array.isArray(o[K]) ? o[K] : []).filter(function (b) { return b && /^[\w-]+$/.test(b.id) && /^\d{4}-\d\d-\d\d$/.test(b.d) && (b.v == null || b.v >= 0) && (b.u == null || b.u >= 0); }).map(function (b) { var q = { id: b.id, d: b.d }; if (+b.v) q.v = +b.v; if (+b.u) q.u = +b.u; if (b.o) q.o = 1; return q; }); }); o.pays = (Array.isArray(o.pays) ? o.pays : []).filter(function (p) { return p && typeof p.id === "string" && typeof p.n === "string" && p.d >= 1 && p.d <= 31 && isN(p.v); }); });
+    s.forEach(function (o) { if (!/^\d{4}-\d\d-\d\d$/.test(o.mmAt)) delete o.mmAt; if (!(o.askDay >= 1 && o.askDay <= 28)) delete o.askDay; ["feeB", "feeD"].forEach(function (K) { if (!(o[K] >= 0 && o[K] <= 10 && typeof o[K] === "number")) delete o[K]; }); if (o.coin != null && !/^\w{1,12}$/.test(o.coin)) delete o.coin; if (o.fundName != null && !(typeof o.fundName === "string" && o.fundName.length <= 60)) delete o.fundName; if (o.fundMoved != null && !(typeof o.fundMoved === "object" && Object.keys(o.fundMoved).every(function (k) { return /^\d{4}-\d\d$/.test(k) && typeof o.fundMoved[k] === "boolean"; }))) delete o.fundMoved; ["buys", "coins"].forEach(function (K) { if (o[K]) o[K] = (Array.isArray(o[K]) ? o[K] : []).filter(function (b) { return b && /^[\w-]+$/.test(b.id) && /^\d{4}-\d\d-\d\d$/.test(b.d) && (b.v == null || b.v >= 0) && (b.u == null || b.u >= 0); }).map(function (b) { var q = { id: b.id, d: b.d }; if (+b.v) q.v = +b.v; if (+b.u) q.u = +b.u; if (b.o) q.o = 1; return q; }); }); o.pays = (Array.isArray(o.pays) ? o.pays : []).filter(function (p) { return p && typeof p.id === "string" && typeof p.n === "string" && p.d >= 1 && p.d <= 31 && isN(p.v); }); });
     putMany("nums", n); putMany("tx", x); putMany("sets", s);
     var y = (j.slips || []).filter(function (o) { return o && /^\d{4}-\d\d$/.test(o.id) && o.v && typeof o.v.gross === "number" && typeof o.v.net === "number" && Object.keys(o.v).every(function (k) { return typeof o.v[k] === "number" && SLIPF.some(function (f) { return f[0] === k; }); }) && [o.lines, o.cuts].every(function (l) { return l == null || (Array.isArray(l) && l.every(function (q) { return q && typeof q.n === "string" && typeof q.v === "number"; })); }); });
     putMany("att", (j.att || []).filter(function (o) { return o && /^\d{4}-\d\d$/.test(o.id) && Array.isArray(o.days) && o.days.length && o.days.every(function (x) { return x && /^\d{4}-\d\d-\d\d$/.test(x.d) && typeof x.h === "number" && [x.a, x.b].every(function (t) { return t == null || /^\d\d?:\d\d$/.test(t); }); }); }));
