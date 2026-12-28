@@ -1400,10 +1400,10 @@ function openSlip(m, got) {
   var last = slips.filter(function (x) { return x.id < m && x.v.points != null; }).sort(function (a, b) { return a.id < b.id ? 1 : -1; })[0]; if (v.points == null && !s && last) v = Object.assign({}, v, { points: last.v.points });
   var more = SLIP.filter(function (g) { return g.more; }), grp = function (g) { return "<h3 class='gh'>" + g.t + "</h3>" + g.f.map(function (f) { return "<label class='fld'><span>" + f[1] + "<br><span class='s mute'><bdi>" + f[2] + "</bdi></span></span><input data-s='" + f[0] + "' inputmode='decimal' autocomplete='off' value='" + (v[f[0]] != null ? v[f[0]].toLocaleString("en-US", { maximumFractionDigits: 2 }) : "") + "'></label>"; }).join(""); };
   openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>Payslip for the work in</div><h2>" + monName(m, true) + "</h2></div>" + X + "</div>" +
-    (got ? "<p style='margin-top:8px'>" + (n ? count(n, "number") + " found in the file. Compare them with the payslip before you save." : "No numbers could be recognised in this file. Type them once, and Goldbox remembers where they are for next month.") + "</p>" : "<p class='mute' style='margin-top:8px'>Total pay and what was paid to your bank are needed. Leave out what you can't find, and it won't be checked.</p>") +
+    (got ? "<p style='margin-top:8px'>" + (n ? count(n, "number") + " found in the file. Compare them with the payslip before you save." + (got.left && got.left.length ? " Left empty, because the number found can't be right: " + got.left.map(function (k) { return SLIPF.filter(function (f) { return f[0] === k; })[0][1].toLowerCase(); }).join(", ") + "." : "") : "No numbers could be recognised in this file. Type them once, and Goldbox remembers where they are for next month.") + "</p>" : "<p class='mute' style='margin-top:8px'>Total pay and what was paid to your bank are needed. Leave out what you can't find, and it won't be checked.</p>") +
     "<form id='slipF'><label class='fld'><span>Month</span><select id='slipFM'>" + list.slice().reverse().map(function (k) { return "<option value='" + k + "'" + (k === m ? " selected" : "") + ">" + MN[k.slice(5) - 1].slice(0, 3) + " " + k.slice(0, 4) + "</option>"; }).join("") + "</select></label>" +
     SLIP.filter(function (g) { return !g.more; }).map(grp).join("") + "<details class='in'" + (more.some(function (g) { return g.f.some(function (f) { return v[f[0]] != null; }); }) ? " open" : "") + "><summary><span>More from the payslip</span></summary><div>" + more.map(grp).join("") + "</div></details>" +
-    (got ? "<button type='button' class='mute' id='slipRep' style='min-height:44px;text-decoration:underline'>Numbers missing? See a report for Claude</button>" : "") + (got && got.lines ? "<p class='mute' style='margin-top:12px'>Also found: " + got.lines.length + " pay lines that add up to total pay" + (got.cuts ? ", and " + got.cuts.length + " lines taken off" : "") + ".</p>" : "") +
+    (got ? "<p class='s mute' style='margin-top:12px'>Something wrong? Correct it above first. Then the report shows Claude where the right numbers stand, without the numbers.</p><button type='button' class='mute' id='slipRep' style='min-height:44px;text-decoration:underline'>See the report for Claude</button><br><button type='button' class='mute' id='slipForget' style='min-height:44px;text-decoration:underline'>Forget learned places and read it again</button>" : "") + (got && got.lines ? "<p class='mute' style='margin-top:12px'>Also found: " + got.lines.length + " pay lines that add up to total pay" + (got.cuts ? ", and " + got.cuts.length + " lines taken off" : "") + ".</p>" : "") +
     "<p id='slipS' role='alert' class='bad' style='margin-top:12px'></p><button class='btn wide' style='margin-top:8px'>Save and check</button></form>" + (s ? "<button class='btn wide' id='slipDel' style='background:none;color:var(--coralT);margin-top:6px'>Remove this payslip</button>" : ""));
   $("slipF").addEventListener("submit", function (e) {
     e.preventDefault(); var o = {}, bad = "", to = $("slipFM").value;
@@ -1417,7 +1417,8 @@ function openSlip(m, got) {
     if (adds(src.lines, o.gross)) doc.lines = src.lines; if (adds(src.cuts, o.gross - o.net)) doc.cuts = src.cuts; if (got) got.saved = to; put("slips", doc); closeDlg(); window.scrollTo(0, 0);
     toast("Saved " + monName(to), function () { if (old) put("slips", old); else delMany("slips", [to]); if (moved) put("slips", moved); });
   });
-  if (got) $("slipRep").addEventListener("click", function () { slipReport(got.page); });
+  if (got) $("slipRep").addEventListener("click", function () { var typed = {}; $("slipF").querySelectorAll("[data-s]").forEach(function (i) { var x = i.value.trim() ? parseAmt(i.value) : null; if (x != null) typed[i.dataset.s] = x; }); slipReport(got.page, "", { read: got.v, typed: typed }); });
+  if (got) $("slipForget").addEventListener("click", function () { var P = clean(pref()), a = P.slipSeen || {}, b = P.slipMap || {}, saved = got.saved, g; setPref({ slipSeen: {}, slipMap: {} }); g = gotOf(got.page); got.v = g.v; got.left = g.left; got.lines = g.lines; got.cuts = g.cuts; got.saved = saved; openSlip($("slipFM").value, got); toast("Learned places cleared", function () { setPref({ slipSeen: a, slipMap: b }); }); });
   if (s) $("slipDel").addEventListener("click", function () { var old = clean(s); delMany("slips", [m]); closeDlg(); toast("Removed " + monName(m), function () { put("slips", old); }); });
 }
 
@@ -1448,7 +1449,7 @@ function pdfPage(f, pass) {
   }).then(function (items) { if (!items.length) throw { say: "This file is a picture, so its numbers can't be read here. Use “Type the numbers”, or the PDF your employer sent." }; return pass.raw ? hebrew(items) : cells(pieces(hebrew(items))); })
   .catch(function (e) { throw e && e.say ? e : { say: stop ? "The file wasn't opened." : e && e.name === "InvalidPDFException" ? "That doesn't look like a PDF." : navigator.onLine === false ? "The reader needs the internet the first time. Try again when you're online, or type the numbers." : "This file couldn't be read. You can type the numbers instead." }; });
 }
-function gotOf(page) { var v = findSlip(page), l = fromLines(v, v.gross ? runOf(page, v.gross) : null), mm = slipMonth(page); return { v: v, page: page, lines: l, cuts: v.gross && v.net ? runOf(page, v.gross - v.net) : null, m: slipMonths().indexOf(mm) >= 0 ? mm : "" }; }
+function gotOf(page) { var v = findSlip(page), left = slipLeft, l = fromLines(v, v.gross ? runOf(page, v.gross) : null), mm = slipMonth(page); return { v: v, page: page, left: left.filter(function (k) { return v[k] == null; }), lines: l, cuts: v.gross && v.net ? runOf(page, v.gross - v.net) : null, m: slipMonths().indexOf(mm) >= 0 ? mm : "" }; }
 function readSlip(f, m) {
   slipSay("Reading the file…");
   pdfPage(f, {}).then(function (page) { var g = gotOf(page); slipSay(""); openSlip(g.m || m, g); }).catch(function (e) { slipSay(e.say || "This file couldn't be read. You can type the numbers instead.", true); });
@@ -1484,7 +1485,7 @@ function hebrew(items) {
 /* a file may write a whole line as one text: cut it at numbers and wide gaps, and work out where each part stands */
 function pieces(items) {
   var out = []; items.forEach(function (q) {
-    if (/\d/.test(q.s)) q.s = q.s.replace(/[−–](?=\s*\d)/g, "-").replace(/(\d)[−–](?=\s|$)/g, "$1-"); /* other signs for minus */
+    if (/\d/.test(q.s)) q.s = q.s.replace(/[−–](?=\s*\.?\d)/g, "-").replace(/(\d)[−–](?=\s|$)/g, "$1-"); /* other signs for minus */
     var one = q.w / Math.max(1, q.s.length), re = /[+-]?\d[\d,]*(?:\.\d+)?-?%?|(?:(?!\s{2}|[+-]?\d)[\s\S])+/g, z, l = [];
     if (/^\s*[+-]?[\d.,]+[-%₪\s]*$/.test(q.s) || (/\d[./]\d+[./]\d/.test(q.s) && q.s.length < 14) || (!/\s{2}/.test(q.s) && !/[א-תa-z]\W*\s+[+-]?\d|\d-?%?\s+\W*[א-תa-z]/i.test(q.s) && !/^[\d.,\s%-]+$/.test(q.s))) { out.push(q); return; }
     while ((z = re.exec(q.s))) { var t = z[0], a = z.index + t.length - t.replace(/^\s+/, "").length, s = t.trim(); if (s) l.push({ s: s, x: q.rtl ? q.x + q.w - (a + s.length) * one : q.x + a * one, y: q.y, w: s.length * one, h: q.h, p: q.p, rtl: q.rtl, cut: true }); }
@@ -1502,7 +1503,7 @@ function cells(items) {
   });
   out.forEach(function (c) {
     var a = c.l.map(function (q) { return q.s; }), t = a.join(""); c.s = t; c.r = a.slice().reverse().join(""); delete c.l;
-    var z = /^([+-]?)(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(-?)$/.exec(t.replace(/[₪\s%]/g, "")); if (z && /%/.test(t)) c.pc = true; if (z) c.n = +(z[2].replace(/,/g, "") + (z[3] || "")) * (z[1] === "-" || z[4] ? -1 : 1);
+    var z = /^([+-]?)(\d{1,3}(?:,\d{3})+|\d+|(?=\.\d))(\.\d+)?(-?)$/.exec(t.replace(/[₪\s%]/g, "")); if (z && /%/.test(t)) c.pc = true; if (z) c.n = +((z[2].replace(/,/g, "") || "0") + (z[3] || "")) * (z[1] === "-" || z[4] ? -1 : 1);
   });
   var byRow = {}, more = []; out.forEach(function (c) { if (c.n == null) { var k = Math.round(c.y); (byRow[k] = byRow[k] || []).push(c); } });
   Object.keys(byRow).forEach(function (k) {
@@ -1520,22 +1521,22 @@ var FIND = {
   tax: [/^מסהכנסה$/, /^ניכוימסהכנסה/], ni: [/^(דמי)?ביטוחלאומי$/, /^בטוחלאומי$/, /^(ניכוי)?(ב|ביט)ל(אומי)?$/], health: [/^(ניכוי)?(דמי|מס|ביטוח|בטוח|ב|ביט)?(ביטוח)?(ה)?בריאות(ממלכתי)?$/],
   penE: [/^(תגמולי|תגמולים|פנסיה|קרןפנסיה|גמל|קצבה)(ל)?(פנסיה)?(ניכוי)?עובד$/], penR: [/^(תגמולי|תגמולים|פנסיה|קרןפנסיה|גמל|קצבה)(פנסיה)?(הפרשת)?(מעסיק|מעביד)$/], sev: [/^(הפרשה)?(ל)?פיצויים(מעסיק|מעביד)?$/, /^פיצויי(פיטורין|פיטורים)$/],
   studyE: [/^(קרן)?(ה)?(השתלמות|קהש|קהל)(ניכוי)?עובד$/], studyR: [/^(קרן)?(ה)?(השתלמות|קהש|קהל)(הפרשת)?(מעסיק|מעביד)$/], other: [/^(סהכ)?ניכויי(ם)?(אחרים|רשות)$/, /^ניכוייםאחרים$/],
-  taxable: [/^(סהכ)?(שכר|ברוטו|הכנסה)?(חייב|חייבת)(ב|ל)?מס(הכנסה)?$/, /^ברוטו(ל)?מס(הכנסה)?$/, /^הכנסהחייבת(במס)?$/], niPay: [/^(שכר|ברוטו|הכנסה)?(חייב|חייבת|ל)?(ב)?(ביטוחלאומי|בטוחלאומי|בל)$/, /^(שכר|ברוטו)(ל)?(ביטוחלאומי|בל)$/], penPay: [/^(שכר|משכורת|בסיס|ברוטו)(מבוטח|קובע)?(ל)?(פנסיה|קצבה|תגמולים|גמל|קופתגמל)$/, /^שכרמבוטח$/],
+  taxable: [/^(סהכ)?(שכר|ברוטו|הכנסה)?(חייב|חייבת)(ב|ל)?מס(הכנסה)?$/, /^ברוטו(ל)?מס(הכנסה)?$/, /^הכנסהחייבת(במס)?$/], niPay: [/^(שכר|ברוטו|הכנסה)(חייב|חייבת|ל)?(ב|ל)?(ביטוחלאומי|בטוחלאומי|בלאומי|בל)$/, /^ברוטו[א-ת]{0,8}לאומי$/, /^ברוטו[א-ת]{0,6}בריאות$/, /^(חייב|חייבת|ל)?(ב)?(ביטוחלאומי|בטוחלאומי|בל)$/], penPay: [/^(שכר|משכורת|בסיס|ברוטו)(מבוטח|קובע)?(ל)?(פנסיה|קצבה|תגמולים|גמל|קופתגמל)$/, /^שכרמבוטח$/],
   points: [/^(מספר|מס|סהכ|סך)?(נקודות|נקוד|נק|נקודת|נ)(ה)?(זיכוי|זכוי|זכות)$/],
   lackH: [], lack: [],
   phone: [/^(החזר|החזקת|אחזקת|הוצאות|שווי)?(ה)?(טלפון|טלפוןנייד|סלולר|סלולרי|נייד)$/], h125: [], p125: [], h150: [], p150: [], h150s: [], p150s: [], h200: [], p200: [],
-  base: [/^(משכורת|שכר)(ה)?(בסיס|יסוד|בסיסי|חודשית|חודשי)$/], job: [/^(היקף|חלקיות|אחוז)(ה)?משרה$/], days: [/^(ימי|ימים)(ה)?עבודה(בפועל|בחודש)?$/, /^ימיםבפועל$/, /^ימי(ם)?עב$/], hours: [/^שעות(ה)?עבודה(בפועל|בחודש)?$/, /^שעותבפועל$/, /^(ש|שע|שעות)עב(ודה)?$/], years: [/^(שנות)?ותק$/],
-  otH: [/^(כמות|מספר|סהכ)שעותנוספות$/], ot: [/^(תשלום|גמול)?שעותנוספות(גלובליות|גלובלי)?$/], travel: [/^(דמי|החזר|הוצאות)?(הוצאות)?נסיעות$/], bonus: [/^(בונוס|מענק|פרמיה)(חד)?(פעמי)?$/], recre: [/^(דמי)?הבראה$/], perks: [/^(סהכ)?(שווי|זקיפת|זקיפות)(הטבות|הטבה|שווי)?$/],
+  base: [/^(משכורת|שכר)(ה)?(בסיס|יסוד|בסיסי|חודשית|חודשי)$/], job: [/^(היקף|חלקיות|אחוז)(ה)?משרה$/], days: [/^(ימי|ימים)(ה)?עבודה(בפועל|בחודש)?$/, /^(ימי|ימים)(ה)?עבודהבפועל/, /^ימיםבפועל$/, /^ימי(ם)?עב$/], hours: [/^שעות(ה)?עבודה(בפועל|בחודש)?$/, /^שעות(ה)?עבודהבפועל/, /^שעותבפועל$/, /^(ש|שע|שעות)עב(ודה)?$/], years: [/^(שנות)?ותק$/],
+  otH: [/^(כמות|מספר|סהכ)שעותנוספות$/], ot: [/^(תשלום|גמול)?שעותנוספות(גלובליות|גלובלי)?$/], travel: [/^(דמי|החזר|הוצאות)?(הוצאות)?נסיע(ות|ה)$/], bonus: [/^(בונוס|מענק|פרמיה)(חד)?(פעמי)?$/], recre: [/^(דמי)?הבראה$/], perks: [/^(סהכ)?(שווי|זקיפת|זקיפות)(הטבות|הטבה|שווי)?$/],
   vacAdd: [/^(צבירת|צבירה|זכות|תוספת)(ימי)?חופשה?$/], vacUsed: [/^(ניצול|נוצלו?)(ימי)?חופשה?$/, /^חופשהשנוצלה$/], vacLeft: [/^יתרת(ימי)?חופשה?$/], sickUsed: [/^(ניצול|נוצלו?)(ימי)?מחלה$/], sickLeft: [/^יתרת(ימי)?מחלה$/],
   sickAdd: [/^(צבירת|צבירה|זכות|תוספת)(ימי)?מחלה$/],
-  yTaxable: [/^(שכר|ברוטו|הכנסה)?(חייב|חייבת|ל)?(ב)?מס(הכנסה)?מצטבר(ת)?$/], yTax: [/^(מסהכנסה|מס|ניכוימס)(מצטבר|ששולם)$/], rate: [/^(אחוז|שיעור)?(ה)?מס(ה)?שולי$/]
+  yTaxable: [/^(שכר|ברוטו|הכנסה)?(חייב|חייבת|ל)?(ב)?מס(הכנסה)?מצטבר(ת)?$/, /^ברוטולמס[א-ת]{0,6}$/], yTax: [/^(מסהכנסה|מס|ניכוימס)(מצטבר|ששולם)$/, /^מס(?!שולי)[א-ת]{0,6}$/], rate: [/^(אחוז|שיעור)?(ה)?מס(ה)?שולי$/]
 };
 /* the same facts kept as a table: a row name crossing a column name, either way round */
 var COLE = /^(ניכוי|הפרשת|תגמולי|חלק|סכום)?(ה)?עובד$/, COLR = /^(הפרשת|הפרשה|תגמולי|חלק|סכום|הפרשות)?(ה)?(מעסיק|מעביד)$/, ROWP = /(פנסיה|פנסיית|קצבה|מקפת|מבטחים|קופתגמל|ביטוחמנהלים)/, ROWS = /(השתלמות|קהש|קהל)/;
 var CROSS = {
   penE: [ROWP, COLE], penR: [ROWP, COLR], sev: [ROWP, /^(הפרשתפיצויים|פיצויים|לפיצויים|פיצוייםמעסיק)$/], penPay: [ROWP, /^(שכר|בסיס|משכורת|שכרמבוטח|שכרקובע|שכרלהפרשה|בסיסלהפרשה)$/], studyE: [ROWS, COLE], studyR: [ROWS, COLR],
-  vacAdd: [/^(ימי)?חופשה?$/, /^(צבירה|צבירהחודשית|צבירתחודש|נצבר|זכאות)$/], vacUsed: [/^(ימי)?חופשה?$/, /^(ניצול|נוצל|נוצלו|ניצולהחודש)$/], vacLeft: [/^(ימי)?חופשה?$/, /^יתרה(חדשה|נוכחית|לסוףחודש)?$/], sickUsed: [/^(ימי)?מחלה$/, /^(ניצול|נוצל|נוצלו|ניצולהחודש)$/], sickLeft: [/^(ימי)?מחלה$/, /^יתרה(חדשה|נוכחית|לסוףחודש)?$/],
-  sickAdd: [/^(ימי)?מחלה$/, /^(צבירה|צבירהחודשית|צבירתחודש|נצבר|זכאות)$/],
+  vacAdd: [/^(ימי)?חופשה?$/, /^(זיכויהחודש|צבירה|צבירהחודשית|צבירתחודש|נצבר|זכאות)$/], vacUsed: [/^(ימי)?חופשה?$/, /^(ניצול|נוצל|נוצלו|ניצולהחודש)$/], vacLeft: [/^(ימי)?חופשה?$/, /^יתרה(חדשה|נוכחית|לסוףחודש)?$/], sickUsed: [/^(ימי)?מחלה$/, /^(ניצול|נוצל|נוצלו|ניצולהחודש)$/], sickLeft: [/^(ימי)?מחלה$/, /^יתרה(חדשה|נוכחית|לסוףחודש)?$/],
+  sickAdd: [/^(ימי)?מחלה$/, /^(זיכויהחודש|צבירה|צבירהחודשית|צבירתחודש|נצבר|זכאות)$/],
   yTaxable: [/^(שכר|ברוטו|הכנסה)(חייב|חייבת|ל)?(ב)?מס(הכנסה)?$/, /^(סהכ)?מצטבר(שנתי)?$/], yTax: [/^מסהכנסה$/, /^(סהכ)?מצטבר(שנתי)?$/]
 };
 function crossed(page, k) {
@@ -1576,8 +1577,41 @@ function readable(c) {
 var SMALL = { lackH: 200, h125: 200, h150: 200, h150s: 200, h200: 200, job: 200, days: 31, hours: 400, years: 60, otH: 200, vacAdd: 60, vacUsed: 60, vacLeft: 300, sickAdd: 60, sickUsed: 60, sickLeft: 400, rate: 50 };
 var LEAST = { vacUsed: -60, sickUsed: -60, days: .5, hours: 10, base: 1000 };
 function mayBe(k, n) { return k === "points" ? n > 0 && n < 20 : n >= (LEAST[k] || (SMALL[k] ? 0 : -1e9)) && n <= (SMALL[k] || 1e9); }
+/* the same word standing under itself in several rows is a column, such as a department, not the name of a number */
+function isCol(page, t) { return page.filter(function (q) { return !q.joined && q.n == null && Math.abs(q.x - t.x) < 3 && q.s === t.s; }).length > 1; }
+/* a table of pay lines names its columns: quantity, rate, amount. rowIn gives a row's numbers by column, under the nearest such heading above it */
+function payHeads(page) {
+  if (page.heads) return page.heads; var has = function (c, re) { return c.n == null && says(c).some(function (t) { return re.test(t); }); };
+  return (page.heads = page.filter(function (c) { return !c.joined && has(c, /^כמות$/); }).map(function (c) { var row = page.filter(function (q) { return Math.abs(q.y - c.y) < 4 && q !== c; }), amt = row.filter(function (q) { return has(q, /^(סכום)?(ל)?תשלום$/) && q.x < c.x; }).sort(function (a, b) { return b.w - a.w; })[0]; return { y: c.y, q: c, a: amt || null, r: row.filter(function (q) { return !q.joined && has(q, /^תעריף$/); })[0] || null }; }));
+}
+function rowIn(page, y) {
+  var H = payHeads(page).filter(function (t) { return t.y < y - 4 && y - t.y < 260; }).sort(function (a, b) { return b.y - a.y; })[0]; if (!H) return null;
+  var at = function (c) { if (!c) return null; var l = page.filter(function (q) { return q.n != null && !q.joined && !q.pc && Math.abs(q.y - y) < 4 && q.x < c.x + c.w + 6 && q.x + q.w > c.x - 6; }); return l.length === 1 ? l[0].n : null; };
+  return { q: at(H.q), a: at(H.a), r: at(H.r) };
+}
+/* a list headed "totals so far" is about the year: its rows, down to the first wider gap */
+function sums(page) {
+  if (page.sums) return page.sums; var out = []; page.forEach(function (c) {
+    if (c.n != null || c.joined || !/[א-ת]\s+[א-ת]/.test(c.s) || !/מצטברים|םירבטצמ/.test(c.s) || page.some(function (q) { return q.n != null && Math.abs(q.y - c.y) < 3 && q.x < c.x && c.x - q.x - q.w < 60; })) return;
+    var y = c.y, l = page.filter(function (q) { return q.y > c.y + 2 && q.x < c.x + c.w + 20 && q.x + q.w > c.x - 20; }).sort(function (a, b) { return a.y - b.y; }); l.some(function (q) { if (q.y - y > 21) return true; y = Math.max(y, q.y); return false; }); out.push({ x: c.x - 20, r: c.x + c.w + 20, y: c.y, end: y });
+  }); return (page.sums = out);
+}
+function inSums(page, c) { return sums(page).some(function (s) { return c.y > s.y && c.y <= s.end + 1 && c.x >= s.x - 5 && c.x + c.w <= s.r + 5; }); }
+/* funds as a table: a column for what was taken from you and one for what the employer adds. A severance line is named so, or is the one with only an employer's part */
+function funds(page) {
+  var o = {}, is = function (c, re) { return c.n == null && says(c).some(function (t) { return re.test(t); }); }, put = function (k, n) { if (n > 0) o[k] = Math.round(((o[k] || 0) + n) * 100) / 100; };
+  page.forEach(function (E) {
+    if (E.joined || !is(E, /^הפרש(ת|ות)(ה)?(מעסיק|מעביד)$/) || inSums(page, E)) return; var W = page.filter(function (q) { return !q.joined && Math.abs(q.y - E.y) < 4 && q !== E && is(q, /^ניכוי/); })[0]; if (!W) return;
+    var col = function (c, y) { var l = page.filter(function (q) { return q.n != null && !q.pc && !q.joined && Math.abs(q.y - y) < 4 && q.x < c.x + c.w + 4 && q.x + q.w > c.x - 4; }); return l.length === 1 ? l[0].n : 0; }, last = E.y;
+    page.filter(function (c) { return !c.joined && c.n == null && c.y > E.y + 4 && /[א-ת]{2}/.test(c.s) && c.x > E.x + E.w; }).sort(function (a, b) { return a.y - b.y || b.w - a.w; }).forEach(function (c) {
+      if (c.y - last > 30 || c.done) return; if (is(c, /^סהכ/)) { last = -1e9; return; } var row = page.filter(function (q) { return !q.joined && q.n == null && Math.abs(q.y - c.y) < 4; }); if (row.some(function (q) { return q.seen === E; })) return; c.seen = E; last = c.y;
+      var t = row.reduce(function (a, q) { return a.concat(says(q)); }, []).join("|"), e = col(E, c.y), w = col(W, c.y); if (!e && !w) return;
+      if (/השתלמות|תומלתשה|קהש|קהל/.test(t)) { put("studyE", w); put("studyR", e); } else if (/פיצוי|יוציפ/.test(t) || (!w && !/תגמול|לומגת/.test(t))) put("sev", e); else { put("penE", w); put("penR", e); }
+    });
+  }); page.forEach(function (c) { delete c.seen; }); return o;
+}
 /* where the next label to the left starts: numbers past it belong to that label */
-function edgeOf(page, c) { return page.reduce(function (e, t) { return t !== c && !t.joined && t.n == null && Math.abs(t.y - c.y) < 4 && /[א-תa-z]{2}/i.test(t.s) && !says(t).some(function (s) { return /נוספ|שבת|שעות/.test(s); }) && t.x + t.w <= c.x + 1 ? Math.max(e, t.x) : e; }, -1e9); }
+function edgeOf(page, c) { return page.reduce(function (e, t) { return t !== c && !t.joined && t.n == null && Math.abs(t.y - c.y) < 4 && /[א-תa-z]{2}/i.test(t.s) && !says(t).some(function (s) { return /נוספ|שבת|שעות/.test(s); }) && !isCol(page, t) && t.x + t.w <= c.x + 1 ? Math.max(e, t.x) : e; }, -1e9); }
 /* the line for missing hours. Its numbers may be printed with a minus */
 function lackRows(page) {
   var out = []; page.forEach(function (c) { if (c.n != null || !says(c).some(function (t) { return /^(ניכוי|קיזוז)?(שעות)?(ה)?(חוסר|חיסור|איחור|איחורים)(שעות|בשעות)?$/.test(t); }) || out.some(function (o) { return Math.abs(o.y - c.y) < 4; })) return;
@@ -1591,22 +1625,48 @@ function rateRows(page, R, sat) {
     if (c.joined || !tag.test(c.s) || out.some(function (o) { return Math.abs(o.y - c.y) < 4; })) return;
     var row = page.filter(function (q) { return !q.joined && Math.abs(q.y - c.y) < 4; }), named = row.some(function (q) { return q.n == null && says(q).some(function (t) { return /נוספות|נוספת|^שנ$|^שענ|שבת/.test(t); }); });
     if (sat != null && sat !== row.some(function (q) { return q.n == null && says(q).some(function (t) { return /שבת/.test(t); }); })) return;
-    if (!named && !(/%/.test(c.s) && c.n == null)) return;
+    var T = !named && (c.pc || c.n == null) && rowIn(page, c.y); if (!named && !(/%/.test(c.s) && c.n == null) && !(T && T.q && T.a)) return;
     var edge = edgeOf(page, c); out.push({ y: c.y, nums: row.filter(function (q) { return q.n > 0 && q.x >= edge && !q.pc && q !== c && !(q.n === R || q.n === R / 100); }).sort(function (a, b) { return b.x - a.x; }) });
   });
   return out;
 }
 function findRate(page, R, map, base, sat) {
-  var u = R + (sat ? "s" : ""), rows = R === 100 ? lackRows(page) : rateRows(page, R, !!sat), kh = R === 100 ? "lackH" : "h" + u, kp = R === 100 ? "lack" : "p" + u, o = {}, at = function (k) { var x = map[k] && map[k].right, hit = null; if (x != null) rows.forEach(function (r) { r.nums.forEach(function (q) { if (Math.abs(q.x + q.w - x) < 14) hit = hit || q.n; }); }); return hit; }, H = at(kh), P = at(kp);
+  var u = R + (sat ? "s" : ""), rows = R === 100 ? lackRows(page) : rateRows(page, R, !!sat), kh = R === 100 ? "lackH" : "h" + u, kp = R === 100 ? "lack" : "p" + u, o = {}, at = function (k) { var x = map[k] && map[k].right, hit = null; if (x != null) rows.forEach(function (r) { r.nums.forEach(function (q) { if (Math.abs(q.x + q.w - x) < 14) hit = hit || q.n; }); }); return hit; }, H = at(kh), P = at(kp), fits = function (h, p) { var t = { base: base }; t[kh] = h; t[kp] = p; return !wrongs(t, true).length; };
+  if (rows.some(function (r) { var T = rowIn(page, r.y); return T && T.q && T.a; }) || (H != null && P != null && !fits(H, P))) H = P = null; /* a learned column that gives an impossible wage */
   if (H == null || P == null) rows.some(function (r) {
-    var best = null; r.nums.forEach(function (a) { r.nums.forEach(function (b) { r.nums.forEach(function (c) {
+    var best = null, T = rowIn(page, r.y); if (T && T.q > 0 && T.a > 0 && fits(T.q, T.a)) { H = T.q; P = T.a; return true; }
+    r.nums.forEach(function (a) { r.nums.forEach(function (b) { r.nums.forEach(function (c) {
       if (a === b || b === c || a === c || a.n > 200) return; [1, R / 100].forEach(function (k) {
         if (Math.abs(a.n * b.n * k - c.n) > Math.max(1, .005 * c.n)) return; var w = k === 1 ? b.n * 100 / R : b.n, d = base ? Math.min(Math.abs(w - base / 182), Math.abs(b.n - base / 182)) : a.n; if (!best || d < best.d) best = { h: a.n, p: c.n, d: d };
       }); }); }); });
-    if (!best && r.nums.length === 2) { var u = r.nums.slice().sort(function (a, b) { return a.n - b.n; }); if (u[0].n <= 200) best = { h: u[0].n, p: u[1].n }; }
+    if (!best && r.nums.length === 2) { var u = r.nums.slice().sort(function (a, b) { return a.n - b.n; }); if (u[0].n <= 200 && fits(u[0].n, u[1].n)) best = { h: u[0].n, p: u[1].n }; }
+    if (!best && r.nums.length > 2) { var two = []; r.nums.forEach(function (a) { r.nums.forEach(function (b) { if (a !== b && a.n <= 200 && b.n > a.n && base && fits(a.n, b.n)) two.push({ h: a.n, p: b.n }); }); }); if (two.length === 1) best = two[0]; }
     if (best) { if (H == null) H = best.h; if (P == null) P = best.p; } return !!best;
   });
   if (H != null) o[kh] = H; if (P != null) o[kp] = P; return o;
+}
+/* numbers that can't be right, whatever the label says: [keys]. read: they come from the file, so a pay without its hours is doubted too */
+function wrongs(v, read) {
+  var out = [], bad = function (k) { if (v[k] != null && out.indexOf(k) < 0) out.push(k); }, bw = v.base ? v.base / 182 / (v.job > 0 && v.job <= 100 ? v.job / 100 : 1) : 0;
+  [["h125", "p125", 1.25], ["h150", "p150", 1.5], ["h150s", "p150s", 1.5], ["h200", "p200", 2], ["lackH", "lack", 1]].forEach(function (k) {
+    var H = v[k[0]], P = v[k[1]]; if (P == null) return; if (P === v.gross || P === v.base || P === v.net || P === v.taxable || (v.gross && P > .6 * v.gross) || (read && !H)) return bad(k[1]);
+    if (!H || !P) return; var w = P / H / k[2]; if (k[2] === 1 ? w > (bw ? bw * 1.6 : 500) : w < (bw ? bw * .7 : 20) || w > (bw ? bw * 1.6 : 500)) { bad(k[0]); bad(k[1]); }
+  });
+  if (v.penPay && v.gross && v.penPay > 1.05 * v.gross) bad("penPay"); var pp = out.indexOf("penPay") < 0 && v.penPay || 0;
+  [["penE", .045, .0805], ["penR", .045, .0805], ["sev", .045, .0845]].forEach(function (k) { if (v[k[0]] == null) return; if (pp ? v[k[0]] < pp * k[1] || v[k[0]] > pp * k[2] : v.gross && v[k[0]] > v.gross * k[2]) bad(k[0]); });
+  if (v.days > 27 || v.days * 2 % 1) bad("days"); if (v.days && v.hours && (v.hours < 3 * v.days || v.hours > 14 * v.days)) bad("days");
+  if (v.vacAdd > 8 || v.vacAdd < 0) bad("vacAdd"); if (Math.abs(v.vacUsed) > 27) bad("vacUsed"); if (v.sickAdd > 3 || v.sickAdd < 0) bad("sickAdd"); return out;
+}
+/* a balance reads: left before, added, used, left now, in a row or a column beside its name. The four that add up are the right ones, whatever their headings */
+function balance(page, re) {
+  var hits = {}; page.forEach(function (c) {
+    if (c.n != null || !says(c).some(function (t) { return re.test(t); })) return; var near = page.filter(function (q) { return q.n != null && !q.pc && !q.joined && Math.abs(q.n) <= 300; });
+    [near.filter(function (q) { return Math.abs(q.y - c.y) < 4 && q.x < c.x && c.x - q.x < 400; }).sort(function (a, b) { return b.x - a.x; }), near.filter(function (q) { return q.y > c.y && q.y - c.y < 100 && q.x < c.x + c.w + 12 && q.x + q.w > c.x - 12; }).sort(function (a, b) { return a.y - b.y; })].forEach(function (l) {
+      l = l.slice(0, 7); for (var i = 0; i < l.length; i++) for (var j = i + 2; j < l.length; j++) { var P = l[i].n, L = l[j].n, mid = l.slice(i + 1, j); if (P < 0 && L < 0) continue;
+        mid.forEach(function (a) { if (!(a.n > 0 && a.n <= 8)) return; if (mid.length === 1 && Math.abs(P + a.n - L) <= .011) hits[[a.n, 0, L]] = 1; mid.forEach(function (u) { if (u !== a && Math.abs(u.n) <= 27 && Math.abs(P + a.n - u.n - L) <= .011) hits[[a.n, u.n, L]] = 1; }); }); }
+    });
+  });
+  var k = Object.keys(hits); return k.length === 1 ? k[0].split(",").map(Number) : null;
 }
 /* the numbers beside or under a label, nearest first */
 function around(page, c, k) {
@@ -1614,7 +1674,7 @@ function around(page, c, k) {
   /* in a line such as pay, percent, amount, the amount is the one the other two make */
   var made = function (n) { return row.some(function (a) { return row.some(function (z) { return a !== z && a.n <= 10 && z.n > n && Math.abs(a.n * z.n / 100 - n) <= 1; }); }); };
   /* Hebrew reads to the left: a number past another label belongs to that label, and one to the right to the column before */
-  var split = function (q) { return page.some(function (t) { return t !== c && !t.joined && t.n == null && Math.abs(t.y - c.y) < 4 && /[א-תa-z]{2}/i.test(t.s) && t.x + t.w <= c.x + 1 && t.x >= q.x + q.w - 1; }); };
+  var split = function (q) { return page.some(function (t) { return t !== c && !t.joined && !isCol(page, t) && t.n == null && Math.abs(t.y - c.y) < 4 && /[א-תa-z]{2}/i.test(t.s) && t.x + t.w <= c.x + 1 && t.x >= q.x + q.w - 1; }); };
   var own = page.some(function (q) { return q.n != null && !q.pc && Math.abs(q.y - c.y) < 4 && q.x + q.w <= c.x + 1 && !split(q); });
   return page.filter(function (q) { return q.n != null && mayBe(k, q.n) && (k === "points" || SMALL[k] || !q.pc); }).map(function (q) {
     var dy = q.y - c.y, gap = Math.max(0, c.x - (q.x + q.w), q.x - (c.x + c.w)), left = q.x + q.w / 2 < cx;
@@ -1626,17 +1686,28 @@ function findSlip(page) {
   SLIPF.forEach(function (f) {
     var k = f[0], r = placeOf(k), l = [], spots = []; if (r && r.sure) map[k] = r.p;
     if (r && r.p.s) page.forEach(function (c) { if (c.n == null && c.s.trim() === r.p.s) page.forEach(function (q) { if (q.n != null && mayBe(k, q.n) && Math.abs(q.y - c.y - r.p.dy) < 5 && Math.abs(q.x + q.w - c.x - r.p.dx) < 14) spots.push({ n: q.n, d: -500 }); }); });
-    FIND[k].forEach(function (re, i) { if (l.length) return; page.forEach(function (c) { if (c.n == null && says(c).some(function (t) { return re.test(t); })) l = l.concat(around(page, c, k).map(function (o) { return { n: o.n, d: o.d + i * 15 }; })); }); });
-    if (!l.length && CROSS[k]) l = crossed(page, k).filter(function (o) { return mayBe(k, o.n); });
+    var year = /^y[A-Z]/.test(k); FIND[k].forEach(function (re, i) { if (l.length) return; page.forEach(function (c) {
+      if (c.n != null || inSums(page, c) !== (year && sums(page).length > 0) || !says(c).some(function (t) { return re.test(t); })) return;
+      l = l.concat(around(page, c, k).map(function (o) { return { n: o.n, d: o.d + i * 15 }; })); var T = rowIn(page, c.y), n = T && (/^(days|hours)$/.test(k) ? T.q : /^(travel|phone|bonus|recre)$/.test(k) ? T.a : null); if (n != null && mayBe(k, n)) l.push({ n: n, d: -600 });
+    }); });
+    if (!l.length && CROSS[k]) l = crossed(page.filter(function (c) { return !inSums(page, c); }), k).filter(function (o) { return mayBe(k, o.n); });
     if (r && (r.sure || !l.length)) l = spots.concat(l);
     l.sort(function (a, b) { return a.d - b.d; }); var seen = {}; l = l.filter(function (o) { if (seen[o.n]) return false; return (seen[o.n] = true); }).slice(0, 4); if (l.length) opts[k] = l;
   });
+  var F = funds(page); Object.keys(F).forEach(function (k) { opts[k] = [{ n: F[k], d: -700 }]; });
   Object.keys(opts).forEach(function (k) { v[k] = opts[k][0].n; });
   /* where a label has several numbers near it, the ones that fit each other win */
   var each = function (ks, test) { ks = ks.filter(function (k) { return opts[k]; }); var best = null, go = function (i, o, d) { if (best && d >= best.d) return; if (i === ks.length) { if (test(o)) best = { o: o, d: d }; return; } opts[ks[i]].forEach(function (q) { var z = Object.assign({}, o); z[ks[i]] = q.n; go(i + 1, z, d + q.d + 600); }); }; go(0, {}, 0); if (best) ks.forEach(function (k) { v[k] = best.o[k]; opts[k] = [{ n: best.o[k], d: 0 }]; }); return !!best; };
   if (opts.niPay && opts.ni) each(["niPay", "ni", "health"], function (o) { return o.niPay > 0 && NI.some(function (r) { return Math.abs(levy(o.niPay, r, "ni") - o.ni) <= 2 && (o.health == null || Math.abs(levy(o.niPay, r, "he") - o.health) <= 2); }); });
-  if (opts.penPay) each(["penPay", "penE", "penR", "sev"], function (o) { return [["penE", .05, .08], ["penR", .06, .08], ["sev", .058, .084]].every(function (k) { return o[k[0]] == null || (o[k[0]] / o.penPay >= k[1] && o[k[0]] / o.penPay <= k[2]); }); });
+  var PEN = [["penE", .05, .0801], ["penR", .06, .0801], ["sev", .058, .0841]], part = function (n, pay, k) { return n / pay >= k[1] && n / pay <= k[2]; };
+  if (opts.penPay && !each(["penPay", "penE", "penR", "sev"], function (o) { return PEN.every(function (k) { return o[k[0]] == null || part(o[k[0]], o.penPay, k); }); }) && !(v.gross && v.penPay > 1.05 * v.gross)) PEN.forEach(function (k) { var fit = (opts[k[0]] || []).filter(function (q) { return part(q.n, v.penPay, k); }); if (fit.length) { v[k[0]] = fit[0].n; opts[k[0]] = fit; } });
   if (opts.gross && opts.net) each(["gross", "net", "tax", "ni", "health", "penE", "studyE", "other"], function (o) { return o.gross > o.net && Math.abs(o.gross - o.net - ["tax", "ni", "health", "penE", "studyE", "other"].reduce(function (a, k) { return a + (o[k] || 0); }, 0)) <= 1.5; });
+  /* balances that add up beat the headings. The month before may only be known from the payslip you saved */
+  [[/^(ימי)?(ה)?(חופשה?|חופש)$/, "vacAdd", "vacUsed", "vacLeft"], [/^(ימי)?(ה)?מחלה$/, "sickAdd", "sickUsed", "sickLeft"]].forEach(function (k) {
+    var b = balance(page, k[0]), ks = k.slice(1); if (b) { ks.forEach(function (q, i) { v[q] = b[i]; delete opts[q]; }); return; }
+    if (!ks.every(function (q) { return opts[q]; })) return; var before = slips.map(function (s) { return s.v[k[3]]; }).filter(function (n) { return n != null; }).concat(page.filter(function (q) { return q.n != null && !q.pc && q.n >= 0 && q.n <= 300; }).map(function (q) { return q.n; }), 0);
+    if (!each(ks, function (o) { return before.some(function (P) { return Math.abs(P + o[k[1]] - o[k[2]] - o[k[3]]) <= .011; }); })) { delete v[k[1]]; delete v[k[2]]; }
+  });
   /* days, hours and base salary often stand side by side. A day has 3 to 13 hours, and base salary over 182 is the wage in the overtime lines */
   if (opts.days && opts.hours && !each(["days", "hours"], function (o) { return o.hours >= 3 * o.days && o.hours <= 13 * o.days; })) delete v[opts.days[0].d > opts.hours[0].d ? "days" : "hours"];
   /* a pay line may show the days or hours it was worked out from before its amount */
@@ -1650,14 +1721,21 @@ function findSlip(page) {
   var dbl = findRate(page, 200, map, v.base); Object.keys(dbl).forEach(function (q) { v[q] = dbl[q]; });
   var miss = findRate(page, 100, map, v.base); Object.keys(miss).forEach(function (q) { v[q] = miss[q]; });
   found.forEach(function (o) { Object.keys(o).forEach(function (q) { v[q] = o[q]; }); }); if (any || rateRows(page, 125).length || rateRows(page, 150).length) { delete v.ot; delete v.otH; }
-  return v;
+  /* what can't be right is left empty. Your pension part can still be told from the sum: it is what is missing between total pay and what you were paid */
+  slipLeft = wrongs(v, true); slipLeft.forEach(function (k) { delete v[k]; });
+  if (v.penE == null && v.gross && v.net && v.tax != null && v.ni != null && v.health != null) { var rest = v.gross - v.net - v.tax - v.ni - v.health - (v.studyE || 0) - (v.other || 0), on = page.filter(function (q) { return q.n != null && !q.pc && Math.abs(q.n - rest) <= .05; })[0]; if (on && part(on.n, v.penPay || v.gross, PEN[0])) v.penE = on.n; }
+  if (v.sev == null && v.penPay) { var full = page.filter(function (q) { return q.n != null && !q.pc && Math.abs(q.n - v.penPay * .0833) <= Math.max(1, v.penPay * .00006); }).map(function (q) { return q.n; }).filter(function (n, i, l) { return l.indexOf(n) === i; }); if (full.length === 1) v.sev = full[0]; }
+  slipLeft = slipLeft.filter(function (k) { return v[k] == null; }); return v;
 }
+var slipLeft = [];
 /* how the file is built, with nothing private in it: digits become 0, and only ordinary payslip words are shown */
-var KNOWN = "תלוש שכר משכורת לחודש חודש חודשי יסוד בסיס סהכ סה״כ כ סך הכל כל תשלומים התשלומים תשלום לתשלום ברוטו נטו ניכויים ניכויי ניכוי חובה רשות מס הכנסה ביטוח בטוח לאומי בריאות ממלכתי דמי זיכוי זיכויים נקודות נק פנסיה קצבה גמל קופת קרן קופות השתלמות קהש קה״ש קה״ל קהל תגמולים תגמולי עובד מעסיק מעביד הפרשות הפרשת הפרשה פיצויים פיצוי מבוטח קובע שוטף חייב חייבת במס למס מצטבר מצטברים שנתי שולי אחוז אחוזי שיעור תעריף כמות סכום תאור תיאור קוד רכיב רכיבי ערך יחידה בל ב.ל ב.ל. לב.ל. ימי ימים שעות עבודה נוספות היקף חלקיות משרה ותק חופשה חופש מחלה הבראה יתרה יתרת קודמת חדשה צבירה ניצול נוצל נסיעות החזר הוצאות בונוס מענק פרמיה שווי זקיפה הטבות ארוחות רכב טלפון הפרשים בנק חשבון סניף מספר תאריך תחילת שנה מינימום שכר עובדים מחלקה אחר אחרים שונות תוספת גלובלי גלובליות לפני אחרי נתונים נתוני פרטי פרטים סיכום בסיס להפרשה לפנסיה לקצבה לפיצויים להשתלמות עד מ של על לא כולל את החברה העובד המעסיק בחירות חוסר איחור איחורים נכנס יצא מאוחר מוקדם אחזקת החזקת נייד דוח נוכחות כניסה יציאה שעת יום תקן הפסקה חסר חוסר עודף ראשון שני שלישי רביעי חמישי שישי שבת א ב ג ד ה ו ש חג ערב מילואים היעדרות סוג הערות אירוע בפועל סיכום רגילות".split(" ");
-function slipReport(page, why) {
+var KNOWN = "תלוש שכר משכורת לחודש חודש חודשי יסוד בסיס סהכ סה״כ כ סך הכל כל תשלומים התשלומים תשלום לתשלום ברוטו נטו ניכויים ניכויי ניכוי חובה רשות מס הכנסה ביטוח בטוח לאומי בריאות ממלכתי דמי זיכוי זיכויים נקודות נק פנסיה קצבה גמל קופת קרן קופות השתלמות קהש קה״ש קה״ל קהל תגמולים תגמולי עובד מעסיק מעביד הפרשות הפרשת הפרשה פיצויים פיצוי מבוטח קובע שוטף חייב חייבת במס למס מצטבר מצטברים שנתי שולי אחוז אחוזי שיעור תעריף כמות סכום תאור תיאור קוד רכיב רכיבי ערך יחידה בל ב.ל ב.ל. לב.ל. ימי ימים שעות עבודה נוספות היקף חלקיות משרה ותק חופשה חופש מחלה הבראה יתרה יתרת קודמת חדשה צבירה ניצול נוצל נסיעות החזר הוצאות בונוס מענק פרמיה שווי זקיפה הטבות ארוחות רכב טלפון הפרשים בנק חשבון סניף מספר תאריך תחילת שנה מינימום שכר עובדים מחלקה אחר אחרים שונות תוספת גלובלי גלובליות לפני אחרי נתונים נתוני פרטי פרטים סיכום בסיס להפרשה לפנסיה לקצבה לפיצויים להשתלמות צבירת החודש ניצולת זכאות זכות תגמול גמולי מוסדות מוסד קיצבה בגין לחופשה למחלה נוצלו נצבר יתרות מאזן העדרויות היעדרויות ש.נ ש.נ. שע ש״נ לקופות גמל לגמל קופה הפקדות הפקדה רכיבים תוספות זקיפות שעתי יומי נומינלי ברוטו נטו לבנק גילום הלוואה מקדמה רגיל רגילה נוסף נוספת עד מ של על לא כולל את החברה העובד המעסיק בחירות חוסר איחור איחורים נכנס יצא מאוחר מוקדם אחזקת החזקת נייד דוח נוכחות כניסה יציאה שעת יום תקן הפסקה חסר חוסר עודף ראשון שני שלישי רביעי חמישי שישי שבת א ב ג ד ה ו ש חג ערב מילואים היעדרות סוג הערות אירוע בפועל סיכום רגילות".split(" ");
+function slipReport(page, why, form) {
   var raw = page.filter(function (c) { return !c.joined; }), all = raw.map(function (c) { return c.s; }).join(""), n = function (re) { return (all.match(re) || []).length; };
   var word = function (w) { var b = w.replace(/^[^א-ת]+|[^א-ת]+$/g, "").replace(/"/g, "״"); return KNOWN.indexOf(b) >= 0 ? b : KNOWN.indexOf(flip(b)) >= 0 ? flip(b) + "<" : w.replace(/\d/g, "0").replace(/[א-ת]/g, "•").replace(/[a-z]/gi, "x").replace(/[^\s\d.,:%\/()•x"'₪-]/g, "?"); };
-  var text = "Goldbox payslip report\nHebrew " + n(/[א-ת]/g) + ", English " + n(/[a-z]/gi) + ", digits " + n(/\d/g) + ", accented " + n(/[à-ú]/g) + ", symbols " + n(/[\ue000-\uf8ff]/g) + ", other " + n(/[^א-תa-zà-ú\d\s.,:%\/()"'₪\ue000-\uf8ff-]/gi) + ", letters changed: " + hebHow + ", parts " + raw.length + "\n" + raw.slice(0, 500).map(function (c) { return Math.round(c.x) + " " + Math.round(c.y) + " " + Math.round(c.w) + " " + c.s.trim().split(/\s+/).map(word).join(" "); }).join("\n");
+  var text = "Goldbox payslip report\nHebrew " + n(/[א-ת]/g) + ", English " + n(/[a-z]/gi) + ", digits " + n(/\d/g) + ", accented " + n(/[à-ú]/g) + ", symbols " + n(/[\ue000-\uf8ff]/g) + ", other " + n(/[^א-תa-zà-ú\d\s.,:%\/()"'₪\ue000-\uf8ff-]/gi) + ", letters changed: " + hebHow + ", parts " + raw.length + "\n" + raw.slice(0, 900).map(function (c) { return Math.round(c.x) + " " + Math.round(c.y) + " " + Math.round(c.w) + " " + c.s.trim().split(/\s+/).map(word).join(" "); }).join("\n");
+  /* where the numbers in the form stand, never the numbers */
+  if (form) { var at = function (x) { return raw.filter(function (q) { return q.n != null && Math.abs(q.n - x) <= .005; }).slice(0, 6).map(function (q) { return Math.round(q.x) + "," + Math.round(q.y); }).join(" ") || "not on the page"; }; text += "\nPlaces\n" + SLIPF.map(function (f) { var k = f[0], a = form.read[k], b = form.typed[k]; return a == null && b == null ? "" : k + (a != null ? " read " + at(a) : " not read") + (b != null && b !== a ? " | corrected to " + at(b) : b == null ? " | emptied" : ""); }).filter(Boolean).join("\n"); }
   openDlg("<div class='row' style='align-items:flex-start'><h2>Report for Claude</h2>" + X + "</div><p class='mute' style='margin-top:6px'>" + (why || "") + "It shows how the file is built, not what it says. Every digit is 0, and names and other words are dots. Look it over, then copy it into the project chat. Nothing is sent by itself.</p><textarea id='repT' readonly dir='ltr' aria-label='Report' style='width:100%;height:260px;margin-top:12px;border:0;border-radius:12px;background:var(--field);color:var(--ink);padding:12px;font:13px/1.4 monospace'></textarea><button class='btn wide' id='repC' style='margin-top:12px'>Copy</button>");
   $("repT").value = text; $("repC").addEventListener("click", function () { var ok = function () { $("repC").textContent = "Copied"; }; navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text).then(ok, function () { $("repT").select(); }) : $("repT").select(); });
 }
@@ -2019,12 +2097,12 @@ function samePlace(a, b) { return a.right != null || b.right != null ? Math.abs(
 function placeOf(k) {
   var l = (pref().slipSeen || {})[k] || [], old = (pref().slipMap || {})[k], all = old ? l.concat([{ c: 1, p: [old] }]) : l, best = null;
   all.forEach(function (e) { e.p.forEach(function (p) { var n = all.filter(function (o) { return o.p.some(function (q) { return samePlace(p, q); }); }).length; if (!best || n > best.n) best = { p: p, n: n, c: e.c, one: e.p.length === 1 }; }); });
-  if (!best || (best.n < 2 && !best.one)) return null; best.sure = best.n > 1 || (l.length < 2 && !!best.c); return best;
+  if (!best || (best.n < 2 && !best.one)) return null; var c = all.some(function (e) { return e.c && e.p.some(function (q) { return samePlace(best.p, q); }); }); best.sure = c && (best.n > 1 || l.length < 2); return best; /* only a place you corrected at least once can beat a label */
 }
 function learnSlip(page, v, m, read) {
-  var seen = Object.assign({}, pref().slipSeen), was = JSON.stringify(seen);
+  var seen = Object.assign({}, pref().slipSeen), was = JSON.stringify(seen), no = wrongs(v);
   Object.keys(v).forEach(function (k) {
-    var z = /^lack/.test(k) ? [0, 100] : /^[hp](125|150|200)(s?)$/.exec(k), spots = [], good = []; if (!v[k]) return;
+    var z = /^lack/.test(k) ? [0, 100] : /^[hp](125|150|200)(s?)$/.exec(k), spots = [], good = []; if (!v[k] || no.indexOf(k) >= 0) return;
     if (z) (z[1] === 100 ? lackRows(page) : rateRows(page, +z[1], !!z[2])).forEach(function (o) { o.nums.forEach(function (q) { if (!spots.length && Math.abs(q.n - v[k]) <= .005) spots.push({ right: Math.round(q.x + q.w) }); }); });
     if (!spots.length) page.forEach(function (q) {
       if (q.n == null || Math.abs(q.n - v[k]) > .005) return; var hit = null;
@@ -2033,7 +2111,7 @@ function learnSlip(page, v, m, read) {
     });
     /* the same number in several places and no label to tell them apart: all are kept, until another month shows which one it is */
     if (good.length) spots = good.slice(0, 1); if (!spots.length || spots.length > 4) return;
-    var e = { m: m, p: spots }; if (!read || read[k] !== v[k]) e.c = 1; seen[k] = [e].concat((seen[k] || []).filter(function (o) { return o.m !== m; })).slice(0, 4);
+    var e = { m: m, p: spots }; if (!read || read[k] !== v[k] || (seen[k] || []).some(function (o) { return o.c && o.p.some(function (q) { return spots.some(function (t) { return samePlace(t, q); }); }); })) e.c = 1; seen[k] = [e].concat((seen[k] || []).filter(function (o) { return o.m !== m; })).slice(0, 4);
   });
   if (JSON.stringify(seen) !== was) setPref({ slipSeen: seen });
 }
