@@ -1259,7 +1259,7 @@ function pct(x) { return (Math.round(x * 1000) / 10) + "%"; }
 /* Every check answers ok, look (something to look at) or skip (couldn't be checked, and why). Nothing is called right without a sum behind it. */
 function checkSlip(m) {
   var v = slipOf(m).v, out = [], has = function () { return Array.prototype.every.call(arguments, function (k) { return v[k] != null; }); };
-  var add = function (id, s, t, d, g) { out.push({ id: id, s: s, t: t, d: d, g: g || "" }); }, miss = function (ks) { return "Needs " + ks.filter(function (k) { return v[k] == null; }).map(function (k) { return SLIPF.filter(function (f) { return f[0] === k; })[0][1].toLowerCase(); }).join(" and ") + "."; };
+  var add = function (id, s, t, d, g) { var z = /data-w='(-?[\d.]+)'/.exec(g || ""); out.push({ id: id, s: s, t: t, d: d, g: g || "", w: z ? +z[1] : 0 }); }, miss = function (ks) { return "Needs " + ks.filter(function (k) { return v[k] == null; }).map(function (k) { return SLIPF.filter(function (f) { return f[0] === k; })[0][1].toLowerCase(); }).join(" and ") + "."; };
   var tr = ruleOf(TAX, m), nr = ruleOf(NI, m), late = "Goldbox doesn't have the official rates for " + monName(m, true) + ".", x, d;
   /* the payslip's own sum */
   x = v.gross - ["tax", "ni", "health", "penE", "studyE", "other"].reduce(function (a, k) { return a + (v[k] || 0); }, 0); d = v.net - x;
@@ -1347,6 +1347,32 @@ function checkSlip(m) {
 /* ---------- Payslips: the screen ---------- */
 var MARK = { ok: "<path d='M5 12.5l4.5 4.5L19 7.5'/>", look: "<path d='M12 5v9M12 18.5v.5'/>", skip: "<path d='M6 12h12'/>" };
 function mark(s) { return "<i class='ckm " + s + "'><svg viewBox='0 0 24 24' aria-hidden='true'>" + MARK[s] + "</svg></i>"; }
+/* mistakes worth more than BIG shekels, over every saved payslip. Only checks that rest on numbers which prove each other: the payslip has to add up, so a box that was misread doesn't raise one.
+   Not counted: rules nobody confirmed, guessed shift starts, and vacation or sick days. w is in shekels, minus = against the owner */
+var BIG = 200;
+function bigOnes() {
+  var out = { bad: [], good: [], open: [], n: 0 }, all = slips.map(function (s) { return s.id; }).sort();
+  all.forEach(function (m) {
+    var c = checkSlip(m), S = {}, a = attOf(m), own = a && a.days.some(function (x) { return x.q; }), why = "", v = slipOf(m).v; c.forEach(function (x) { S[x.id] = x.s; }); out.n++;
+    var last = !all.some(function (k) { return k > m && k.slice(0, 4) === m.slice(0, 4); }), year = all.filter(function (k) { return k.slice(0, 4) === m.slice(0, 4) && k <= m; }).length === +m.slice(5) && m.slice(5) !== "01";
+    if (S.sum !== "ok") why = "the numbers don't add up yet"; else if (!a) why = "no attendance report"; else if (["tax", "ni", "health", "pen"].some(function (k) { return S[k] === "skip"; })) why = "some numbers or official rates are missing"; else if (S.att === "look" && (!own || S.ot !== "ok")) why = "the overtime needs a look"; else if (S.tax === "look" && !year && last) why = "income tax needs every payslip since January";
+    if (why) out.open.push({ m: m, why: why });
+    c.forEach(function (x) {
+      if (x.s !== "look" || Math.abs(x.w) <= BIG) return; var known = /^(owed|spec)-/.test(x.id);
+      if (!known && S.sum !== "ok") return; /* tax evens out over the year, so only its last payslip can tell. Insurance is sure when the pay it counts from is */
+      if (!(known || (x.id === "pen" && v.penE >= .06 * v.penPay - 1.5) || x.id === "ot" || x.id === "lackw" || (x.id === "tax" && last && year) || (x.id === "ni" && (S.health === "ok" || v.niPay === v.gross)) || (x.id === "health" && (S.ni === "ok" || v.niPay === v.gross)) || (x.id === "att" && own && S.ot === "ok"))) return;
+      (x.w < 0 ? out.bad : out.good).push({ m: m, id: x.id, t: x.t, w: x.w });
+    });
+  });
+  [out.bad, out.good].forEach(function (l) { l.sort(function (a, b) { return Math.abs(b.w) - Math.abs(a.w); }); }); return out;
+}
+function bigCard() {
+  var b = bigOnes(); if (!b.n) return ""; var sum = function (l) { return fmt(Math.abs(l.reduce(function (t, x) { return t + x.w; }, 0))) + " ₪"; };
+  var rows = function (l, c) { return l.map(function (x) { return "<button class='row ln' style='width:100%;min-height:58px;text-align:left' data-big='" + x.m + "' data-for='" + esc(x.id) + "'><span><b>" + monName(x.m, true) + "</b><br><span class='s'>" + x.t + "</span></span><b class='" + c + "' style='white-space:nowrap'>" + fmt(Math.abs(x.w)) + " ₪</b></button>"; }).join(""); };
+  var rest = b.open.length ? "<details class='in'><summary><span>" + count(b.open.length, "payslip") + " couldn't be fully checked</span></summary><div>" + b.open.map(function (o) { return line(monName(o.m, true), "", o.why.replace(/^./, function (c) { return c.toUpperCase(); })); }).join("") + "</div></details>" : "";
+  return "<div class='card' id='big' data-n='" + b.bad.length + "' style='margin-top:10px;padding:16px" + (b.bad.length ? ";border:2px solid var(--coralT)" : "") + "'>" + (b.bad.length ? "<h2 class='st down' style='font-weight:900'>" + count(b.bad.length, "mistake") + " over " + BIG + " ₪ against you</h2><p class='mute' style='margin:4px 0 8px'>About " + sum(b.bad) + " in all, over every payslip you saved. Ask at work.</p>" + rows(b.bad, "down") : "<p><b>No mistakes over " + BIG + " ₪ against you</b></p><p class='s mute'>In " + (b.n === 1 ? "the 1 payslip" : "all " + b.n + " payslips") + " you saved" + (b.open.length ? ", as far as could be checked" : "") + ".</p>") +
+    (b.good.length ? "<h3 class='gh'>In your favor</h3><p class='s mute'>Work may ask for this back.</p>" + rows(b.good, "up") : "") + rest + "</div>";
+}
 function slipMonths() { var now = todayKey().slice(0, 7), a = slips.map(function (s) { return s.id; }).concat((+now.slice(0, 4) - 1) + "-01").sort(), out = [], m = a[0]; while (m <= now) { out.push(m); m = monAdd(m, 1); } return out; }
 function renderSlip() {
   var list = slipMonths(), m = list.indexOf(slipM) >= 0 ? slipM : monAdd(todayKey().slice(0, 7), -1), s = slipOf(m), h = monNav(m, list), el = $("slip");
@@ -1366,7 +1392,8 @@ function renderSlip() {
     h += fold("slip-x", "<span>What Goldbox can't check</span>", "<div class='card' style='margin:0'><p>These need your contract or your own notes:</p><ul class='nc'><li>Whether your base salary, hours, overtime and travel are what you agreed</li><li>Whether the pay for Shabbat hours is right. Only the hours are compared</li><li>Whether vacation days, sick days and recreation pay are counted right</li><li>Whether the right part of your pay counts for pension</li><li>Whether your credit points are the ones you're entitled to</li><li>Whether the pension fund received the money. Its own site shows that</li></ul></div>");
     h += "<div style='display:flex;gap:8px;padding:4px 12px 16px'><button class='btn line' data-type style='flex:1'>Edit numbers</button><div style='flex:1'>" + pick("Add files", true) + "</div></div><p id='slipMsg' role='status' style='padding:0 20px 12px' hidden></p>";
   }
-  el.innerHTML = h; monNavSlip(el, m, list);
+  el.innerHTML = bigCard() + h; monNavSlip(el, m, list);
+  el.querySelectorAll("[data-big]").forEach(function (b) { b.addEventListener("click", function () { slipM = b.dataset.big; var id = b.dataset.for; renderAll(); var t = $("slip").querySelector("[data-ck='" + id + "']"); if (t) t.scrollIntoView({ block: "center" }); }); });
   attOn(m);
   el.querySelector("[data-type]").addEventListener("click", function () { openSlip(m); });
   if ($("payFill")) $("payFill").addEventListener("click", function () { var back = saveCells([{ a: PENPAID, x: m, v: penAll(s.v) }]); toast("Saved in Paid into pension", back); });
@@ -1925,7 +1952,7 @@ function gainOf(x, r) { return x.q ? payOf(x.q) - payOf(dayOt(x, r)) : 0; }
 /* what one hour is worth: base salary over 182, from the payslip of that month or the last one before it */
 function wageOf(m) { var s = slips.filter(function (q) { return q.id <= m && q.v.base; }).sort(function (a, b) { return a.id < b.id ? 1 : -1; })[0]; return s ? s.v.base / 182 / (s.v.job > 0 && s.v.job <= 100 ? s.v.job / 100 : 1) : 0; }
 /* for or against the owner, and by about how much. g in hours of pay, or in shekels when money is set */
-function side(g, m, money) { if (!g || Math.abs(g) < (money ? 1 : .025)) return ""; var w = money ? 0 : wageOf(m); return "<span class='" + (g > 0 ? "up" : "down") + "'>" + (g > 0 ? "In your favor" : "Against you") + ", about " + (money ? fmt(Math.abs(g)) + " ₪" : hm(Math.abs(g)) + " of pay" + (w ? ", " + fmt(Math.abs(g) * w) + " ₪" : "")) + "</span>"; }
+function side(g, m, money) { if (!g || Math.abs(g) < (money ? 1 : .025)) return ""; var w = money ? 0 : wageOf(m), nis = money ? g : g * w; return "<span class='" + (g > 0 ? "up" : "down") + "'" + (nis ? " data-w='" + nis.toFixed(2) + "'" : "") + ">" + (g > 0 ? "In your favor" : "Against you") + ", about " + (money ? fmt(Math.abs(g)) + " ₪" : hm(Math.abs(g)) + " of pay" + (w ? ", " + fmt(Math.abs(g) * w) + " ₪" : "")) + "</span>"; }
 /* vacation is counted in days, and a day is r.vd hours */
 function inDays(h, r) { return hidden ? "•••" : count(Math.round(h / r.vd * 100) / 100, "day"); }
 function sideD(n, of) { return Math.abs(n) < .02 ? "" : "<span class='" + (n > 0 ? "up" : "down") + "'>" + (n > 0 ? "In your favor" : "Against you") + ", about " + (hidden ? "•••" : count(Math.round(Math.abs(n) * 100) / 100, "day")) + " of " + (of || "vacation") + "</span>"; }
