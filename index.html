@@ -185,7 +185,7 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .lcd .cd[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}.lcd .cd[aria-pressed=true] .heat{display:none}.lcd .cd[aria-pressed=true] .got{background:var(--bg);color:var(--ink)}
 .lcd .key{padding:6px 0 0;line-height:1.2;font-size:14px;color:var(--ink)}.lcd .key i{background:var(--cell);opacity:1;border-radius:3px}.lcd .key i.got{background:var(--up)}
 /* the display's payslip */
-#punch{display:flex;align-items:center;gap:12px;width:100%;height:64px;margin:4px 0 8px;padding:0 14px;border-radius:12px;background:#FF5A1F;color:#1C1E21;box-shadow:0 4px 0 #B53400;text-align:left}#punch:active{transform:translateY(3px);box-shadow:0 1px 0 #B53400}
+#punch{display:flex;align-items:center;gap:12px;width:100%;height:64px;margin:4px 0 8px;padding:0 14px;border-radius:12px;background:#FF5A1F;color:#1C1E21;box-shadow:0 4px 0 #B53400;text-align:left}#addLink{display:flex;align-items:center;gap:12px;width:100%;height:58px;margin:12px 0 4px;padding:0 14px;border-radius:12px;text-align:left;box-shadow:inset 0 0 0 2px var(--line)}#addLink .gl{width:24px;height:24px}#addLink b,#addLink small{display:block;line-height:1.25}#addLink b{font-size:17px}#addLink small{font-size:14px;font-weight:500}#addLink.miss{background:var(--ink);color:var(--bg);box-shadow:none}#punch:active{transform:translateY(3px);box-shadow:0 1px 0 #B53400}
 #punch .gl{width:26px;height:26px;stroke-width:2.4}#punch span{min-width:0;flex:1}#punch b{display:block;font-size:19px;line-height:1.2}#punch small{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #punch[data-punch=out]{background:#1C1E21;color:#fff;box-shadow:0 4px 0 #0006}#punch[data-punch=day]{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 .lsay{display:flex;align-items:center;gap:10px;width:100%;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 12px;margin:4px 0 8px;font-weight:700;line-height:1.3;height:82px;text-align:left}.lsay b{font-weight:700;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.lsay span{flex:1;min-width:0}.lsay small{display:block;font-size:14px;font-weight:500}
@@ -3417,19 +3417,22 @@ function openDay(d) {
 /* work sends next week's shifts on Thursday: from then on the coming week is the one to fill in, before that this one, unless it is already in */
 function planWeek() { var t = todayKey(), w = sunOf(t), n = dayAdd(w, 7), has = function (k) { return plans.some(function (o) { return o.id === k; }); }; return dow(t) >= 4 || has(w) ? n : w; }
 function shiftsIn(D) { return Object.keys(D).filter(function (d) { return !D[d].x; }).length; }
-function planSay() { var w = sunOf(todayKey()), o = plans.filter(function (q) { return q.id === w; })[0], n = plans.filter(function (q) { return q.id === dayAdd(w, 7); })[0]; return n ? count(shiftsIn(n.d), "shift") + " next week" : o ? count(shiftsIn(o.d), "shift") + " this week" : "None yet"; }
-/* the week that is missing, in one tap: the button takes the link out of what was copied. */
-function planCard() {
-  var t = todayKey(), next = dow(t) >= 4, w = dayAdd(sunOf(t), next ? 7 : 0); if (plans.some(function (o) { return o.id === w; })) return "";
-  return "<div class='card' id='planAsk'><h2 class='st'>" + (next ? "Next" : "This") + " week's shifts</h2><p class='s mute'>Copy work's message, then tap the button. An older week's message goes into its own week.</p><button class='btn wide' data-copied style='margin-top:12px'>Add " + (next ? "next" : "this") + " week's shifts</button><button type='button' class='lk2' data-week='" + w + "'>Type or paste them</button></div>";
+/* the one place where a link goes in: always on the display of Shifts, under check in. One tap takes the link out of what was copied. It stands out while this week, or from Thursday the next one, isn't in */
+function linkBtn() {
+  var t = todayKey(), next = dow(t) >= 4, w = dayAdd(sunOf(t), next ? 7 : 0), miss = !plans.some(function (o) { return o.id === w; });
+  return "<button id='addLink' data-copied" + (miss ? " class='miss'" : "") + ">" + gl("days") + "<span><b>Add a link</b><small>" + (miss ? (next ? "Next" : "This") + " week isn't in yet" : "Copy work's message, for any week") + "</small></span></button>";
+}
+/* the window for it, when nothing could be taken by itself */
+function openLink(x, why) {
+  openDlg("<div class='row' style='align-items:flex-start'><h2>Add a link</h2>" + X + "</div><p class='mute' style='margin-top:6px'>Paste work's message or its link. Every week goes to its own dates.</p><input id='weekL' aria-label='Link from work' inputmode='url' autocomplete='off' placeholder='https://…' style='width:100%;height:50px;margin-top:12px;border:0;border-radius:10px;padding:0 12px;background:var(--field);font-size:16px'><div id='weekA' role='status' class='s bad' style='min-height:22px;margin-top:8px'></div><button type='button' class='lk2' data-week='" + planWeek() + "'>Type the shifts instead</button>");
+  var say = function (m, ok) { var a = $("weekA"); if (a) { a.textContent = m; a.className = ok ? "s mute" : "s bad"; } }, l = $("weekL"); say(why || "");
+  l.addEventListener("paste", function (e) { var v = e.clipboardData && e.clipboardData.getData("text"); if (!v) return; e.preventDefault(); this.value = v.trim(); takeLink(v, say); }); l.addEventListener("input", function () { if (this.value.length > 11) takeLink(this.value, say); });
+  $("dlgIn").querySelector("[data-week]").addEventListener("click", function () { openWeek(this.dataset.week); }); if (x) { l.value = (/https:\S+/.exec(x) || [""])[0]; takeLink(x, say); } else l.focus();
 }
 /* reads what was copied. The first time the phone asks if Goldbox may. When it may not, the box to paste in is there */
 function takeCopied() {
-  var c = navigator.clipboard, end = function (x, why) {
-    openWeek(planWeek()); var a = $("weekA"), l = $("weekL"); if (x && shiftLinks(x).length) { l.value = (/https:\S+/.exec(x) || [""])[0]; $("weekF").dispatchEvent(new CustomEvent("link", { detail: x })); return; }
-    a.className = "s bad"; a.textContent = why; l.focus();
-  }, no = "Goldbox can't see what you copied. Hold the box above and choose Paste.";
-  if (!c || !c.readText) { end("", no); return; } c.readText().then(function (x) { end(x, "There is no link with shifts in what you copied. Copy work's message and try again."); }, function () { end("", no); });
+  var c = navigator.clipboard, no = "Goldbox can't see what you copied. Hold the box above and choose Paste."; if (!c || !c.readText) { openLink("", no); return; }
+  c.readText().then(function (x) { if (shiftLinks(x).length) openLink(x); else openLink("", "There is no link with shifts in what you copied. Copy work's message and try again."); }, function () { openLink("", no); });
 }
 document.addEventListener("click", function (e) { if (e.target.closest("[data-copied]")) takeCopied(); });
 /* days you won't work, today and later: sick, vacation or other. Kept in shifts, so the plan and its link stay as they are. Only the kind of day is kept */
@@ -3497,9 +3500,9 @@ function putPlan(id, was) { if (was) put("plans", was); else delMany("plans", [i
 function takeLink(s, say) {
   var U = shiftLinks(s), was = {}, got = [], none = 0, off = 0, i = 0; if (!U.length) { say("This isn't a link with shifts. Copy the whole link from the message."); return; } say("Reading the shifts…", 1);
   var end = function () {
-    if (!got.length) return say(off ? navigator.onLine ? "The link didn't answer. Try again later, or type the shifts below." : "You are offline. Try again when you are connected." : none ? "The link opened, but there are no shifts in it. Type them below." : "");
+    if (!got.length) return say(off ? navigator.onLine ? "The link didn't answer. Try again later, or type the shifts." : "You are offline. Try again when you are connected." : none ? "The link opened, but there are no shifts in it." : "");
     var g = got[got.length - 1], n = {}; got.forEach(function (q) { n[q.id] = 1; }); var ids = Object.keys(n), miss = U.length - got.length;
-    if (workP === "shifts") { weekS = g.id === sunOf(todayKey()) ? "" : g.id; if (view === "slip") renderSlip(); } if (dlg.open && $("weekF")) openWeek(g.id, ids.length);
+    if (workP === "shifts") { weekS = g.id === sunOf(todayKey()) ? "" : g.id; if (view === "slip") renderSlip(); } if (dlg.open && $("weekL")) openWeek(g.id, ids.length);
     toast((ids.length > 1 ? "Saved " + count(ids.length, "week") : "Saved " + planTold(g.d)) + (miss ? ". " + count(miss, "link") + " couldn't be read" : ""), function () { ids.forEach(function (k) { putPlan(k, was[k]); }); if (dlg.open && $("weekF")) closeDlg(); });
   };
   var next = function () {
@@ -3535,9 +3538,9 @@ document.addEventListener("click", function (e) { if (e.target.closest("#newsOk"
 function takeShared() {
   if (location.hash !== "#shared" || !window.caches) return; history.replaceState(null, "", location.pathname);
   caches.open("shared").then(function (c) { return c.match("./shared").then(function (r) { return r ? r.text() : ""; }).then(function (x) { caches.delete("shared"); return x; }); }).then(function (x) {
-    if (!x) return; var u = shiftLink(x); workPart("shifts"); setView("slip"); openWeek(planWeek()); $("weekL").value = u ? (/https:\S+/.exec(x) || [""])[0] : ""; if (!u) { $("weekA").className = "s bad"; $("weekA").textContent = "There is no link with shifts in what you shared."; return; }
-    var host = new URL(u).host, go = function () { $("weekF").dispatchEvent(new CustomEvent("link", { detail: x })); }; if (plans.some(function (o) { return o.u && new URL(o.u).host === host; })) return go();
-    $("weekA").innerHTML = "<span class='mute'>First link from " + esc(host) + ". Is it your work's?</span><button type='button' class='btn wide' id='weekY' style='margin-top:8px'>Yes, read the shifts</button>"; $("weekY").addEventListener("click", go);
+    if (!x) return; var u = shiftLink(x); workPart("shifts"); setView("slip"); if (!u) { openLink("", "There is no link with shifts in what you shared."); return; }
+    var host = new URL(u).host, go = function () { openLink(x); }; if (plans.some(function (o) { return o.u && new URL(o.u).host === host; })) return go();
+    openLink(); $("weekL").value = u; $("weekA").innerHTML = "<span class='mute'>First link from " + esc(host) + ". Is it your work's?</span><button type='button' class='btn wide' id='weekY' style='margin-top:8px'>Yes, read the shifts</button>"; $("weekY").addEventListener("click", go);
   }).catch(function () {});
 }
 setTimeout(againWeeks, 5000); setInterval(againWeeks, 9e5); document.addEventListener("visibilitychange", function () { setTimeout(againWeeks, 2000); });
@@ -3563,14 +3566,10 @@ document.addEventListener("click", function (e) { if (e.target.closest("#sameAll
 
 function openWeek(w, read) {
   var o = plans.filter(function (q) { return q.id === w; })[0], L = dayRange(w, dayAdd(w, 6)), last = plans.filter(function (q) { return q.id < w; }).sort(function (a, b) { return a.id < b.id ? 1 : -1; })[0], text = planText;
-  openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>Planned shifts</div><h2>" + dayText(w) + " to " + dayText(L[6]) + "</h2></div>" + X + "</div><div class='row' style='margin-top:6px'><button class='lk2' data-to='" + dayAdd(w, -7) + "'>Week before</button><button class='lk2' data-to='" + dayAdd(w, 7) + "'>Week after</button></div>" + (read ? "<div class='mf'><b>Read from the link and saved" + (read > 1 ? ", with " + count(read - 1, "other week") : "") + "</b><p class='s mute'>Goldbox looks at the link again until the week is over, and tells you if work changes a shift.</p></div><button type='button' class='btn line wide' data-copied style='margin-top:12px'>Add another week I copied</button>" : "<button type='button' class='btn line wide' data-copied style='margin-top:10px'>Add the week I copied</button><label class='fld' style='display:block;border:0;margin-top:8px'><span>Or paste the link here, for any week</span><input id='weekL' inputmode='url' autocomplete='off' placeholder='https://…' style='width:100%;margin-top:6px;text-align:left;font-size:16px'></label><p id='weekA' role='status' class='s' style='min-height:20px'></p>") + (L.some(canSame) ? "<button type='button' class='btn wide' id='weekD' style='margin-top:12px'>I worked the past days as planned</button>" : "") + "<p class='mute' style='margin-top:12px'>" + (read ? "Something different? Change it and save." : "Or type them, like 8-17 or 8:30-17:15.") + " A day can also say Vacation, or Not set yet for a workday without hours. Leave a day off empty.</p><form id='weekF' style='margin-top:4px'>" +
+  openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>Planned shifts</div><h2>" + dayText(w) + " to " + dayText(L[6]) + "</h2></div>" + X + "</div><div class='row' style='margin-top:6px'><button class='lk2' data-to='" + dayAdd(w, -7) + "'>Week before</button><button class='lk2' data-to='" + dayAdd(w, 7) + "'>Week after</button></div>" + (read ? "<div class='mf'><b>Read from the link and saved" + (read > 1 ? ", with " + count(read - 1, "other week") : "") + "</b><p class='s mute'>Goldbox looks at the link again until the week is over, and tells you if work changes a shift.</p></div>" : "") + (L.some(canSame) ? "<button type='button' class='btn wide' id='weekD' style='margin-top:12px'>I worked the past days as planned</button>" : "") + "<p class='mute' style='margin-top:12px'>" + (read ? "Something different? Change it and save." : "Type them like 8-17 or 8:30-17:15.") + " A day can also say Vacation, or Not set yet for a workday without hours. Leave a day off empty.</p><form id='weekF' style='margin-top:4px'>" +
     L.map(function (d) { return "<label class='fld'><span>" + DAYN[dow(d)] + "<br><span class='s mute'>" + dayText(d) + (shiftOf(d) && shiftOf(d).x ? ", " + KIND[shiftOf(d).x][0].toLowerCase() : "") + "</span></span><input data-d='" + d + "' autocomplete='off' placeholder='Off' value='" + (o ? text(o.d[d]) : "") + "'></label>"; }).join("") +
     "<p id='weekS' role='alert' class='bad' style='min-height:22px;margin-top:8px'></p><button class='btn wide'>Save the week</button>" + (last ? "<button type='button' class='btn line wide' id='weekC' style='margin-top:8px'>Fill in the same as " + dayText(last.id) + "</button>" : "") + (o ? "<button type='button' class='btn wide' id='weekX' style='background:none;color:var(--coralT);margin-top:6px'>Remove this week</button>" : "") + "</form>");
-  /* a whole message can be pasted too: the link is found in it */
-  var take = function (v) { takeLink(v, function (m, ok) { var a = $("weekA"); if (a) { a.textContent = m; a.className = ok ? "s mute" : "s bad"; } }); };
   if ($("weekD")) $("weekD").addEventListener("click", function () { openSame(L.filter(canSame)); });
-  $("weekF").addEventListener("link", function (e) { take(e.detail); });
-  if (!read) { $("weekL").addEventListener("paste", function (e) { var v = e.clipboardData && e.clipboardData.getData("text"); if (!v) return; e.preventDefault(); this.value = v.trim(); take(v); }); $("weekL").addEventListener("input", function () { if (this.value.length > 11) take(this.value); }); }
   var was = o && clean(o), back = function () { putPlan(w, was); }, boxes = [].slice.call($("weekF").querySelectorAll("[data-d]"));
   $("dlgIn").querySelectorAll("[data-to]").forEach(function (b) { b.addEventListener("click", function () { openWeek(b.dataset.to); }); });
   if (last) $("weekC").addEventListener("click", function () { boxes.forEach(function (i, k) { i.value = text(last.d[dayAdd(last.id, k)]); }); });
@@ -3634,11 +3633,11 @@ function renderShifts() {
   var done = sum(function (d) { var x = shiftDay(d); return x ? x.h : 0; }), plan = sum(function (d) { var p = planOf(d), o = shiftOf(d); return p && p.a && !(o && o.x) ? pairMin(p) / 60 : 0; }), open = L.some(function (d) { return (planOf(d) || {}).w && !shiftOf(d); });
   head(hidden ? "•••" : hm(w > t ? plan : done), w > t ? "Planned" + (open ? ", some hours aren't set yet" : "") : "Worked" + (plan ? ", of " + (hidden ? "•••" : hm(plan)) + " planned" : w === now ? " this week" : ""));
   navNow = null; $("lnav").innerHTML = "<button class='ico' data-wk='" + dayAdd(w, -7) + "' aria-label='Earlier'>" + ARR(-1) + "</button><b style='white-space:nowrap'>" + shortDay(w) + " to " + shortDay(L[6]) + "</b><button class='ico' data-wk='" + dayAdd(w, 7) + "' aria-label='Later'>" + ARR(1) + "</button>"; $("lnow").innerHTML = w === now ? "" : "<button class='now' data-wk=''>This week</button>";
-  $("slipBox").innerHTML = punchHtml(); $("slipKeys").innerHTML = "";
+  $("slipBox").innerHTML = punchHtml() + linkBtn(); $("slipKeys").innerHTML = "";
   var fill = fillAll().filter(function (d) { return L.indexOf(d) < 0; }), same = sameDays(), older = w === now ? fill : [];
-  el.innerHTML = newsCard() + (w === now || w === dayAdd(now, 7) ? planCard() : "") + "<div class='card'><h2 class='st'>" + (w === now ? "This week" : w === dayAdd(now, 7) ? "Next week" : "The week of " + dayText(w)) + "</h2>" + L.map(weekRow).join("") + "</div>" +
+  el.innerHTML = newsCard() + "<div class='card'><h2 class='st'>" + (w === now ? "This week" : w === dayAdd(now, 7) ? "Next week" : "The week of " + dayText(w)) + "</h2>" + L.map(weekRow).join("") + "</div>" +
     (same.length ? "<div class='card' id='toSame'><h2 class='st'>" + count(same.length, "planned day") + " to confirm</h2><p class='s mute'>They count as worked once you say so.</p><button class='btn wide' id='sameAll' style='margin-top:12px'>I worked these as planned</button></div>" : "") +
-    "<div class='tiles'><button data-week='" + w + "'>" + gl("flag") + "<span>" + (has ? "Change this plan" : "Plan this week") + "<small>Or add any week from its link</small></span></button>" + awayTile() + "</div>" +
+    "<div class='tiles'><button data-week='" + w + "'>" + gl("flag") + "<span>" + (has ? "Change this plan" : "Plan this week") + "<small>Type or correct the hours</small></span></button>" + awayTile() + "</div>" +
     (older.length ? "<div class='card' id='toFill'><h2 class='st'>" + count(older.length, "earlier day") + " to fill in</h2><p class='s mute'>Overtime on " + (older.length > 1 ? "them" : "it") + " isn't counted until you do.</p>" + older.slice(0, 5).map(function (d) { return shiftRow(d, madeOn(d), "Fill in"); }).join("") + (older.length > 5 ? "<p class='s mute' style='margin-top:8px'>And " + (older.length - 5) + " before these.</p>" : "") + "</div>" : "");
   el.querySelectorAll("[data-day]").forEach(function (b) { b.addEventListener("click", function () { openDay(b.dataset.day); }); }); el.querySelectorAll("[data-week]").forEach(function (b) { b.addEventListener("click", function () { openWeek(b.dataset.week); }); });
 }
