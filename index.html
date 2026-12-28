@@ -709,12 +709,13 @@ function compare(pot) {
   if (i0 && e && l.every(function (s) { return s.i != null; })) { c.idx = e / i0 - 1; c.fx = rate(k, c.to) / rate(k, c.from) - 1; c.usd = (1 + c.idx) / (1 + c.fx) - 1; c.alt = u == null ? null : u * e; }
   return c;
 }
-/* does the pot follow the index? Judged on the usual month and on what the gap adds up to in a year */
+/* does the pot follow the index? A hedged fund may stay further behind: a real one listed in Tel Aviv came out 3 to 4.5 points a year behind the
+   index with dividends in every year but one from 2020 to 2026. Judged on the usual month and on what the gap adds up to in a year */
 function verdict(c) {
   if (c.idx == null) return null; var d = c.l.map(function (s) { return Math.abs(s.r - s.i); }).sort(function (a, b) { return a - b; }), ratio = (1 + c.mine) / (1 + c.idx);
   if (c.l.length < 3) return { k: "early" };
   var mid = d[Math.floor(d.length / 2)], g = c.n > 12 ? Math.pow(Math.max(ratio, 0), 12 / c.n) - 1 : ratio - 1, worst = c.l.reduce(function (a, s) { return Math.abs(s.r - s.i) > Math.abs(a.r - a.i) ? s : a; });
-  return { k: mid > .025 ? "no" : Math.abs(g) <= .02 ? "yes" : g < 0 ? "behind" : "ahead", g: g, worst: Math.abs(worst.r - worst.i) > Math.max(.02, 3 * mid) ? worst : null, blank: c.l.some(function (s) { return s.blank; }) };
+  return { k: mid > .025 ? "no" : g <= .02 && g >= (hedged(c.k) ? -.045 : -.02) ? "yes" : g < 0 ? "behind" : "ahead", g: g, worst: Math.abs(worst.r - worst.i) > Math.max(.02, 3 * mid) ? worst : null, blank: c.l.some(function (s) { return s.blank; }) };
 }
 function pc(n) { return hidden ? "•••" : (Math.abs(n) < .0005 ? "" : n > 0 ? "+" : "−") + Math.abs(n * 100).toFixed(1) + "%"; }
 function pcU(n) { return hidden ? "•••" : Math.abs(n * 100).toFixed(1) + "%"; }
@@ -741,7 +742,7 @@ function growSay(c, v) {
   if (v.k === "early") return "<p>It takes three months of numbers to say whether your investments follow the " + N + ".</p>";
   var yr = c.n > 12 ? " a year" : "", t = { yes: "Yes, your investments follow the " + N, behind: "Your investments move with the " + N + ", but stay " + pcU(v.g) + yr + " behind", ahead: "Your investments move with the " + N + ", and are " + pcU(v.g) + yr + " ahead", no: "Your investments don't follow the " + N + " closely" }[v.k];
   var h = "<h3 style='font-size:19px;line-height:1.25;font-weight:900;margin:0 0 6px'>" + t + "</h3><p class='s'>" + (hedged(c.k) ? "The index made " + pc(c.idx) + " in dollars. Your fund is hedged, so the dollar rate isn't counted." : market.i[c.k].ils ? "The index made " + pc(c.idx) + "." : "In dollars the index made " + pc(c.usd) + ". The dollar " + (Math.abs(c.fx) < .0005 ? "stayed the same" : (c.fx < 0 ? "lost " : "gained ") + pcU(c.fx)) + " against the shekel, so in shekels it made " + pc(c.idx) + ".") + "</p>";
-  var why = v.k === "yes" ? "A small gap is normal: fund fees, " + (hedged(c.k) ? "the cost of hedging, " : "") + "tax on dividends, and counting on another day or hour than the market's close." : v.k === "behind" ? "Fees and tax on dividends take a little every year" + (hedged(c.k) ? ", and so can hedging, depending on interest rates" : "") + ". A bigger gap can point to cash that wasn't invested, another fund, or a deposit written down that didn't go in." : v.k === "ahead" ? "An index fund shouldn't beat its index. The usual reason is a deposit that isn't written down here, so it looks like growth." : "The usual reasons are a missing or wrong deposit, numbers counted on another day, or money in something other than the index.";
+  var why = v.k === "yes" && v.g < -.02 ? "They stayed " + pcU(v.g) + yr + " behind, which is normal for a hedged fund. Hedging, fees and tax on dividends usually cost 3 to 4 points a year together." : v.k === "yes" ? "A small gap is normal: fund fees, " + (hedged(c.k) ? "the cost of hedging, " : "") + "tax on dividends, and counting on another day or hour than the market's close." : v.k === "behind" ? "Fees and tax on dividends take a little every year" + (hedged(c.k) ? ", and so can hedging, depending on interest rates" : "") + ". A bigger gap can point to cash that wasn't invested, another fund, or a deposit written down that didn't go in." : v.k === "ahead" ? "An index fund shouldn't beat its index. The usual reason is a deposit that isn't written down here, so it looks like growth." : "The usual reasons are a missing or wrong deposit, numbers counted on another day, or money in something other than the index.";
   h += "<p class='s mute' style='margin-top:6px'>" + why + "</p>";
   if (v.worst) h += "<p class='s' style='margin-top:6px'>Look at <b>" + monName(v.worst.b, true) + "</b> first: yours " + pc(v.worst.r) + ", the index " + pc(v.worst.i) + ".</p>";
   if (v.blank && v.k !== "yes") h += "<p class='s' style='margin-top:6px'>Some of these months have no deposit filled in.</p>";
