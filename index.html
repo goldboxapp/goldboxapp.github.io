@@ -87,6 +87,7 @@ summary .v{color:var(--mute);font-weight:500;font-size:14px;text-align:right}
 .grp>details+details{border-top:1px solid var(--line)}.grp>details>div{padding:2px 0 18px}
 /* a folding section is one card from its title to its end; one inside another (details.in) is a box in the other shade, so every beginning and end shows */
 .sec{margin:0 12px 12px;background:var(--card);border-radius:16px;--p:16px;padding:0 var(--p)}.sec>summary{font-size:18px;padding:4px 0}.sec>div{padding:14px 0 16px}
+section.sec{padding-bottom:1px}.sh{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:18px;font-weight:800;border-bottom:1px solid var(--line);padding:4px 0}.sh+div>.ln:first-child{border-top:0}.sh .v{color:var(--mute);font-weight:500;font-size:14px;text-align:right}
 .sec[open]>summary,details.in[open]>summary{border-bottom:1px solid var(--line)}.sec>div>.card{background:none;border-radius:0;padding:0!important}
 details.in{background:var(--bg);border-radius:14px;margin:8px 0;padding:0 14px;--field:var(--card)}details.in>summary{padding:4px 0;min-height:52px}details.in>div{padding:10px 0 12px}
 details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 8px;padding:0 10px}
@@ -207,7 +208,7 @@ nav [aria-current]{background:#C9D6BC;color:#18220F}
 [data-theme=night] #view-settings .grp>details>summary>.v{background:#16210F;color:#C8EBA0}
 .flat{padding:0}
 @media(max-width:350px){#mach{padding:8px 8px 0}#view-settings{margin:0 8px}#view-settings .grp{margin:0 8px 4px}.disp{padding:7px}.lcd{padding:4px 9px 10px}#lnav{margin-left:-9px}#lnav .ico{width:30px}#lnav .pick{min-width:0;font-size:15px}#deck{grid-template-columns:138px minmax(0,1fr);gap:8px}.keys button{padding:7px 4px 7px 34px;font-size:14px}.keys b{font-size:14px}.keys .gl{width:18px;height:18px;left:9px;margin-top:-9px}nav{left:8px;right:8px}nav button{font-size:14.5px;gap:5px}.lcd .cd{height:48px}.lcd .cal{grid-template-rows:auto repeat(6,48px)}#bars .row{min-height:44px;line-height:1.25}.lcd .cd .am{font-size:12px;letter-spacing:0}#goalBar{font-size:13px}.lcd #kicker{font-size:15.5px}#side{font-size:13px}}
-@media(min-width:900px){.wrap{max-width:none;display:grid;grid-template-columns:396px minmax(0,560px);grid-template-rows:auto 1fr;justify-content:center;column-gap:20px;padding:20px}#banner{grid-column:1/-1;margin:0 12px 12px}#mach{grid-column:1;grid-row:2;align-self:start;position:sticky;top:min(12px,calc(100vh - var(--mh,0px) - 12px));background:var(--body);border-radius:30px;padding:16px 14px 16px;box-shadow:0 6px 0 var(--edge)}main{grid-column:2;grid-row:2;padding-bottom:40px}nav{position:static}nav div{box-shadow:none}[data-view=settings] .disp{border-radius:22px;padding-bottom:14px}[data-view=settings] nav{margin-top:16px}#view-settings{border-radius:22px;padding-top:14px}body{background:var(--desk)}}
+@media(min-width:900px){.wrap{max-width:none;display:grid;grid-template-columns:396px minmax(0,560px);grid-template-rows:auto 1fr;justify-content:center;column-gap:20px;padding:20px 20px 12px}#banner{grid-column:1/-1;margin:0 12px 12px}#mach{grid-column:1;grid-row:2;align-self:start;position:sticky;top:min(12px,calc(100vh - var(--mh,0px) - 12px));background:var(--body);border-radius:30px;padding:16px 14px 16px;box-shadow:0 6px 0 var(--edge)}main{grid-column:2;grid-row:2;padding-bottom:40px}nav{position:static}nav div{box-shadow:none}[data-view=settings] .disp{border-radius:22px;padding-bottom:14px}[data-view=settings] nav{margin-top:16px}#view-settings{border-radius:22px;padding-top:14px}body{background:var(--desk)}}
 /* Payslip shows one part at a time (.pane), with tiles to the parts behind it */
 .pback{display:flex;align-items:center;gap:2px;min-height:44px;margin:-4px 12px 4px 8px;font-weight:700}.pback svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pane>.ph{font-size:21px;font-weight:800;margin:4px 16px 10px}
@@ -626,9 +627,9 @@ function setView(v) {
   VIEWS.forEach(function (k) { $("view-" + k).hidden = k !== v; });
   $("mach").querySelectorAll("[data-for]").forEach(function (e) { e.hidden = e.dataset.for !== v; });
   document.querySelectorAll("[data-tab]").forEach(function (b) { if (b.dataset.tab === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-  document.querySelector("main").style.minHeight = ""; $("gear").setAttribute("aria-pressed", String(v === "settings")); renderAll(); paintSync(); window.scrollTo(0, 0); if (low) jump($("spend"));
+  document.querySelector("main").style.minHeight = ""; $("gear").setAttribute("aria-pressed", String(v === "settings")); renderAll(); paintSync(); window.scrollTo(0, 0); if (low) goDay("spent");
 }
-document.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () { if (view === b.dataset.tab) { selM = selD = slipM = selB = ""; slipP = "look"; } /* a second tap goes back to today */ setView(b.dataset.tab); }); });
+document.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () { if (view === b.dataset.tab) { selM = selD = slipM = selB = ""; slipP = "look"; dayP = "spent"; } /* a second tap goes back to today */ setView(b.dataset.tab); }); });
 /* the tab you were on last; the first one if that tab no longer exists */
 function homeTab() { var t = lsGet("gb-tab", ""); t = OLDV[t] || t; return VIEWS.indexOf(t) >= 0 ? t : VIEWS[0]; }
 $("gear").addEventListener("click", function () { setView(view === "settings" ? homeTab() : "settings"); });
@@ -1605,17 +1606,18 @@ function renderCal() {
   var rows = function (k) { return (day ? day.rows : []).filter(function (r) { return r.k === k; }).map(function (r) { return entryLine(r, (k === "t" ? "" : "<bdi>" + esc(r.c) + "</bdi>" + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "")) + (r.d > t ? (k === "t" ? "Not" : ", not") + " counted yet" : "")); }).join(""); };
   b += kind("Spent", "", rows("e")) + kind("Earned", day ? "<b class='up'>" + (hidden ? "" : "+") + fmt(day.i) + "</b>" : "", rows("i")) + kind("Moved between your accounts", "", rows("t"));
   h += "<div class='card' id='calDay'><h2 style='font-size:20px;font-weight:900'>" + (selD === t ? "Today, " : "") + dayText(selD) + "</h2>" + (b || "<p class='mute' style='padding:6px 0 4px'>" + (selD > t ? "Still to come." : "Nothing on this day.") + "</p>") + "</div>";
-  $("calen").innerHTML = h;
+  if (dayP === "bills" && !billsHtml()) dayP = "spent";
+  $("calen").innerHTML = dayP === "spent" ? h : "";
   var in3 = " in " + MN[p[1] - 1].slice(0, 3), kept = f ? f.i - f.e : 0, bl = bills().on.reduce(function (a, g) { return a + (g.e ? g.v / g.e : 0); }, 0);
   $("dayKeys").innerHTML = key("spent", "Spent" + in3, f ? fmt(f.e) : null, "out") + key("earned", "Earned" + in3, f ? fmt(f.i) : null, "in") + key("kept", kept < 0 ? "Overspent" : "Kept" + in3, f ? fmt(Math.abs(kept)) : null, "wallet") + key("bills", "Bills a month", bl ? (hidden ? "" : "about ") + fmt(bl) : null, "months");
+  $("dayKeys").querySelectorAll("button").forEach(function (b) { var on = b.dataset.key === dayP; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
 }
-/* what came in during the month on the display, behind its key */
-function openEarned() {
-  var m = selM || todayKey().slice(0, 7), f = flow(m); if (!f) return; var l = f.rows.filter(function (r) { return r.k === "i"; }), kept = f.i - f.e;
-  openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>Earned in " + monName(m, true) + "</div><h2 style='font-size:36px'>" + fmt(f.i) + "</h2></div>" + X + "</div>" + (kept > 0 && !hidden ? "<p style='margin:4px 0 10px'>You kept " + Math.round(kept / f.i * 100) + "% of it.</p>" : "") + (l.length ? l.map(function (r) { return entryLine(r, dayText(r.d) + (r.n ? ", <bdi>" + esc(r.c) + "</bdi>" : "")); }).join("") : "<p class='mute' style='padding:10px 0'>Nothing earned in this month yet.</p>"));
-}
-$("dayKeys").addEventListener("click", function (e) { var b = e.target.closest("[data-key]"), k = b && b.dataset.key; if (k === "bills") { var now = todayKey().slice(0, 7); if ((selM || now) !== now) goMon(now); jump(document.querySelector("#spend [data-fold=bills]")); return; } if (k === "earned") { openEarned(); return; } if (b) jump(k === "kept" ? $("spend") : document.querySelector("#view-days [data-fold=" + k + "]") || $("spend")); });
-$("calBox").addEventListener("click", function (e) { var b = e.target.closest("[data-d]"); if (!b) return; selD = b.dataset.d; renderCal(); var n = $("calBox").querySelector("[data-d='" + selD + "']"); if (n) n.focus({ preventScroll: true }); });
+/* Spending shows one part at a time, chosen by its key, like Work: what you spent (with the day on the display), what you earned, what you kept (how the month went) and your bills */
+var dayP = "spent";
+function goDay(id) { dayP = id; renderAll(); jump($("view-days")); }
+function sect(id, head, body) { return "<section class='sec' data-fold='" + id + "'><div class='sh'>" + head + "</div><div>" + body + "</div></section>"; }
+$("dayKeys").addEventListener("click", function (e) { var b = e.target.closest("[data-key]"); if (b) goDay(b.dataset.key); });
+$("calBox").addEventListener("click", function (e) { var b = e.target.closest("[data-d]"); if (!b) return; selD = b.dataset.d; if (dayP !== "spent") { dayP = "spent"; renderAll(); } else renderCal(); var n = $("calBox").querySelector("[data-d='" + selD + "']"); if (n) n.focus({ preventScroll: true }); });
 /* a sideways swipe over the days turns the month */
 (function () {
   var x0 = null, y0 = 0; $("calBox").addEventListener("touchstart", function (e) { x0 = e.touches.length === 1 && e.target.closest("#calGrid") ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true });
@@ -1755,7 +1757,7 @@ function billsHtml() {
   var rest = B.on.filter(function (g) { return seen.indexOf(g.k) < 0; });
   if (rest.length) body += billBox(seen.length ? "Your other bills" : "Your bills", "", rest.map(function (g) { return open(g, esc(g.n), every(g.e) + ", last on " + dayYear(g.last.d) + costs(g), fmt(g.last.v)); }).join(""));
   if (B.maybe.length) body += "<button class='btn line wide' data-bill='add' style='margin-top:10px'>Add a bill that's missing</button>";
-  return fold("bills", "<span>Regular bills</span><span class='v" + (odd.length || B.ask.length ? " good" : "") + "'>" + (B.ask.length ? "Check the list" : odd.length ? odd.length + " to look at" : count(B.on.length, "bill")) + "</span>", body, { open: true });
+  return sect("bills", "<span>Regular bills</span><span class='v" + (odd.length || B.ask.length ? " good" : "") + "'>" + (B.ask.length ? "Check the list" : odd.length ? odd.length + " to look at" : count(B.on.length, "bill")) + "</span>", body);
 }
 function dayYear(d) { return dayText(d) + (d.slice(0, 4) === todayKey().slice(0, 4) ? "" : " " + d.slice(0, 4)); }
 /* a bill whose cost changes says between what */
@@ -1815,7 +1817,7 @@ function whyOver(r, q, m) {
   var av = old.length / r.n; if (l.length && av < 1) return "This doesn't come every month."; if (l.length > av * 1.2) return count(l.length, "entry", "entries") + ", usually about " + Math.max(1, Math.round(av)) + "."; return l.length ? "About as many entries as usual, but they cost more." : "";
 }
 function reviewHtml(m) {
-  var now = todayKey().slice(0, 7), ms = txMonths(), h = "", title = function (v, c, body) { return fold("review", "<span>How " + monName(m) + (wholeMonth(m) ? " went" : " is going") + "</span><span class='v" + (c ? " " + c : "") + "'>" + v + "</span>", body, { open: true }); };
+  var now = todayKey().slice(0, 7), ms = txMonths(), h = "", title = function (v, c, body) { return sect("review", "<span>How " + monName(m) + (wholeMonth(m) ? " went" : " is going") + "</span><span class='v" + (c ? " " + c : "") + "'>" + v + "</span>", body); };
   if (hidden) return title("Hidden", "", "<p class='mute' style='padding:4px'>Show your amounts with the eye button to see this.</p>");
   var r = against6(m); if (r.n < 2) return wholeMonth(m) ? title("Too early", "", "<p class='mute' style='padding:4px'>Goldbox needs at least 2 months before this one to know what's usual for you.</p>") : "";
   var row = function (q, small) { return "<button class='row ln' style='width:100%;min-height:56px' data-c='" + esc(q.c) + "'><span style='min-width:0'><span class='ct'>" + gl(catGl(q.c)) + "<span dir='auto' style='min-width:0;overflow-wrap:anywhere;font-weight:700'>" + esc(q.c) + "</span></span><span class='s mute' style='display:block'>" + small + "</span></span><b class='" + (q.d > 0 ? "down" : "up") + "' style='white-space:nowrap'>" + fmt(Math.abs(q.d)) + (q.d > 0 ? " more" : " less") + "</b></button>"; };
@@ -1844,7 +1846,7 @@ function reviewHtml(m) {
   return title(good || !bad && keep > 0 ? "Good job" : bad ? "Higher than usual" : "As usual", good || !bad && keep > 0 ? "up" : "", h);
 }
 $("spend").addEventListener("click", function (e) {
-  var b = e.target.closest("[data-bill],[data-rev]"); if (!b) return; if (b.dataset.rev) { goMon(b.dataset.rev); jump($("spend").querySelector("[data-fold=review]")); return; }
+  var b = e.target.closest("[data-bill],[data-rev]"); if (!b) return; if (b.dataset.rev) { selM = b.dataset.rev; selD = ""; goDay("kept"); return; }
   var k = b.dataset.bill; if (k === "ask") askBills(); else if (k === "add") addBill(); else openBill(k);
 });
 
@@ -1853,12 +1855,22 @@ function txMonths() { var t = todayKey().slice(0, 7); return tx.map(function (x)
 function renderSpending() {
   var ms = txMonths(), last = ms[ms.length - 1]; if (!last) { $("spend").innerHTML = "<div class='empty'><p>Bring in your MoneyManager file to see what you earn, spend and keep.</p><p style='margin-top:16px'><button class='btn' id='goImp'>Import a file</button></p></div>"; $("goImp").addEventListener("click", function () { setView("settings"); $("mmFile").closest("details").open = true; }); return; }
   var m = selM || todayKey().slice(0, 7); /* the same month as on the display */
-  if (ms.indexOf(m) < 0) { $("spend").innerHTML = "<div class='card'><b style='font-size:20px'>" + monName(m, true) + "</b><p class='mute'>" + (m > last ? "Nothing here yet. Your last MoneyManager file ends in " + monName(last) + "." : "Nothing spent or earned in this month.") + "</p></div>" + (m === todayKey().slice(0, 7) ? billsHtml() : ""); return; }
+  $("spend").dataset.m = m; if (dayP === "bills") { $("spend").innerHTML = billsHtml(); return; }
+  if (ms.indexOf(m) < 0) { $("spend").innerHTML = "<div class='card'><b style='font-size:20px'>" + monName(m, true) + "</b><p class='mute'>" + (m > last ? "Nothing here yet. Your last MoneyManager file ends in " + monName(last) + "." : "Nothing spent or earned in this month.") + "</p></div>"; return; }
   var i = ms.indexOf(m), f = flow(m), kept = f.i - f.e, before = ms.slice(Math.max(0, i - 6), i).map(flow), usual = {};
   before.forEach(function (b) { Object.keys(b.c).forEach(function (c) { usual[c] = (usual[c] || 0) + b.c[c] / before.length; }); });
   var cats = Object.keys(f.c).sort(function (a, b) { return f.c[b] - f.c[a]; }), mx = Math.max.apply(null, cats.map(function (c) { return Math.max(f.c[c], usual[c] || 0); }).concat(1));
   var h = "";
-  h += reviewHtml(m) + (m === todayKey().slice(0, 7) ? billsHtml() : "");
+  if (dayP === "earned") {
+    var got = f.rows.filter(function (r) { return r.k === "i"; });
+    $("spend").innerHTML = sect("earned", "<span>What you earned</span>", got.length ? got.map(function (r) { return entryLine(r, dayText(r.d) + (r.n ? ", <bdi>" + esc(r.c) + "</bdi>" : "")); }).join("") : "<p class='mute'>Nothing earned in this month yet.</p>"); return;
+  }
+  if (dayP === "kept") {
+    var mv = f.rows.filter(function (r) { return r.k === "t"; });
+    if (!hidden) h += "<div class='card'><b style='font-size:20px'>" + (kept < 0 ? "You spent more than you earned" : f.i ? "You kept " + Math.round(kept / f.i * 100) + "% of what you earned" : "Nothing earned yet") + "</b></div>";
+    h += reviewHtml(m); if (mv.length) h += sect("moved", "<span>Moved between accounts</span><span class='v'>" + fmt(mv.reduce(function (a, r) { return a + r.v; }, 0)) + "</span>", mv.map(function (r) { return entryLine(r, dayText(r.d)); }).join(""));
+    $("spend").innerHTML = h; return;
+  }
   var item = function (c) {
     var u = usual[c] || 0, l = f.rows.filter(function (r) { return r.k === "e" && r.c === c; });
     return fold("c:" + c, "<span><span class='row'><span class='ct'>" + gl(catGl(c)) + "<span dir='auto' style='min-width:0;overflow-wrap:anywhere'>" + esc(c) + "</span></span><b>" + fmt(f.c[c]) + "</b></span><span class='track'><i class='" + (before.length && f.c[c] > u * 1.1 ? "over" : "") + "' style='width:" + (f.c[c] / mx * 100).toFixed(1) + "%'></i>" + (u ? "<u style='left:calc(" + (u / mx * 100).toFixed(1) + "% - 3px)'></u>" : "") + "</span></span>",
@@ -1867,11 +1879,9 @@ function renderSpending() {
   var few = cats.length > 7 ? 6 : cats.length, rest = cats.slice(few);
   var body = cats.slice(0, few).map(item).join("") + (rest.length ? fold("small", "<span>" + rest.length + " smaller ones</span><span class='v'>" + fmt(rest.reduce(function (a, c) { return a + f.c[c]; }, 0)) + "</span>", rest.map(item).join(""), { cls: "in" }) : "");
   if (before.length && cats.length) body += "<p class='s mute' style='padding:4px 8px 0'>The line is your average of the " + (before.length > 1 ? before.length + " months" : "month") + " before. Orange is over it.</p>";
-  if (cats.length) h += fold("spent", "<span>What you spent on</span><span class='v'>" + count(cats.length, "category", "categories") + "</span>", body, { open: true });
-  var mv = f.rows.filter(function (r) { return r.k === "t"; });
-  if (mv.length) h += fold("moved", "<span>Moved between accounts</span><span class='v'>" + fmt(mv.reduce(function (a, r) { return a + r.v; }, 0)) + "</span>", "<div class='card' style='margin:0;padding:4px 16px'>" + mv.map(function (r) { return entryLine(r, dayText(r.d)); }).join("") + "</div>");
+  if (cats.length) h += sect("spent", "<span>What you spent on</span><span class='v'>" + count(cats.length, "category", "categories") + "</span>", body);
   if (f.later) h += "<p class='s mute' style='padding:0 20px 12px'>" + count(f.later, "entry", "entries") + " with a later date " + (f.later === 1 ? "isn't" : "aren't") + " counted yet.</p>";
-  var el = $("spend"); el.innerHTML = h; el.dataset.m = m;
+  $("spend").innerHTML = h;
 }
 $("spend").addEventListener("click", function (e) {
   var b = e.target.closest("[data-c]"); if (!b) return; var c = b.dataset.c, M = $("spend").dataset.m, f = flow(M), l = f.rows.filter(function (r) { return r.k === "e" && r.c === c; });
@@ -1963,7 +1973,7 @@ function mmTake(rows) {
   var p = mmParse(rows); if (!p || !p.rows.length) { importMsg("That doesn't look like a MoneyManager export.", true); return; }
   var r = mmImport(p), n = { e: 0, i: 0, t: 0 }; p.rows.forEach(function (x) { n[x.k]++; }); setPref({ mmAt: todayKey() });
   importMsg(count(p.rows.length, "entry", "entries") + " read: " + n.e.toLocaleString("en-US") + " spent, " + n.i + " earned, " + n.t + " moved.\nFrom " + dayText(r.lo) + " " + r.lo.slice(0, 4) + " to " + dayText(r.hi) + " " + r.hi.slice(0, 4) + ".\n" + (r.months ? count(r.add, "entry", "entries") + " added" + (r.out ? ", " + r.out.toLocaleString("en-US") + " changed or taken out" : "") + ", in " + count(r.months, "month") + "." : "Nothing new.") + (p.bad ? "\n" + count(p.bad, "row") + " couldn't be read." : "") + (p.foreign ? "\n" + count(p.foreign, "row") + " in another currency left out." : ""), p.bad > 0);
-  var rm = txMonths().filter(wholeMonth).pop(), at = $("impMsg2"); if ($("mmRev")) $("mmRev").remove(); if (at && rm) { at.insertAdjacentHTML("afterend", "<button class='btn line wide' id='mmRev' style='margin-top:12px'>See how " + monName(rm) + " went</button>"); $("mmRev").addEventListener("click", function () { closeDlg(); setView("days"); goMon(rm); jump($("spend").querySelector("[data-fold=review]")); }); }
+  var rm = txMonths().filter(wholeMonth).pop(), at = $("impMsg2"); if ($("mmRev")) $("mmRev").remove(); if (at && rm) { at.insertAdjacentHTML("afterend", "<button class='btn line wide' id='mmRev' style='margin-top:12px'>See how " + monName(rm) + " went</button>"); $("mmRev").addEventListener("click", function () { closeDlg(); setView("days"); selM = rm; selD = ""; goDay("kept"); }); }
 }
 onFile("mmFile", mmTake);
 
@@ -3281,13 +3291,13 @@ function keepPlace() {
   clearTimeout(placeT); placeT = null; if (placing) return;
   try { if (sessionStorage.getItem("gb-signedout")) return; } catch (e) {} /* signing out leaves nothing behind */
   var o = {}; Object.keys(opened).forEach(function (k) { if (/^[mc]:/.test(k) && opened[k]) o[k] = true; });
-  lsSet("gb-at", { at: Date.now(), v: view, m: selM, d: selD, b: selB, s: slipM, sp: slipP, o: o, set: view === "settings" ? setOpen().map(function (d) { return d.open ? 1 : 0; }) : [], y: Math.round(window.scrollY) });
+  lsSet("gb-at", { at: Date.now(), v: view, m: selM, d: selD, b: selB, s: slipM, sp: slipP, dp: dayP, o: o, set: view === "settings" ? setOpen().map(function (d) { return d.open ? 1 : 0; }) : [], y: Math.round(window.scrollY) });
 }
 function backToPlace() {
   var p = lsGet("gb-at", null), ok = p && VIEWS.indexOf(p.v = OLDV[p.v] || p.v) >= 0 && Date.now() - p.at < 18e5 && p.at <= Date.now();
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   if (!ok) { setView(homeTab()); return; }
-  selM = p.m || ""; selD = p.d || ""; selB = p.b || ""; slipM = p.s || ""; slipP = PANES[p.sp] != null ? p.sp : "look"; Object.keys(p.o || {}).forEach(function (k) { opened[k] = true; });
+  selM = p.m || ""; dayP = ["earned", "kept", "bills"].indexOf(p.dp) >= 0 ? p.dp : "spent"; selD = p.d || ""; selB = p.b || ""; slipM = p.s || ""; slipP = PANES[p.sp] != null ? p.sp : "look"; Object.keys(p.o || {}).forEach(function (k) { opened[k] = true; });
   setView(p.v); if (p.v === "settings") setOpen().forEach(function (d, i) { if (p.set && p.set[i]) d.open = true; });
   if (!(p.y > 0)) return;
   /* the page can still be growing: try for up to 3 seconds, and stop as soon as you touch it */
