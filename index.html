@@ -71,6 +71,7 @@ dialog::backdrop{background:#000a}
 .dlg{padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
 .dlg h2{font-size:26px;line-height:1.15;font-weight:900}
 .num{width:100%;height:64px;border:2px solid var(--gold);border-radius:14px;background:var(--field);padding:0 14px;font-size:30px;font-weight:800;margin-top:14px}
+.mf{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px}.mf .fld{border:0}.mf select{font-size:16px}
 .fld{display:grid;grid-template-columns:1fr 150px;align-items:center;min-height:58px;border-bottom:1px solid var(--line)}
 .fld input,.fld select{width:100%;height:46px;border:0;border-radius:10px;background:var(--field);padding:0 12px;text-align:right;font-weight:800;font-size:18px}
 summary{list-style:none;min-height:56px;display:flex;align-items:center;gap:12px;font-weight:800;cursor:pointer}
@@ -1349,10 +1350,10 @@ function mark(s) { return "<i class='ckm " + s + "'><svg viewBox='0 0 24 24' ari
 function slipMonths() { var now = todayKey().slice(0, 7), a = slips.map(function (s) { return s.id; }).concat((+now.slice(0, 4) - 1) + "-01").sort(), out = [], m = a[0]; while (m <= now) { out.push(m); m = monAdd(m, 1); } return out; }
 function renderSlip() {
   var list = slipMonths(), m = list.indexOf(slipM) >= 0 ? slipM : monAdd(todayKey().slice(0, 7), -1), s = slipOf(m), h = monNav(m, list), el = $("slip");
-  var pick = function (t, line) { return "<label class='file'><span class='btn wide" + (line ? " line" : "") + "'>" + t + "</span><input type='file' id='slipFile' multiple accept='.pdf,application/pdf'></label>"; };
+  var pick = function (t, line) { return "<label class='file'><span class='btn wide" + (line ? " line" : "") + "'>" + t + "</span><input type='file' id='slipFile' multiple accept='.pdf,.xlsx,.csv,application/pdf'></label>"; };
   if (!s) {
     head("Payslip", "Added once a month, checked at once");
-    h += "<div class='card' style='padding:20px 16px'><h2 class='st'>" + monName(m, true) + " isn't here yet</h2><p class='mute' style='margin:6px 0 16px'>Add the payslip for the work you did in " + monName(m) + ". The file is read on this device and isn't kept or sent anywhere. Only the numbers are saved, in your own account. You can choose several payslips at once.</p>" + pick("Add the PDF") + "<button class='btn line wide' data-type style='margin-top:10px'>Type the numbers</button><p id='slipMsg' role='status' style='margin-top:12px' hidden></p></div>" + attCard(m);
+    h += "<div class='card' style='padding:20px 16px'><h2 class='st'>" + monName(m, true) + " isn't here yet</h2><p class='mute' style='margin:6px 0 16px'>Add the payslip for the work you did in " + monName(m) + ". The file is read on this device and isn't kept or sent anywhere. Only the numbers are saved, in your own account.</p><p class='mute' style='margin:0 0 16px'>You can choose many files at once, payslips and attendance reports together. Goldbox finds the month of each one.</p>" + pick("Add files") + "<button class='btn line wide' data-type style='margin-top:10px'>Type the numbers</button><p id='slipMsg' role='status' style='margin-top:12px' hidden></p></div>" + attCard(m);
   } else {
     var c = checkSlip(m), of = function (k) { return c.filter(function (x) { return x.s === k; }); }, bad = of("look").length, ok = of("ok").length, sk = of("skip").length;
     head(fmt(s.v.net) + " ₪", "Paid for " + monName(m, true));
@@ -1363,13 +1364,13 @@ function renderSlip() {
     h += fold("slip-n", "<span>Numbers on the payslip</span>", "<div class='card' style='margin:0'>" + SLIP.map(function (g) { var l = g.f.filter(function (f) { return s.v[f[0]] != null; }); return l.length ? "<h3 class='gh' style='margin-top:12px'>" + g.t + "</h3>" + l.map(function (f) { return line(f[1], "<b>" + slipVal(f, s.v[f[0]]) + "</b>", "<bdi>" + f[2] + "</bdi>"); }).join("") : ""; }).join("") + "</div>");
     h += attCard(m) + slipTime(m);
     h += fold("slip-x", "<span>What Goldbox can't check</span>", "<div class='card' style='margin:0'><p>These need your contract or your own notes:</p><ul class='nc'><li>Whether your base salary, hours, overtime and travel are what you agreed</li><li>Whether the pay for Shabbat hours is right. Only the hours are compared</li><li>Whether vacation days, sick days and recreation pay are counted right</li><li>Whether the right part of your pay counts for pension</li><li>Whether your credit points are the ones you're entitled to</li><li>Whether the pension fund received the money. Its own site shows that</li></ul></div>");
-    h += "<div style='display:flex;gap:8px;padding:4px 12px 16px'><button class='btn line' data-type style='flex:1'>Edit numbers</button><div style='flex:1'>" + pick("Another PDF", true) + "</div></div><p id='slipMsg' role='status' style='padding:0 20px 12px' hidden></p>";
+    h += "<div style='display:flex;gap:8px;padding:4px 12px 16px'><button class='btn line' data-type style='flex:1'>Edit numbers</button><div style='flex:1'>" + pick("Add files", true) + "</div></div><p id='slipMsg' role='status' style='padding:0 20px 12px' hidden></p>";
   }
   el.innerHTML = h; monNavSlip(el, m, list);
   attOn(m);
   el.querySelector("[data-type]").addEventListener("click", function () { openSlip(m); });
   if ($("payFill")) $("payFill").addEventListener("click", function () { var back = saveCells([{ a: PENPAID, x: m, v: penAll(s.v) }]); toast("Saved in Paid into pension", back); });
-  $("slipFile").addEventListener("change", function () { var l = Array.prototype.slice.call($("slipFile").files); $("slipFile").value = ""; if (l.length > 1) readMany(l, m); else if (l.length) readSlip(l[0], m); });
+  $("slipFile").addEventListener("change", function () { var l = Array.prototype.slice.call($("slipFile").files); $("slipFile").value = ""; if (l.length) readFiles(l, m, slipSay); });
 }
 /* the payslip knows what was paid into the pension: offered, never written by itself */
 var PENPAID = ASKS.filter(function (a) { return a.id === "pension-paid"; })[0];
@@ -1400,7 +1401,7 @@ function openSlip(m, got) {
   var last = slips.filter(function (x) { return x.id < m && x.v.points != null; }).sort(function (a, b) { return a.id < b.id ? 1 : -1; })[0]; if (v.points == null && !s && last) v = Object.assign({}, v, { points: last.v.points });
   var more = SLIP.filter(function (g) { return g.more; }), grp = function (g) { return "<h3 class='gh'>" + g.t + "</h3>" + g.f.map(function (f) { return "<label class='fld'><span>" + f[1] + "<br><span class='s mute'><bdi>" + f[2] + "</bdi></span></span><input data-s='" + f[0] + "' inputmode='decimal' autocomplete='off' value='" + (v[f[0]] != null ? v[f[0]].toLocaleString("en-US", { maximumFractionDigits: 2 }) : "") + "'></label>"; }).join(""); };
   openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>Payslip for the work in</div><h2>" + monName(m, true) + "</h2></div>" + X + "</div>" +
-    (got ? "<p style='margin-top:8px'>" + (n ? count(n, "number") + " found in the file. Compare them with the payslip before you save." + (got.left && got.left.length ? " Left empty, because the number found can't be right: " + got.left.map(function (k) { return SLIPF.filter(function (f) { return f[0] === k; })[0][1].toLowerCase(); }).join(", ") + "." : "") : "No numbers could be recognised in this file. Type them once, and Goldbox remembers where they are for next month.") + "</p>" : "<p class='mute' style='margin-top:8px'>Total pay and what was paid to your bank are needed. Leave out what you can't find, and it won't be checked.</p>") +
+    (got ? "<p style='margin-top:8px'>" + (n ? count(n, "number") + " found in the file. Compare them with the payslip before you save." + (got.left && got.left.length ? " Left empty, because the number found can't be right: " + got.left.map(function (k) { return SLIPF.filter(function (f) { return f[0] === k; })[0][1].toLowerCase(); }).join(", ") + "." : "") : "No numbers could be recognised in this file. Type them once, and Goldbox remembers where they are for next month.") + "</p>" + (got.m ? "" : "<p class='bad' style='margin-top:8px'>The month couldn't be read from the file. Choose the right one below.</p>") + (s ? "<p class='bad' style='margin-top:8px'>" + monName(m, true) + " already has a payslip. Saving replaces it.</p>" : "") : "<p class='mute' style='margin-top:8px'>Total pay and what was paid to your bank are needed. Leave out what you can't find, and it won't be checked.</p>") +
     "<form id='slipF'><label class='fld'><span>Month</span><select id='slipFM'>" + list.slice().reverse().map(function (k) { return "<option value='" + k + "'" + (k === m ? " selected" : "") + ">" + MN[k.slice(5) - 1].slice(0, 3) + " " + k.slice(0, 4) + "</option>"; }).join("") + "</select></label>" +
     SLIP.filter(function (g) { return !g.more; }).map(grp).join("") + "<details class='in'" + (more.some(function (g) { return g.f.some(function (f) { return v[f[0]] != null; }); }) ? " open" : "") + "><summary><span>More from the payslip</span></summary><div>" + more.map(grp).join("") + "</div></details>" +
     (got ? "<p class='s mute' style='margin-top:12px'>Something wrong? Correct it above first. Then the report shows Claude where the right numbers stand, without the numbers.</p><button type='button' class='mute' id='slipRep' style='min-height:44px;text-decoration:underline'>See the report for Claude</button><br><button type='button' class='mute' id='slipForget' style='min-height:44px;text-decoration:underline'>Forget learned places and read it again</button>" : "") + (got && got.lines ? "<p class='mute' style='margin-top:12px'>Also found: " + got.lines.length + " pay lines that add up to total pay" + (got.cuts ? ", and " + got.cuts.length + " lines taken off" : "") + ".</p>" : "") +
@@ -1450,28 +1451,84 @@ function pdfPage(f, pass) {
   .catch(function (e) { throw e && e.say ? e : { say: stop ? "The file wasn't opened." : e && e.name === "InvalidPDFException" ? "That doesn't look like a PDF." : navigator.onLine === false ? "The reader needs the internet the first time. Try again when you're online, or type the numbers." : "This file couldn't be read. You can type the numbers instead." }; });
 }
 function gotOf(page) { var v = findSlip(page), left = slipLeft, l = fromLines(v, v.gross ? runOf(page, v.gross) : null), mm = slipMonth(page); return { v: v, page: page, left: left.filter(function (k) { return v[k] == null; }), lines: l, cuts: v.gross && v.net ? runOf(page, v.gross - v.net) : null, m: slipMonths().indexOf(mm) >= 0 ? mm : "" }; }
-function readSlip(f, m) {
-  slipSay("Reading the file…");
-  pdfPage(f, {}).then(function (page) { var g = gotOf(page); slipSay(""); openSlip(g.m || m, g); }).catch(function (e) { slipSay(e.say || "This file couldn't be read. You can type the numbers instead.", true); });
+/* ---------- Files of both kinds, in any number and order ----------
+   Attendance reports are saved at once. Payslips are listed first, and so is anything with an unclear month or a month that already has one */
+function readFile(f, pass) {
+  return f.slice(0, 4).text().then(function (t) {
+    if (t !== "%PDF" && /\.(xlsx|csv)$/i.test(f.name)) return readTable(f).then(function (rows) { var w = rowsToWords(rows), a = attParse(w, false); return { f: f, words: w, a: a, kind: a ? "att" : "" }; });
+    return pdfPage(f, pass).then(function (items) {
+      var copy = function () { return items.map(function (q) { return Object.assign({}, q); }); }, page = cells(pieces(copy())), w = words(copy()), g = gotOf(page), a = attParse(w, true), v = g.v, named = function (re) { return page.some(function (c) { return says(c).some(function (s) { return re.test(s); }); }); };
+      var kind = v.gross && v.net && (v.tax != null || v.ni != null) ? "slip" : a && a.days.length > 4 ? "att" : named(/תלוש|ברוטו|נטו|מסהכנסה/) ? "slip" : a || named(/נוכחות/) ? "att" : "slip"; return { odd: kind === "slip" && !v.gross && !v.net, f: f, page: page, words: w, g: g, a: a, kind: kind };
+    });
+  });
 }
-/* several at once: a payslip whose month is printed and whose numbers add up is saved by itself. Any other opens the form, and what you correct there helps the next ones */
-function readMany(files, m) {
-  var pass = {}, done = [], bad = [], was = slips.map(clean), i = 0;
-  var sure = function (g) { var v = g.v; return g.m && !slipOf(g.m) && ["gross", "net", "tax", "ni", "health"].every(function (k) { return v[k] != null; }) && Math.abs(v.gross - v.net - ["tax", "ni", "health", "penE", "studyE", "other"].reduce(function (a, k) { return a + (v[k] || 0); }, 0)) <= 1.5; };
+function addsUp(v) { return ["gross", "net", "tax", "ni", "health"].every(function (k) { return v[k] != null; }) && Math.abs(v.gross - v.net - ["tax", "ni", "health", "penE", "studyE", "other"].reduce(function (a, k) { return a + (v[k] || 0); }, 0)) <= 1.5; }
+function readFiles(files, m, say, att) {
+  var pass = { raw: true }, st = { m: m, rows: [], done: [], bad: [], same: 0, was: { slips: slips.map(clean), att: window.att.map(clean) } }, i = 0, one = files.length === 1;
   var step = function () {
-    if (i >= files.length) return end(); var f = files[i++]; slipSay("Reading " + i + " of " + files.length + "…");
-    pdfPage(f, pass).then(function (page) {
-      var g = gotOf(page); if (sure(g)) { var o = { id: g.m, v: g.v }; if (g.lines) o.lines = g.lines; if (g.cuts) o.cuts = g.cuts; put("slips", o); done.push(g.m); return; }
-      return new Promise(function (res) { openSlip(g.m || m, g); dlg.addEventListener("close", function () { if (g.saved) done.push(g.saved); else bad.push([f.name, "You skipped it."]); res(); }, { once: true }); });
-    }).catch(function (e) { bad.push([f.name, e.say || "This file couldn't be read."]); }).then(step);
+    if (i >= files.length) return end(); var f = files[i++]; say(one ? "Reading the file…" : "Reading " + i + " of " + files.length + "…");
+    readFile(f, pass).then(function (q) {
+      if (one && q.kind !== "att" && (q.kind || !att) && q.g) { st.rows = null; say(""); openSlip(q.g.m || m, q.g); return; }
+      if (one && !q.a) { st.rows = null; say(""); slipReport(q.words, "No days with hours were found in this file. "); return; }
+      if (!q.kind || (q.kind === "att" && !q.a)) { st.bad.push([f.name, q.kind ? "No days with hours were found. Add it by itself to see more." : "No days with hours were found."]); return; }
+      q.m = q.kind === "slip" ? q.g.m : q.a.id; if (q.kind === "att" && !q.a.year) q.ask = true; if (sameAs(q)) { st.same++; return; }
+      if (q.kind === "att" && !q.ask && !attOf(q.m)) { keepAtt(q, st); return; } st.rows.push(q);
+    }).catch(function (e) { st.bad.push([f.name, e && e.say ? (att ? e.say.replace("Use “Type the numbers”, or the PDF your employer sent.", "Ask for the report as Excel or as a PDF with text.") : e.say) : "This file couldn't be read."]); }).then(step);
   };
   var end = function () {
-    slipSay(""); pass = null; done.sort(); if (done.length) { slipM = done[done.length - 1]; renderAll(); }
-    openDlg("<div class='row' style='align-items:flex-start'><h2>" + count(done.length, "payslip") + " saved</h2>" + X + "</div>" + (done.length ? "<p class='mute' style='margin-top:6px'>Check that each month is the right one.</p>" : "") + done.map(function (k) { var n = checkSlip(k).filter(function (x) { return x.s === "look"; }).length; return line(monName(k, true), "<b>" + fmt(slipOf(k).v.net) + "</b>", n ? count(n, "thing") + " to look at" : "Nothing wrong found"); }).join("") +
-      (bad.length ? "<h3 class='gh'>Not saved</h3>" + bad.map(function (b) { return line("<bdi>" + esc(b[0]) + "</bdi>", "", b[1]); }).join("") : "") + "<button class='btn wide' data-close style='margin-top:16px'>Done</button>" + (done.length ? "<button class='btn line wide' id='manyBack' style='margin-top:8px'>Undo all of these</button>" : ""));
-    if (done.length) $("manyBack").addEventListener("click", function () { var old = was.filter(function (o) { return done.indexOf(o.id) >= 0; }); delMany("slips", done.filter(function (k) { return !old.some(function (o) { return o.id === k; }); })); putMany("slips", old); closeDlg(); });
-  };
-  step();
+    pass = null; if (!st.rows) return; say("");
+    if (one && st.bad.length) { say(st.bad[0][1], true); return; }
+    if (one && st.same) { toast("This file is already added"); return; }
+    if (st.rows.length) return askFiles(st); renderAll(); if (one) toast("Saved attendance for " + monName(st.done[0].m), function () { undoFiles(st); }); else filesDone(st);
+  }; step();
+}
+/* the very same numbers or days are there already */
+function sameAs(q) {
+  var s = q.m && (q.kind === "slip" ? slipOf(q.m) : attOf(q.m)); if (!s) return false; var days = function (a) { return JSON.stringify(a.days.map(function (x) { return [x.d, x.h, x.a || "", x.b || "", x.x || ""]; })); };
+  return q.kind === "att" ? days(s) === days(q.a) : Object.keys(s.v).length === Object.keys(q.g.v).length && Object.keys(s.v).every(function (k) { return s.v[k] === q.g.v[k]; });
+}
+function keepAtt(q, st) {
+  var a = clean(q.a), id = q.m; if (id !== a.id) { var by = +id.slice(0, 4) - +a.id.slice(0, 4); a.days.forEach(function (x) { x.d = (+x.d.slice(0, 4) + by) + x.d.slice(4); }); a.id = id; } delete a.year;
+  a.days = a.days.filter(function (x) { return x.h > 0 || x.x; }); attRead[id] = q.words; put("att", a); st.done.push({ k: "att", m: id }); if (!st.slip) slipM = id; opened["slip-a"] = true;
+}
+function keepSlip(q, st) { var o = { id: q.m, v: q.g.v }; if (q.g.lines) o.lines = q.g.lines; if (q.g.cuts) o.cuts = q.g.cuts; put("slips", o); st.done.push({ k: "slips", m: q.m }); st.slip = true; if (!(slipM > q.m && st.done.some(function (d) { return d.k === "slips" && d.m === slipM; }))) slipM = q.m; }
+function undoFiles(st) {
+  ["slips", "att"].forEach(function (k) { var ids = st.done.filter(function (d) { return d.k === k; }).map(function (d) { return d.m; }), old = st.was[k].filter(function (o) { return ids.indexOf(o.id) >= 0; }); if (!ids.length) return; delMany(k, ids.filter(function (id) { return !old.some(function (o) { return o.id === id; }); })); if (old.length) putMany(k, old); });
+}
+function fileName(q) { return "<bdi>" + esc(q.f.name) + "</bdi>"; }
+/* the list: a month for each file, and what has to be settled first */
+function askFiles(st) {
+  var R = st.rows, taken = function (q) { return q.m && (q.kind === "slip" ? slipOf(q.m) : attOf(q.m)); };
+  if (!R.length) { renderAll(); return filesDone(st); }
+  var twice = function (q) { return q.m && R.some(function (o) { return o !== q && o.kind === q.kind && o.m === q.m && !(taken(o) && !o.rep); }); }, look = function (q) { return q.kind === "slip" && !addsUp(q.g.v); }, held = function (q) { return !q.m || twice(q) || look(q) || (taken(q) && !q.rep); };
+  R.sort(function (a, b) { return a.kind === b.kind ? (a.m || "0") < (b.m || "0") ? -1 : (a.m || "0") > (b.m || "0") ? 1 : 0 : a.kind < b.kind ? 1 : -1; });
+  var go = R.filter(function (q) { return !held(q); }).length, saved = st.done.filter(function (d) { return d.k === "att"; }).length, months = slipMonths().reverse();
+  openDlg("<div class='row' style='align-items:flex-start'><h2>Check the months</h2>" + X + "</div><p class='mute' style='margin-top:6px'>" + (saved ? count(saved, "attendance report") + " saved. " : "") + count(R.length, "file") + " to check before saving.</p>" + R.map(function (q, i) {
+    var opts = q.kind === "att" ? [-1, 0, 1].map(function (n) { return monAdd(q.a.id, n * 12); }) : months, note = [], what = q.kind === "slip" ? "payslip" : "attendance report"; if (q.m && opts.indexOf(q.m) < 0) opts = opts.concat(q.m);
+    if (!q.m) note.push("The month couldn't be read. Choose it."); else if (q.ask) note.push("The year isn't in the file. Check that it's right."); if (twice(q)) note.push("Two files have this month."); if (q.odd) note.push("This may not be a payslip. Open it to check."); else if (look(q)) note.push("The numbers don't add up yet. Open it to correct them."); else if (q.kind === "slip" && q.g.left.length) note.push("Left empty: " + q.g.left.map(function (k) { return SLIPF.filter(function (f) { return f[0] === k; })[0][1].toLowerCase(); }).join(", ") + ".");
+    return "<div class='mf' data-row='" + i + "'><div class='row'><b>" + (q.kind === "slip" ? "Payslip" : "Attendance report") + "</b>" + (q.kind === "slip" ? "<b>" + (q.g.v.net != null ? fmt(q.g.v.net) : "") + "</b>" : "<span class='mute'>" + count(q.a.days.length, "day") + "</span>") + "</div><p class='s mute'>" + fileName(q) + "</p><label class='fld'><span>Month</span><select data-fm='" + i + "'>" + (q.m ? "" : "<option value='' selected>Choose</option>") + opts.map(function (k) { return "<option value='" + k + "'" + (k === q.m ? " selected" : "") + ">" + MN[k.slice(5) - 1].slice(0, 3) + " " + k.slice(0, 4) + "</option>"; }).join("") + "</select></label>" +
+      (taken(q) ? "<label class='fld'><span>" + monName(q.m, true) + " already has " + (q.kind === "slip" ? "a " : "an ") + what + "</span><select data-fr='" + i + "'><option value=''" + (q.rep ? "" : " selected") + ">Keep it</option><option value='1'" + (q.rep ? " selected" : "") + ">Replace it</option></select></label>" : "") + note.map(function (t) { return "<p class='s bad' style='margin-top:8px'>" + t + "</p>"; }).join("") + (q.kind === "slip" ? "<button class='btn line wide' data-fl='" + i + "' style='margin-top:10px'>Look at the numbers</button>" : "") + "</div>";
+  }).join("") + (go ? "<button class='btn wide' id='filesGo' style='margin-top:16px'>Save " + count(go, "file") + "</button>" : "") + "<button class='btn line wide' id='filesNo' style='margin-top:8px'>" + (go ? "Save none of these" : "Leave these out") + "</button>");
+  st.at = "list"; var end = function () { R.forEach(function (q) { st.bad.push([q.f.name, taken(q) && !q.rep ? "You kept the one you have." : "You skipped it."]); }); st.rows = []; };
+  if (!st.on) { st.on = function () { if (st.at === "list" && st.rows.length) { st.bad = st.bad.concat(st.rows.map(function (q) { return [q.f.name, taken(q) && !q.rep ? "You kept the one you have." : "You skipped it."]; })); st.rows = []; setTimeout(function () { renderAll(); filesDone(st); }, 0); } }; dlg.addEventListener("close", st.on); }
+  var each = function (a, ev, fn) { $("dlgIn").querySelectorAll("[data-" + a + "]").forEach(function (e) { e.addEventListener(ev, function () { fn(R[+e.getAttribute("data-" + a)], e); }); }); };
+  each("fm", "change", function (q, e) { q.m = e.value; q.rep = q.ask = false; var y = dlg.scrollTop; askFiles(st); dlg.scrollTop = y; });
+  each("fr", "change", function (q, e) { q.rep = !!e.value; var y = dlg.scrollTop; askFiles(st); dlg.scrollTop = y; });
+  each("fl", "click", function (q) {
+    st.at = "form"; q.g.saved = ""; q.g.m = q.m; openSlip(q.m || st.m, q.g);
+    dlg.addEventListener("close", function () { setTimeout(function () {
+      if (q.g.saved) { st.done.push({ k: "slips", m: q.g.saved }); st.slip = true; st.rows = R.filter(function (o) { return o !== q; }); st.rows.forEach(function (o) { if (o.kind === "slip") { var g = gotOf(o.page); g.m = o.m; o.g = g; } }); } askFiles(st); /* what was corrected helps the others */
+    }, 0); }, { once: true });
+  });
+  if (go) $("filesGo").addEventListener("click", function () { var l = R.filter(function (q) { return !held(q); }); l.forEach(function (q) { (q.kind === "slip" ? keepSlip : keepAtt)(q, st); }); R = st.rows = R.filter(function (q) { return l.indexOf(q) < 0; }); if (R.every(function (q) { return taken(q) && !q.rep; })) end(); askFiles(st); });
+  $("filesNo").addEventListener("click", function () { end(); askFiles(st); });
+}
+function filesDone(st) {
+  st.at = "end"; if (st.on) { dlg.removeEventListener("close", st.on); st.on = null; } var ids = function (k) { return st.done.filter(function (d) { return d.k === k; }).map(function (d) { return d.m; }).filter(function (m, i, l) { return l.indexOf(m) === i; }).sort(); }, P = ids("slips"), A = ids("att");
+  openDlg("<div class='row' style='align-items:flex-start'><h2>" + ([P.length ? count(P.length, "payslip") : "", A.length ? count(A.length, "attendance report") : ""].filter(Boolean).join(" and ") || "Nothing new") + (P.length || A.length ? " saved" : "") + "</h2>" + X + "</div>" +
+    P.map(function (k) { var n = checkSlip(k).filter(function (x) { return x.s === "look"; }).length; return line(monName(k, true), "<b>" + fmt(slipOf(k).v.net) + "</b>", n ? count(n, "thing") + " to look at" : "Nothing wrong found"); }).join("") + (A.length ? "<h3 class='gh'>Attendance</h3>" + A.map(function (k) { var a = attOf(k); return line(monName(k, true), "<b>" + count(a.days.length, "day") + "</b>", dayText(a.days[0].d) + " to " + dayText(a.days[a.days.length - 1].d)); }).join("") : "") +
+    (st.same ? "<p class='mute' style='margin-top:12px'>" + count(st.same, "file") + (st.same === 1 ? " was" : " were") + " already added, so nothing changed there.</p>" : "") + (st.bad.length ? "<h3 class='gh'>Not saved</h3>" + st.bad.map(function (b) { return line("<bdi>" + esc(b[0]) + "</bdi>", "", b[1]); }).join("") : "") + "<button class='btn wide' data-close style='margin-top:16px'>Done</button>" + (st.done.length ? "<button class='btn line wide' id='manyBack' style='margin-top:8px'>Undo all of these</button>" : ""));
+  if (st.done.length) $("manyBack").addEventListener("click", function () { undoFiles(st); closeDlg(); });
 }
 /* older payroll fonts store Hebrew letters under other signs: Windows (à is א), symbol fonts and DOS */
 var hebHow = "none";
@@ -1998,8 +2055,8 @@ function attCard(m) {
       "<label class='fld'><span>Shabbat</span><select data-ot='sat'><option value='1'" + (r.sat ? " selected" : "") + ">150% at once</option><option value='0'" + (r.sat ? "" : " selected") + ">Like any day</option></select></label><label class='fld'><span>Short days count as full days in the monthly total</span><select data-ot='fill'><option value='1'" + (r.fill ? " selected" : "") + ">Yes</option><option value='0'" + (r.fill ? "" : " selected") + ">No</option></select></label><p class='s mute' style='margin-top:12px'>A Friday with no free day that week is a 6th day, and overtime from the start. With a free day, it is like any other day. A paid vacation day is not a free day. For comparison, published guidance on the law starts overtime after 8:36 of work, or 7:36 on the week's short day, with two hours at 125% and then 150%.</p></div>") + owedFold();
 }
 function attOn(m) {
-  var el = $("slip"); $("attFile").addEventListener("change", function () { var l = Array.prototype.slice.call($("attFile").files); $("attFile").value = ""; if (l.length) readAtt(l, m); });
-  if ($("attEdit")) $("attEdit").addEventListener("click", function () { openAtt(clean(attOf(m)), null); });
+  var el = $("slip"); $("attFile").addEventListener("change", function () { var l = Array.prototype.slice.call($("attFile").files); $("attFile").value = ""; if (l.length) readFiles(l, m, attSay, true); });
+  if ($("attEdit")) $("attEdit").addEventListener("click", function () { openAtt(clean(attOf(m)), attRead[m]); });
   el.querySelectorAll("[data-fit]").forEach(function (b) { b.addEventListener("click", function () { var was = pref().ot, f = otFits()[+b.dataset.fit]; setPref({ ot: f }); toast("Rules changed", function () { setPref({ ot: was || clean(OTR) }); }); }); });
   $("oweL").addEventListener("click", function (e) { var b = e.target.closest("[data-owe]"); if (b) openOwe(b.dataset.owe, b.dataset.kind, m); });
   $("otF").addEventListener("change", function (e) {
@@ -2010,28 +2067,19 @@ function attOn(m) {
 function attSay(t, bad) { var e = $("attMsg"); if (!e) return; e.hidden = !t; e.textContent = t; e.className = bad ? "bad" : "mute"; }
 
 /* the days, to look over before saving */
-function openAtt(a, toks, next) {
-  var r = otRules(), saved = false;
+var attRead = {}; /* words of the reports read since the app was opened, only for the masked report */
+function openAtt(a, toks) {
+  var r = otRules();
   openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>Attendance paid with</div><h2>" + monName(a.id, true) + "</h2></div>" + X + "</div><p class='mute' style='margin-top:8px'>" + count(a.days.length, "day") + ", " + dayText(a.days[0].d) + " to " + dayText(a.days[a.days.length - 1].d) + ". Compare the hours with the report. Type 0 for a day that shouldn't count.</p><form id='attF'>" +
     a.days.map(function (x, i) { var t = Math.round(x.h * 60); return "<label class='fld'><span>" + ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dow(x.d)] + ", " + dayText(x.d) + "<br><span class='s mute'>" + (x.a ? x.a + " to " + x.b : "No times") + (x.x ? ", <bdi>" + esc(x.x) + "</bdi>" : "") + "</span></span><input data-i='" + i + "' inputmode='text' autocomplete='off' value='" + Math.floor(t / 60) + ":" + pad(t % 60) + "'></label>"; }).join("") +
     "<details class='in'><summary><span>When shifts were meant to start</span></summary><div><p class='s mute'>Guessed to the half hour. Someone more than 22 minutes late looks early for the next half hour, so correct the ones that are wrong.</p>" + a.days.map(function (x, i) { return x.a ? "<label class='fld'><span>" + dayText(x.d) + "<br><span class='s mute'>You came at " + x.a + "</span></span><input data-st='" + i + "' inputmode='text' autocomplete='off' value='" + startOf(x) + "'></label>" : ""; }).join("") + "</div></details>" +
-    "<p id='attS' role='alert' class='bad' style='margin-top:12px'></p><button class='btn wide'>Save and check</button></form>" + (toks ? "<button type='button' class='mute' id='attRep' style='min-height:44px;text-decoration:underline'>Days missing or wrong? See a report for Claude</button>" : "<button class='btn wide' id='attDel' style='background:none;color:var(--coralT);margin-top:6px'>Remove this report</button>"));
+    "<p id='attS' role='alert' class='bad' style='margin-top:12px'></p><button class='btn wide'>Save and check</button></form>" + (toks ? "<button type='button' class='mute' id='attRep' style='min-height:44px;text-decoration:underline'>Days missing or wrong? See a report for Claude</button>" : "") + (!attOf(a.id) ? "" : "<button type='button' class='btn wide' id='attDel' style='background:none;color:var(--coralT);margin-top:6px'>Remove this report</button>"));
   $("attF").addEventListener("submit", function (e) {
     e.preventDefault(); var bad = "", days = a.days.map(function (x, i) { var h = toH($("attF").querySelector("[data-i='" + i + "']").value); if (h == null || h > 24) bad = bad || dayText(x.d); var y = clean(x); if (Math.abs(h - x.h) > .009) { y.h = h; delete y.q; delete y.p; } var e2 = $("attF").querySelector("[data-st='" + i + "']"), t = e2 && e2.value.trim(); if (t && t !== startOf(x)) { var z = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(t); if (z) y.st = pad(z[1]) + ":" + z[2]; else bad = bad || dayText(x.d); } return y; }); if (bad) { $("attS").textContent = "The hours of " + bad + " aren't right. Type them like 9:30."; return; }
-    var old = attOf(a.id) && clean(attOf(a.id)); slipM = a.id; opened["slip-a"] = true; var doc = { id: a.id, days: days.filter(function (x) { return x.h > 0 || x.x; }) }; if (a.late) doc.late = a.late; if (a.un != null) doc.un = a.un; if (a.fill != null) doc.fill = a.fill; put("att", doc); saved = true; closeDlg(); toast("Saved attendance for " + monName(a.id), function () { if (old) put("att", old); else delMany("att", [a.id]); });
+    var old = attOf(a.id) && clean(attOf(a.id)); slipM = a.id; opened["slip-a"] = true; var doc = { id: a.id, days: days.filter(function (x) { return x.h > 0 || x.x; }) }; if (a.late) doc.late = a.late; if (a.un != null) doc.un = a.un; if (a.fill != null) doc.fill = a.fill; put("att", doc); closeDlg(); toast("Saved attendance for " + monName(a.id), function () { if (old) put("att", old); else delMany("att", [a.id]); });
   });
   if (toks) $("attRep").addEventListener("click", function () { slipReport(toks); });
-  else $("attDel").addEventListener("click", function () { var old = clean(attOf(a.id)); delMany("att", [a.id]); closeDlg(); toast("Removed attendance", function () { put("att", old); }); });
-  if (next) dlg.addEventListener("close", next, { once: true });
-}
-/* one file after the other, each looked over */
-function readAtt(files, m) {
-  var pass = { raw: true }, i = 0, step = function () {
-    if (i >= files.length) return; var f = files[i++]; attSay("Reading " + f.name + "…");
-    f.slice(0, 4).text().then(function (t) { return t === "%PDF" ? pdfPage(f, pass).then(function (l) { return { t: words(l), rtl: true }; }) : readTable(f).then(function (rows) { return { t: rowsToWords(rows), rtl: false }; }); }).then(function (q) {
-      attSay(""); var a = attParse(q.t, q.rtl); if (!a) { slipReport(q.t, "No days with hours were found in this file. "); return; } openAtt(a, q.t, function () { setTimeout(step, 0); });
-    }).catch(function (e) { attSay(e && e.say ? e.say.replace("Use “Type the numbers”, or the PDF your employer sent.", "Ask for the report as Excel or as a PDF with text.") : "This file couldn't be read. Use the PDF or the .xlsx.", true); });
-  }; step();
+  if ($("attDel")) $("attDel").addEventListener("click", function () { var old = clean(attOf(a.id)); delMany("att", [a.id]); closeDlg(); toast("Removed attendance", function () { put("att", old); }); });
 }
 /* single words with their place. Pieces that touch are one word */
 function words(items) {
@@ -2082,7 +2130,7 @@ function attParse(toks, rtl) {
   var wide = rtl && attWide(toks); if (wide && wide.length) { days = {}; wide.forEach(function (x) { if (!days[x.d]) { days[x.d] = x; return; } var y = days[x.d]; y.h += x.h; if (x.b) { y.a = y.a || x.a; y.b = x.b; } if (y.p != null || x.p != null) y.p = (y.p || 0) + (x.p || 0); if (x.q) y.q = y.q ? y.q.map(function (n, i) { return n + x.q[i]; }) : x.q; y.x = y.x || x.x; if (!y.x) delete y.x; }); }
   var list = Object.keys(days).sort().map(function (k) { days[k].h = Math.round(days[k].h * 1000) / 1000; return days[k]; }).filter(function (x) { return x.h || x.x; }), n = {}; if (list.filter(function (x) { return x.h; }).length < 2) return null;
   list.forEach(function (x) { var m = x.d.slice(0, 7), k = from > 1 && +x.d.slice(8) >= from ? monAdd(m, 1) : m; n[k] = (n[k] || 0) + 1; x.k = k; }); var id = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; })[0];
-  var res = { id: id, days: list.filter(function (x) { var ok = x.k === id; delete x.k; return ok; }) };
+  var res = { id: id, year: toks.some(function (t) { return /(?:^|\D)20\d\d$/.test(t.s) || /^\d\d?[/.]\d\d?[/.]\d\d$/.test(t.s); }), days: list.filter(function (x) { var ok = x.k === id; delete x.k; return ok; }) };
   if (wide && wide.length) {
     var rowOfT = function (t) { return toks.filter(function (q) { return Math.abs(q.y - t.y) < 3 && q.x + q.w <= t.x + 1 && q.x > t.x - 90 && /^\d+(\.\d+)?$/.test(q.s); }).sort(function (a, b) { return b.x - a.x; }); }, pair = function (A, B) { return toks.filter(function (t) { return is(t, A) && toks.some(function (q) { return Math.abs(q.y - t.y) < 3 && q.x < t.x && t.x - q.x - q.w < 12 && is(q, B); }); })[0]; };
     var lt = pair(/^נכנס$/, /^מאוחר$/), n2 = lt && rowOfT(lt); if (n2 && n2.length >= 2 && +n2[0].s % 1 === 0) res.late = [+n2[0].s, +n2[1].s]; var un = pair(/^לא$/, /^לשכר$/); if (un) { var n3 = rowOfT(un).filter(function (q) { return un.x - q.x - q.w < 40; }); res.un = n3.length ? +n3[0].s : 0; } var fi = pair(/^שעות$/, /^השלמה$/), n4 = fi && rowOfT(fi); if (n4 && n4.length) res.fill = +n4[0].s;
