@@ -1243,7 +1243,7 @@ var SLIP = [
   { t: "Added by your employer", f: [["penR", "Pension", "תגמולי מעסיק"], ["sev", "Severance", "פיצויים"], ["studyR", "Study fund", "קרן השתלמות מעסיק"]] },
   { t: "Used for the sums", f: [["taxable", "Taxable pay", "שכר חייב מס"], ["niPay", "National Insurance pay", "שכר חייב ביטוח לאומי"], ["penPay", "Pension pay", "שכר לפנסיה"], ["points", "Credit points", "נקודות זיכוי", "n"]] },
   { more: true, t: "Your work", f: [["base", "Base salary", "משכורת בסיס"], ["job", "Job size, %", "היקף משרה", "n"], ["days", "Days worked", "ימי עבודה", "n"], ["hours", "Hours worked", "שעות עבודה", "n"], ["years", "Seniority in years", "ותק", "n"]] },
-  { more: true, t: "Overtime", f: [["h125", "Hours at 125%", "שעות נוספות 125%", "n"], ["p125", "Pay at 125%", "שעות נוספות 125%"], ["h150", "Hours at 150%", "שעות נוספות 150%", "n"], ["p150", "Pay at 150%", "שעות נוספות 150%"], ["h150s", "Shabbat hours at 150%", "שבת 150%", "n"], ["p150s", "Shabbat pay at 150%", "שבת 150%"], ["otH", "Other overtime, hours", "שעות נוספות", "n"], ["ot", "Other overtime, pay", "שעות נוספות"]] },
+  { more: true, t: "Overtime", f: [["h125", "Hours at 125%", "שעות נוספות 125%", "n"], ["p125", "Pay at 125%", "שעות נוספות 125%"], ["h150", "Hours at 150%", "שעות נוספות 150%", "n"], ["p150", "Pay at 150%", "שעות נוספות 150%"], ["h150s", "Shabbat hours at 150%", "שבת 150%", "n"], ["p150s", "Shabbat pay at 150%", "שבת 150%"], ["h200", "Hours at 200%", "שעות 200%", "n"], ["p200", "Pay at 200%", "שעות 200%"], ["otH", "Other overtime, hours", "שעות נוספות", "n"], ["ot", "Other overtime, pay", "שעות נוספות"]] },
   { more: true, t: "Extra pay", f: [["travel", "Travel", "נסיעות"], ["phone", "Phone allowance", "אחזקת טלפון"], ["bonus", "Bonus", "בונוס"], ["recre", "Recreation pay", "דמי הבראה"], ["perks", "Taxable benefits", "שווי הטבות"]] },
   { more: true, t: "Days off", f: [["vacAdd", "Vacation days added", "צבירת חופשה", "n"], ["vacUsed", "Vacation days used. A minus means added", "ניצול החודש", "n"], ["vacLeft", "Vacation days left", "יתרת חופשה", "n"], ["sickAdd", "Sick days added", "צבירת מחלה", "n"], ["sickUsed", "Sick days used", "ניצול מחלה", "n"], ["sickLeft", "Sick days left", "יתרת מחלה", "n"]] },
   { more: true, t: "Since January", f: [["yTaxable", "Taxable pay", "שכר חייב מס מצטבר"], ["yTax", "Income tax", "מס הכנסה מצטבר"], ["rate", "Highest tax rate, %", "אחוז מס שולי", "n"]] }
@@ -1307,6 +1307,7 @@ function checkSlip(m) {
   checkAtt(m, v, add);
   checkVac(m, v, add);
   checkSick(m, v, add);
+  checkOwed(m, v, add);
   /* against the payslip before */
   var pm = monAdd(m, -1), p = slipOf(pm);
   if (!p) add("prev", "skip", "Compared with " + monName(pm), "Add that payslip to compare.");
@@ -1356,7 +1357,7 @@ function renderSlip() {
     head(fmt(s.v.net) + " ₪", "Paid for " + monName(m, true));
     h += "<div class='card verdict' data-v='" + (bad ? "look" : ok ? "ok" : "skip") + "'>" + mark(bad ? "look" : ok ? "ok" : "skip") + "<div><h2 class='st'>" + (bad ? count(bad, "thing") + " to look at" : ok ? (sk ? "Everything checked is right" : "Everything is ok") : "Nothing could be checked") + "</h2><p class='mute'>" + ok + " right" + (bad ? ", " + bad + " to look at" : "") + (sk ? ", " + sk + " not checked" : "") + "</p></div></div>";
     h += "<div class='card' style='padding:2px 16px'>" + ["look", "ok", "skip"].map(function (k) { return of(k).map(function (x) { return "<div class='ck' data-ck='" + x.id + "' data-s='" + k + "'>" + mark(k) + "<div><b>" + x.t + (k === "skip" ? ": not checked" : "") + "</b><p class='s mute'>" + x.d + "</p>" + (x.g ? "<p class='s'>" + x.g + "</p>" : "") + "</div></div>"; }).join(""); }).join("") + "</div>";
-    h += payFill(m, s.v);
+    h += owedNote(m) + payFill(m, s.v);
     [["lines", "What your pay is made of", s.v.gross], ["cuts", "Everything taken off", null]].forEach(function (g) { var l = s[g[0]]; if (l && l.length) h += fold("slip-" + g[0], "<span>" + g[1] + "</span><span class='v'>" + fmt(l.reduce(function (a, q) { return a + q.v; }, 0)) + "</span>", "<div class='card' style='margin:0'>" + l.map(function (q) { return line("<bdi>" + esc(q.n) + "</bdi>", "<b>" + fmt(q.v) + "</b>"); }).join("") + "</div>"); });
     h += fold("slip-n", "<span>Numbers on the payslip</span>", "<div class='card' style='margin:0'>" + SLIP.map(function (g) { var l = g.f.filter(function (f) { return s.v[f[0]] != null; }); return l.length ? "<h3 class='gh' style='margin-top:12px'>" + g.t + "</h3>" + l.map(function (f) { return line(f[1], "<b>" + slipVal(f, s.v[f[0]]) + "</b>", "<bdi>" + f[2] + "</bdi>"); }).join("") : ""; }).join("") + "</div>");
     h += attCard(m) + slipTime(m);
@@ -1521,7 +1522,7 @@ var FIND = {
   taxable: [/^(סהכ)?(שכר|ברוטו|הכנסה)?(חייב|חייבת)(ב|ל)?מס(הכנסה)?$/, /^ברוטו(ל)?מס(הכנסה)?$/, /^הכנסהחייבת(במס)?$/], niPay: [/^(שכר|ברוטו|הכנסה)?(חייב|חייבת|ל)?(ב)?(ביטוחלאומי|בטוחלאומי|בל)$/, /^(שכר|ברוטו)(ל)?(ביטוחלאומי|בל)$/], penPay: [/^(שכר|משכורת|בסיס|ברוטו)(מבוטח|קובע)?(ל)?(פנסיה|קצבה|תגמולים|גמל|קופתגמל)$/, /^שכרמבוטח$/],
   points: [/^(מספר|מס|סהכ|סך)?(נקודות|נקוד|נק|נקודת|נ)(ה)?(זיכוי|זכוי|זכות)$/],
   lackH: [], lack: [],
-  phone: [/^(החזר|החזקת|אחזקת|הוצאות|שווי)?(ה)?(טלפון|טלפוןנייד|סלולר|סלולרי|נייד)$/], h125: [], p125: [], h150: [], p150: [], h150s: [], p150s: [],
+  phone: [/^(החזר|החזקת|אחזקת|הוצאות|שווי)?(ה)?(טלפון|טלפוןנייד|סלולר|סלולרי|נייד)$/], h125: [], p125: [], h150: [], p150: [], h150s: [], p150s: [], h200: [], p200: [],
   base: [/^(משכורת|שכר)(ה)?(בסיס|יסוד|בסיסי|חודשית|חודשי)$/], job: [/^(היקף|חלקיות|אחוז)(ה)?משרה$/], days: [/^(ימי|ימים)(ה)?עבודה(בפועל|בחודש)?$/, /^ימיםבפועל$/, /^ימי(ם)?עב$/], hours: [/^שעות(ה)?עבודה(בפועל|בחודש)?$/, /^שעותבפועל$/, /^(ש|שע|שעות)עב(ודה)?$/], years: [/^(שנות)?ותק$/],
   otH: [/^(כמות|מספר|סהכ)שעותנוספות$/], ot: [/^(תשלום|גמול)?שעותנוספות(גלובליות|גלובלי)?$/], travel: [/^(דמי|החזר|הוצאות)?(הוצאות)?נסיעות$/], bonus: [/^(בונוס|מענק|פרמיה)(חד)?(פעמי)?$/], recre: [/^(דמי)?הבראה$/], perks: [/^(סהכ)?(שווי|זקיפת|זקיפות)(הטבות|הטבה|שווי)?$/],
   vacAdd: [/^(צבירת|צבירה|זכות|תוספת)(ימי)?חופשה?$/], vacUsed: [/^(ניצול|נוצלו?)(ימי)?חופשה?$/, /^חופשהשנוצלה$/], vacLeft: [/^יתרת(ימי)?חופשה?$/], sickUsed: [/^(ניצול|נוצלו?)(ימי)?מחלה$/], sickLeft: [/^יתרת(ימי)?מחלה$/],
@@ -1571,7 +1572,7 @@ function readable(c) {
   var s = c.joined && /[א-ת]/.test(c.s) ? (function () { var a = c.s, z = c.r; return tail(flip(a)) > tail(z) ? flip(a) : z; })() : c.s.trim(), score = function (t) { return (t.match(/[ךםןףץ](?![א-ת])/g) || []).length - 2 * (t.match(/(^|[^א-ת])[ךםןףץ]/g) || []).length; }, b = flip(s).replace(/[\d.,]+/g, flip), known = function (t) { return Object.keys(FIND).some(function (k) { return FIND[k].some(function (re) { return re.test(bare(t)); }); }) ? 5 : 0; };
   return known(b) + score(b) > known(s) + score(s) ? b : s;
 }
-var SMALL = { lackH: 200, h125: 200, h150: 200, h150s: 200, job: 200, days: 31, hours: 400, years: 60, otH: 200, vacAdd: 60, vacUsed: 60, vacLeft: 300, sickAdd: 60, sickUsed: 60, sickLeft: 400, rate: 50 };
+var SMALL = { lackH: 200, h125: 200, h150: 200, h150s: 200, h200: 200, job: 200, days: 31, hours: 400, years: 60, otH: 200, vacAdd: 60, vacUsed: 60, vacLeft: 300, sickAdd: 60, sickUsed: 60, sickLeft: 400, rate: 50 };
 var LEAST = { vacUsed: -60, sickUsed: -60, days: .5, hours: 10, base: 1000 };
 function mayBe(k, n) { return k === "points" ? n > 0 && n < 20 : n >= (LEAST[k] || (SMALL[k] ? 0 : -1e9)) && n <= (SMALL[k] || 1e9); }
 /* where the next label to the left starts: numbers past it belong to that label */
@@ -1584,7 +1585,7 @@ function lackRows(page) {
 }
 /* overtime lines name their rate: 125% or 150%. In such a line hours x wage (x rate) = pay tells the numbers apart */
 function rateRows(page, R, sat) {
-  var tag = new RegExp("(^|\\D)(" + R + "|1\\." + String(R).slice(1).replace(/0$/, "0?") + ")(?!\\d)"), out = [];
+  var tag = R === 200 ? /(^|\D)200\s*%|%\s*200(?!\d)/ : new RegExp("(^|\\D)(" + R + "|1\\." + String(R).slice(1).replace(/0$/, "0?") + ")(?!\\d)"), out = [];
   page.forEach(function (c) {
     if (c.joined || !tag.test(c.s) || out.some(function (o) { return Math.abs(o.y - c.y) < 4; })) return;
     var row = page.filter(function (q) { return !q.joined && Math.abs(q.y - c.y) < 4; }), named = row.some(function (q) { return q.n == null && says(q).some(function (t) { return /נוספות|נוספת|^שנ$|^שענ|שבת/.test(t); }); });
@@ -1645,12 +1646,13 @@ function findSlip(page) {
   if (fit.length || near.length) v.base = (fit[0] || near[0]).n; else delete v.base;
   /* the rates, once base salary is known. Then the plain overtime boxes stay empty: those are for another rate */
   var found = [[125], [150], [150, true]].map(function (R) { return findRate(page, R[0], map, v.base, R[1]); }), any = found.some(function (o) { return Object.keys(o).length; });
+  var dbl = findRate(page, 200, map, v.base); Object.keys(dbl).forEach(function (q) { v[q] = dbl[q]; });
   var miss = findRate(page, 100, map, v.base); Object.keys(miss).forEach(function (q) { v[q] = miss[q]; });
   found.forEach(function (o) { Object.keys(o).forEach(function (q) { v[q] = o[q]; }); }); if (any || rateRows(page, 125).length || rateRows(page, 150).length) { delete v.ot; delete v.otH; }
   return v;
 }
 /* how the file is built, with nothing private in it: digits become 0, and only ordinary payslip words are shown */
-var KNOWN = "תלוש שכר משכורת לחודש חודש חודשי יסוד בסיס סהכ סה״כ כ סך הכל כל תשלומים התשלומים תשלום לתשלום ברוטו נטו ניכויים ניכויי ניכוי חובה רשות מס הכנסה ביטוח בטוח לאומי בריאות ממלכתי דמי זיכוי זיכויים נקודות נק פנסיה קצבה גמל קופת קרן קופות השתלמות קהש קה״ש קה״ל קהל תגמולים תגמולי עובד מעסיק מעביד הפרשות הפרשת הפרשה פיצויים פיצוי מבוטח קובע שוטף חייב חייבת במס למס מצטבר מצטברים שנתי שולי אחוז אחוזי שיעור תעריף כמות סכום תאור תיאור קוד רכיב רכיבי ערך יחידה בל ב.ל ב.ל. לב.ל. ימי ימים שעות עבודה נוספות היקף חלקיות משרה ותק חופשה חופש מחלה הבראה יתרה יתרת קודמת חדשה צבירה ניצול נוצל נסיעות החזר הוצאות בונוס מענק פרמיה שווי זקיפה הטבות ארוחות רכב טלפון הפרשים בנק חשבון סניף מספר תאריך תחילת שנה מינימום שכר עובדים מחלקה אחר אחרים שונות תוספת גלובלי גלובליות לפני אחרי נתונים נתוני פרטי פרטים סיכום בסיס להפרשה לפנסיה לקצבה לפיצויים להשתלמות עד מ של על לא כולל את החברה העובד המעסיק חוסר איחור איחורים נכנס יצא מאוחר מוקדם אחזקת החזקת נייד דוח נוכחות כניסה יציאה שעת יום תקן הפסקה חסר חוסר עודף ראשון שני שלישי רביעי חמישי שישי שבת א ב ג ד ה ו ש חג ערב מילואים היעדרות סוג הערות אירוע בפועל סיכום רגילות".split(" ");
+var KNOWN = "תלוש שכר משכורת לחודש חודש חודשי יסוד בסיס סהכ סה״כ כ סך הכל כל תשלומים התשלומים תשלום לתשלום ברוטו נטו ניכויים ניכויי ניכוי חובה רשות מס הכנסה ביטוח בטוח לאומי בריאות ממלכתי דמי זיכוי זיכויים נקודות נק פנסיה קצבה גמל קופת קרן קופות השתלמות קהש קה״ש קה״ל קהל תגמולים תגמולי עובד מעסיק מעביד הפרשות הפרשת הפרשה פיצויים פיצוי מבוטח קובע שוטף חייב חייבת במס למס מצטבר מצטברים שנתי שולי אחוז אחוזי שיעור תעריף כמות סכום תאור תיאור קוד רכיב רכיבי ערך יחידה בל ב.ל ב.ל. לב.ל. ימי ימים שעות עבודה נוספות היקף חלקיות משרה ותק חופשה חופש מחלה הבראה יתרה יתרת קודמת חדשה צבירה ניצול נוצל נסיעות החזר הוצאות בונוס מענק פרמיה שווי זקיפה הטבות ארוחות רכב טלפון הפרשים בנק חשבון סניף מספר תאריך תחילת שנה מינימום שכר עובדים מחלקה אחר אחרים שונות תוספת גלובלי גלובליות לפני אחרי נתונים נתוני פרטי פרטים סיכום בסיס להפרשה לפנסיה לקצבה לפיצויים להשתלמות עד מ של על לא כולל את החברה העובד המעסיק בחירות חוסר איחור איחורים נכנס יצא מאוחר מוקדם אחזקת החזקת נייד דוח נוכחות כניסה יציאה שעת יום תקן הפסקה חסר חוסר עודף ראשון שני שלישי רביעי חמישי שישי שבת א ב ג ד ה ו ש חג ערב מילואים היעדרות סוג הערות אירוע בפועל סיכום רגילות".split(" ");
 function slipReport(page, why) {
   var raw = page.filter(function (c) { return !c.joined; }), all = raw.map(function (c) { return c.s; }).join(""), n = function (re) { return (all.match(re) || []).length; };
   var word = function (w) { var b = w.replace(/^[^א-ת]+|[^א-ת]+$/g, "").replace(/"/g, "״"); return KNOWN.indexOf(b) >= 0 ? b : KNOWN.indexOf(flip(b)) >= 0 ? flip(b) + "<" : w.replace(/\d/g, "0").replace(/[א-ת]/g, "•").replace(/[a-z]/gi, "x").replace(/[^\s\d.,:%\/()•x"'₪-]/g, "?"); };
@@ -1659,7 +1661,7 @@ function slipReport(page, why) {
   $("repT").value = text; $("repC").addEventListener("click", function () { var ok = function () { $("repC").textContent = "Copied"; }; navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text).then(ok, function () { $("repT").select(); }) : $("repT").select(); });
 }
 /* ---------- Attendance report (doh nochehut) ----------
-   att: one report {id: "2026-11", days: [{d, a in, b out, h hours that count for pay, p? hours on the clock, q? [125%, 150%, Shabbat, hours added to vacation] as the report itself splits them, st? when the shift was meant to start, if corrected, x? kind of absence}], late? [days, hours] and un? unpaid hours, as the report counts them}. The id is the payslip it is paid in: 21 October to 20 November is 2026-11.
+   att: one report {id: "2026-11", days: [{d, a in, b out, h hours that count for pay, p? hours on the clock, q? [125%, 150%, Shabbat, hours added to vacation] as the report itself splits them, q2? hours at 200%, st? when the shift was meant to start, if corrected, x? kind of absence}], late? [days, hours] and un? unpaid hours, as the report counts them}. The id is the payslip it is paid in: 21 October to 20 November is 2026-11.
    The rules are the owner's and can be changed. Law, for comparing (private sector, 5 days): overtime after 8:36 net, 7:36 on the short day, two hours at 125% and then 150%. */
 /* n normal day, s Sunday, f a 6th day in the week (overtime from the start, 150% after f2), sf when Shabbat starts on Friday; gr minutes of being late that cost nothing; vd hours in a vacation day */
 var OTR = { n1: 9, n2: 11, s1: 8, s2: 10, f2: 2, sf: 17, sat: 1, vd: 9, from: 21, gr: 10 };
@@ -1679,9 +1681,79 @@ function weekOf(d) {
 function dayCounts(x) { return x === null || !!x && (x.h > 0 || /חופש(?!י)|מחלה|חג|מילואים/.test(x.x || "")); }
 /* Friday is a 6th day when no free day was given that week. Days whose report isn't here count as worked */
 function sixth(d) { return weekOf(d).every(function (y) { return dayCounts(y[1]); }); }
+/* ---------- Special days and money owed ----------
+   In main in sets. spec: [{id, d date, n name, pct what the day pays, got % already paid, due? month of the payslip the rest should be on, h? hours, done?}]. owed: [{id, n what for, v amount, due, done?}] */
+function specs() { return pref().spec || []; }
+function owes() { return pref().owed || []; }
+function specOf(d) { return specs().filter(function (x) { return x.d === d; })[0]; }
+function specLeft(x) { return x.done ? 0 : Math.max(0, x.pct - x.got); }
+/* the payslip a day is paid with */
+function payM(d) { var f = otRules().from; return f > 1 && +d.slice(8) >= f ? monAdd(d.slice(0, 7), 1) : d.slice(0, 7); }
+function specDay(x) { var a = attOf(payM(x.d)); return a && a.days.filter(function (q) { return q.d === x.d; })[0]; }
+function specH(x) { if (x.h) return x.h; var y = specDay(x); return y ? y.h : 0; }
+/* a long day "paid at 100%" may still have got overtime in the report. That part, in hours of pay, is no longer owed */
+function specOt(x) { var y = specDay(x); return x.got === 100 && y && y.q ? payOf(y.q) : 0; }
+/* everything still or once owed, as {t what, due, v money, h hours of pay, done, id, spec?} */
+function owedAll() {
+  return specs().filter(function (x) { return x.pct > x.got; }).map(function (x) { var ot = specOt(x), hh = Math.max(0, specH(x) * (x.pct - x.got) / 100 - ot); return { id: x.id, spec: x, ot: ot, t: x.n + ", " + dayText(x.d), due: x.due, h: hh, v: Math.round(hh * wageOf(payM(x.d)) * 100) / 100, done: x.done }; })
+    .concat(owes().map(function (x) { return { id: x.id, t: x.n, due: x.due, v: x.v, h: 0, done: x.done }; }));
+}
+function owedText(o) { return o.v ? (o.spec ? "about " : "") + fmt(o.v) + " ₪" : o.h ? hm(o.h) + " of pay" : "amount not known yet"; }
+/* is it on the payslip it was promised for: a line named for it, a line of the same amount, or the pay at 200% */
+function checkOwed(m, v, add) {
+  var L = ((slipOf(m) || {}).lines || []).map(function (q) { return { v: q.v, named: /בחירות|הפרש/.test(q.n) }; }); if (v.p200) L.push({ v: v.p200, named: true });
+  owedAll().filter(function (o) { return o.due === m; }).forEach(function (o) {
+    var id = "owed-" + o.id, t = esc(o.t); if (o.done) return add(id, "ok", "Paid: " + t, "You marked it as paid.");
+    if (!o.v) return add(id, "skip", "Money owed for " + t, "Needs the hours of that day and your base salary.");
+    var hit = L.filter(function (q) { return Math.abs(q.v - o.v) <= Math.max(2, o.v * (q.named ? .05 : .01)); })[0], part = L.filter(function (q) { return q.named && q.v > 0 && q.v < o.v; }).sort(function (a, b) { return b.v - a.v; })[0], tick = " Once you know it was paid, mark it under Special days and money owed.";
+    if (hit) add(id, "ok", "The money owed for " + t + " looks paid", "The payslip has a line of " + fmt(hit.v) + ", and " + owedText(o) + " was owed." + tick);
+    else if (part) add(id, "look", "Less than what's owed for " + t, "The payslip has " + fmt(part.v) + " that may be for it, and " + owedText(o) + " was owed." + tick, side(part.v - o.v, m, 1));
+    else add(id, "look", "The money owed for " + t + " wasn't found", "It should be on this payslip, " + owedText(o) + "." + tick, side(-o.v, m, 1));
+  });
+  specs().filter(function (x) { return x.pct === 200 && x.got >= 200 && payM(x.d) === m; }).forEach(function (x) {
+    var hh = specH(x), id = "spec-" + x.id, t = esc(x.n) + ", " + dayText(x.d); if (!hh || v.h200 == null) add(id, "skip", t, "Needs " + (hh ? "hours at 200% on the payslip." : "the hours of that day."));
+    else if (sameH(v.h200, hh)) add(id, "ok", t + " was paid at 200%", hm(hh) + " hours."); else add(id, "look", t + " differs from your hours", "You worked " + hm(hh) + " hours, and the payslip has " + hm(v.h200) + " at 200%.", side((v.h200 - hh) * 2, m));
+  });
+}
+/* known and waiting: on the payslip of the day itself it is only shown, not counted as something wrong */
+function owedNote(m) {
+  return owedAll().filter(function (o) { return o.spec && !o.done && payM(o.spec.d) === m && o.due !== m; }).map(function (o) { return "<div class='card' data-known='" + esc(o.id) + "'><b>Known: " + esc(o.t) + "</b><p class='s mute'>Paid " + o.spec.got + "% of " + o.spec.pct + "%" + (o.ot ? ", and " + hm(o.ot) + " of pay as overtime" : "") + ". The rest, " + owedText(o) + ", should be on " + monName(o.due) + "'s payslip.</p></div>"; }).join("");
+}
+function owedFold() {
+  var all = owedAll(), open = all.filter(function (o) { return !o.done; }), row = function (id, k, a, b, c) { return "<button class='row ln' style='width:100%;min-height:58px;text-align:left' data-owe='" + esc(id) + "' data-kind='" + k + "'><span><b><bdi>" + a + "</bdi></b><br><span class='s mute'>" + c + "</span></span><b>" + b + "</b></button>"; };
+  return fold("slip-o", "<span>Special days and money owed</span><span class='v'>" + (open.length ? count(open.length, "payment") + " to come" : specs().length || owes().length ? "Nothing owed" : "None") + "</span>", "<div class='card' style='margin:0' id='oweL'>" +
+    (specs().length || owes().length ? "" : "<p class='mute'>A day paid differently, such as an election day at 200%, or money your work still has to pay. Goldbox looks for it on the payslip it was promised for.</p>") +
+    specs().slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; }).map(function (x) { var o = all.filter(function (q) { return q.id === x.id; })[0]; return row(x.id, "spec", esc(x.n), x.pct + "%", dayText(x.d) + " " + x.d.slice(0, 4) + (o ? o.done ? ", all paid" : ". " + (x.pct - x.got) + "% still owed, " + owedText(o) + ", on " + monName(x.due) + "'s payslip" : ", all paid")); }).join("") +
+    owes().map(function (x) { return row(x.id, "owed", esc(x.n), fmt(x.v), x.done ? "Paid" : "Should be on " + monName(x.due) + "'s payslip"); }).join("") +
+    "<div style='display:flex;gap:8px;margin-top:12px'><button class='btn line' style='flex:1' data-owe='' data-kind='spec'>Add a special day</button><button class='btn line' style='flex:1' data-owe='' data-kind='owed'>Add money owed</button></div></div>");
+}
+function openOwe(id, kind, m) {
+  var sp = kind === "spec", all = sp ? specs() : owes(), x = all.filter(function (o) { return o.id === id; })[0], now = todayKey().slice(0, 7), list = slipMonths().concat([1, 2, 3].map(function (i) { return monAdd(now, i); })), due = x && x.due || monAdd(m, 1), touched = !!x;
+  if (list.indexOf(due) < 0) list.push(due); var f = function (l, s, i) { return "<label class='fld'><span>" + l + (s ? "<br><span class='s mute'>" + s + "</span>" : "") + "</span>" + i + "</label>"; }, inp = function (i, v, a) { return "<input id='" + i + "' autocomplete='off' value='" + esc(String(v)) + "' " + (a || "inputmode='decimal'") + ">"; };
+  openDlg("<div class='row' style='align-items:flex-start'><h2>" + (sp ? x ? "Special day" : "Add a special day" : x ? "Money owed" : "Add money owed") + "</h2>" + X + "</div><form id='oweF' style='margin-top:8px'>" +
+    (sp ? f("Date", "", inp("oweD", x ? x.d : "", "type='date' style='font-size:14px;padding:0 8px'")) + f("Name", "", inp("oweN", x ? x.n : "", "maxlength='40' dir='auto' placeholder='Election day'")) + f("What the day pays, %", "", inp("oweP", x ? x.pct : 200)) + f("Already paid, %", "The same number if nothing is missing", inp("oweG", x ? x.got : 200)) + f("Hours worked", "Empty: taken from the attendance report", inp("oweH", x && x.h ? clock(x.h) : "", "inputmode='text'")) :
+      f("What for", "", inp("oweN", x ? x.n : "", "maxlength='60' dir='auto'")) + f("Amount before tax", "", inp("oweV", x ? x.v : ""))) +
+    f(sp ? "The rest should be on the payslip of" : "Should be on the payslip of", "", "<select id='oweM'>" + list.slice().reverse().map(function (k) { return "<option value='" + k + "'" + (k === due ? " selected" : "") + ">" + MN[k.slice(5) - 1].slice(0, 3) + " " + k.slice(0, 4) + "</option>"; }).join("") + "</select>") +
+    "<p id='oweS' role='alert' class='bad' style='min-height:22px;margin-top:8px'></p><button class='btn wide'>Save</button>" + (x && (!sp || x.pct > x.got) ? "<button type='button' class='btn line wide' id='oweOk' style='margin-top:8px'>" + (x.done ? "It wasn't paid after all" : "It was paid") + "</button>" : "") + (x ? "<button type='button' class='btn wide' id='oweX' style='background:none;color:var(--coralT);margin-top:6px'>Remove</button>" : "") + "</form>");
+  var keep = function (y, msg) { var k = sp ? "spec" : "owed", was = clean(all), o = {}, back = {}; o[k] = was.filter(function (q) { return q.id !== (x || y).id; }).concat(y ? [y] : []); back[k] = was; setPref(o); closeDlg(); toast(msg, function () { setPref(back); }); };
+  $("oweM").addEventListener("change", function () { touched = true; });
+  $("oweF").addEventListener("input", function () { $("oweS").textContent = ""; });
+  if (sp) $("oweD").addEventListener("change", function () { var d = $("oweD").value; if (!touched && d) { var k = monAdd(payM(d), 1); if ([].some.call($("oweM").options, function (o) { return o.value === k; })) $("oweM").value = k; } });
+  $("oweF").addEventListener("submit", function (e) {
+    e.preventDefault(); var say = function (t) { $("oweS").textContent = t; }, y = { id: x ? x.id : Date.now().toString(36), n: $("oweN").value.trim(), due: $("oweM").value }; if (x && x.done) y.done = true;
+    if (sp) {
+      y.d = $("oweD").value; y.n = y.n || "Special day"; y.pct = parseAmt($("oweP").value.replace("%", "")); y.got = parseAmt($("oweG").value.replace("%", "")); var t = $("oweH").value.trim(), hh = t ? toH(t) : 0;
+      if (!/^\d{4}-\d\d-\d\d$/.test(y.d)) return say("Choose the date."); if (all.some(function (q) { return q.d === y.d && q.id !== y.id; })) return say("That date is already here."); if (!(y.pct >= 100 && y.pct <= 500) || !(y.got >= 0 && y.got <= y.pct)) return say("Use percentages like 200, and no more paid than the day pays."); if (hh == null || hh > 24) return say("Type hours, like 9 or 8:30."); if (hh) y.h = hh; if (y.got >= y.pct) delete y.done;
+    } else { y.v = parseAmt($("oweV").value); if (!y.n) return say("Say what it is for."); if (!(y.v > 0)) return say("Type the amount."); }
+    keep(y, "Saved " + y.n);
+  });
+  if ($("oweOk")) $("oweOk").addEventListener("click", function () { var y = clean(x); if (y.done) delete y.done; else y.done = true; keep(y, y.done ? "Marked as paid" : "Still owed"); });
+  if (x) $("oweX").addEventListener("click", function () { keep(null, "Removed " + x.n); });
+}
 /* one day by the rules: [125%, 150%, Shabbat, hours added to vacation]. A paid absence has none */
 function dayOt(x, r) {
   var h = x.h, w = dow(x.d), sh = 0; if (x.x && !x.a) return [0, 0, 0, 0];
+  if (specOf(x.d) || x.q2) return [0, 0, 0, 0];
   if (w === 6 && r.sat) return [0, 0, h, Math.min(h, r.vd)];
   if (w === 5) { if (r.sat && x.a) { var st = toH(x.a), end = x.b ? toH(x.b) : 0, en = end <= st ? end + 24 : end; sh = Math.min(h, Math.max(0, en - Math.max(st, r.sf))); } h -= sh; }
   var six = w === 5 && sixth(x.d), one = six ? 0 : w === 0 ? r.s1 : r.n1, two = Math.max(one, six ? r.f2 : w === 0 ? r.s2 : r.n2);
@@ -1704,7 +1776,7 @@ function checkLack(m, v, add) {
 /* a month: the report's own split where it has one, else the rules */
 function attOt(a, r, own) { return a.days.reduce(function (t, x) { var o = own && x.q || dayOt(x, r); return t.map(function (n, i) { return n + o[i]; }); }, [0, 0, 0, 0]); }
 /* days the report splits differently from the rules */
-function offDays(a, r) { return a.days.filter(function (x) { return x.q; }).map(function (x) { return { x: x, o: dayOt(x, r) }; }).filter(function (y) { return y.o.some(function (n, i) { return Math.abs(n - y.x.q[i]) > .06; }); }); }
+function offDays(a, r) { return a.days.filter(function (x) { return x.q && !specOf(x.d) && !x.q2; }).map(function (x) { return { x: x, o: dayOt(x, r) }; }).filter(function (y) { return y.o.some(function (n, i) { return Math.abs(n - y.x.q[i]) > .06; }); }); }
 /* what a day's split is worth above ordinary pay, in hours of pay. Only the extra 25% or 50% counts */
 function payOf(q) { return .25 * q[0] + .5 * (q[1] + q[2]); }
 /* how much better (+) or worse (-) the report paid a day than the rules, in hours of pay */
@@ -1824,17 +1896,18 @@ function attCard(m) {
       [["In your favor", ask.filter(function (q) { return q.g > 0; }), "Raise these at work only if you want to."], ["To ask at work", ask.filter(function (q) { return q.g <= 0; }), ""]].map(function (g) { return g[1].length ? "<h3 class='gh'>" + g[0] + "</h3>" + (g[2] ? "<p class='s mute'>" + g[2] + "</p>" : "") + "<ul class='nc' style='margin-top:0'>" + g[1].map(function (q) { var s = side(q.g, m); return "<li>" + q.t + (s ? "<br><span class='s'>" + s + "</span>" : "") + "</li>"; }).join("") + "</ul>" : ""; }).join("") +
       (ask.some(function (q) { return q.g; }) ? "<p class='s mute'>For overtime, only the extra 25% or 50% is counted. With a fixed monthly salary it can be more.</p>" : "") +
       (fits ? "<h3 class='gh'>Rules that would fit</h3>" + (fits.length ? "<p class='s mute'>Everything you added fits exactly with these. Ask at work which one is right.</p>" + fits.map(function (f, i) { return line(ruleText(f), "<button class='btn line' data-fit='" + i + "' style='height:44px'>Use</button>"); }).join("") : "<p class='s mute'>No simple rule explains the difference. The days below can help you ask at work.</p>") : "") +
-      "<h3 class='gh'>Day by day</h3>" + a.days.map(function (x) { var q = x.q || dayOt(x, r), z = x.q && dayOt(x, r), bad = z && z.some(function (n, i) { return Math.abs(n - q[i]) > .06; }), parts = function (q) { return [q[0] > .001 ? hm(q[0]) + " at 125%" : "", q[1] > .001 ? hm(q[1]) + " at 150%" : "", q[2] > .001 ? hm(q[2]) + " Shabbat" : ""].filter(Boolean).join(", "); }; return line(["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Shabbat"][dow(x.d)] + ", " + dayText(x.d), "<b>" + hm(x.h) + "</b>", [x.a && !hidden ? x.a + " to " + x.b : "", x.x ? "<bdi>" + esc(x.x) + "</bdi>" : "", parts(q), lateOf(x) ? lateOf(x) + " min late" : "", dow(x.d) === 5 && x.a ? (sixth(x.d) ? "6th day this week" : "free day that week") : ""].filter(Boolean).join(", ") + (bad ? "<br>Your rules give " + (parts(z) || "no overtime") : "") + [side((bad ? gainOf(x, r) : 0) - unfair(x, r), m)].map(function (t) { return t ? "<br>" + t : ""; })[0]); }).join("") + "<button class='btn line wide' id='attEdit' style='margin-top:12px'>Correct a day</button>" + pick;
+      "<h3 class='gh'>Day by day</h3>" + a.days.map(function (x) { var q = x.q || dayOt(x, r), z = x.q && dayOt(x, r), sp = specOf(x.d), bad = z && !sp && !x.q2 && z.some(function (n, i) { return Math.abs(n - q[i]) > .06; }), parts = function (q) { return [q[0] > .001 ? hm(q[0]) + " at 125%" : "", q[1] > .001 ? hm(q[1]) + " at 150%" : "", q[2] > .001 ? hm(q[2]) + " Shabbat" : "", x.q2 ? hm(x.q2) + " at 200%" : ""].filter(Boolean).join(", "); }; return line(["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Shabbat"][dow(x.d)] + ", " + dayText(x.d), "<b>" + hm(x.h) + "</b>", [x.a && !hidden ? x.a + " to " + x.b : "", x.x ? "<bdi>" + esc(x.x) + "</bdi>" : "", parts(q), lateOf(x) ? lateOf(x) + " min late" : "", dow(x.d) === 5 && x.a ? (sixth(x.d) ? "6th day this week" : "free day that week") : "", sp ? esc(sp.n) + " at " + sp.pct + "%" + (specLeft(sp) ? ", " + specLeft(sp) + "% still owed" : "") : ""].filter(Boolean).join(", ") + (bad ? "<br>Your rules give " + (parts(z) || "no overtime") : "") + [side((bad ? gainOf(x, r) : 0) - unfair(x, r), m)].map(function (t) { return t ? "<br>" + t : ""; })[0]); }).join("") + "<button class='btn line wide' id='attEdit' style='margin-top:12px'>Correct a day</button>" + pick;
   }
   var F = [["n1", "Normal day, 125% after"], ["n2", "Normal day, 150% after"], ["s1", "Sunday, 125% after"], ["s2", "Sunday, 150% after"], ["f2", "6th day in a week, 125% from the start and 150% after"], ["sf", "Shabbat starts on Friday at"], ["vd", "Hours in a vacation day"], ["gr", "Minutes late that cost nothing"], ["from", "The report starts on day"]];
   return fold("slip-a", "<span>Attendance</span><span class='v'>" + (a ? count(a.days.length, "day") : "Not added") + "</span>", "<div class='card' style='margin:0'>" + body + "</div>") +
     fold("slip-r", "<span>Your overtime rules</span>", "<div class='card' style='margin:0' id='otF'>" + F.map(function (f) { return "<label class='fld'><span>" + f[1] + "</span><input data-ot='" + f[0] + "' inputmode='text' autocomplete='off' value='" + (f[0] === "from" || f[0] === "gr" ? r[f[0]] : clock(r[f[0]])) + "'></label>"; }).join("") +
-      "<label class='fld'><span>Shabbat</span><select data-ot='sat'><option value='1'" + (r.sat ? " selected" : "") + ">150% at once</option><option value='0'" + (r.sat ? "" : " selected") + ">Like any day</option></select></label><p class='s mute' style='margin-top:12px'>A Friday with no free day that week is a 6th day, and overtime from the start. With a free day, it is like any other day. A paid vacation day is not a free day. For comparison, published guidance on the law starts overtime after 8:36 of work, or 7:36 on the week's short day, with two hours at 125% and then 150%.</p></div>");
+      "<label class='fld'><span>Shabbat</span><select data-ot='sat'><option value='1'" + (r.sat ? " selected" : "") + ">150% at once</option><option value='0'" + (r.sat ? "" : " selected") + ">Like any day</option></select></label><p class='s mute' style='margin-top:12px'>A Friday with no free day that week is a 6th day, and overtime from the start. With a free day, it is like any other day. A paid vacation day is not a free day. For comparison, published guidance on the law starts overtime after 8:36 of work, or 7:36 on the week's short day, with two hours at 125% and then 150%.</p></div>") + owedFold();
 }
 function attOn(m) {
   var el = $("slip"); $("attFile").addEventListener("change", function () { var l = Array.prototype.slice.call($("attFile").files); $("attFile").value = ""; if (l.length) readAtt(l, m); });
   if ($("attEdit")) $("attEdit").addEventListener("click", function () { openAtt(clean(attOf(m)), null); });
   el.querySelectorAll("[data-fit]").forEach(function (b) { b.addEventListener("click", function () { var was = pref().ot, f = otFits()[+b.dataset.fit]; setPref({ ot: f }); toast("Rules changed", function () { setPref({ ot: was || clean(OTR) }); }); }); });
+  $("oweL").addEventListener("click", function (e) { var b = e.target.closest("[data-owe]"); if (b) openOwe(b.dataset.owe, b.dataset.kind, m); });
   $("otF").addEventListener("change", function (e) {
     var k = e.target.dataset.ot; if (!k) return; var x = k === "sat" || k === "from" || k === "gr" ? +e.target.value : toH(e.target.value), r = otRules();
     if (x == null || isNaN(x) || (k === "from" ? x < 1 || x > 28 || x % 1 : k === "gr" ? x < 0 || x > 120 : x > 24)) { toast(k === "from" ? "Use a day from 1 to 28" : k === "gr" ? "Use minutes, from 0 to 120" : "Type hours, like 9 or 8:30"); renderAll(); return; } r[k] = x; setPref({ ot: r });
@@ -1886,13 +1959,13 @@ function attWide(toks) {
   var DT = /^(\d\d)\/(\d\d)\/(20\d\d)$/, dated = toks.filter(function (t) { return DT.test(t.s); }), same = dated.filter(function (t) { return dated.filter(function (q) { return Math.abs(q.x - t.x) < 3; }).length > 4; }); if (same.length < 5) return null;
   var top = Math.min.apply(null, same.map(function (t) { return t.y; })), R = function (t) { return t.x + t.w; }, cols = [];
   toks.filter(function (t) { return t.y < top - 4 && t.y > top - 32; }).sort(function (a, b) { return a.y - b.y || b.x - a.x; }).forEach(function (t) { var c = cols.filter(function (c) { return R(t) <= c.r + 4 && R(t) > c.r - 14; }).sort(function (a, b) { return Math.abs(a.r - R(t)) - Math.abs(b.r - R(t)); })[0]; if (c) { c.s += t.s; c.r = Math.max(c.r, R(t)); } else cols.push({ r: R(t), s: t.s }); });
-  var K = [["a", /^כניסה(<1>)?$/], ["b", /^יציאה(<1>)?$/], ["p", /^סהכנוכח$/], ["h", /^סהכלשכר$/], ["o1", /^שנ125%$/], ["o2", /^שנ150%$/], ["s", /^שבת1?50%$/], ["v", /^שעותחופש$/], ["a2", /^כניסה<2>$/], ["b2", /^יציאה<2>$/]], C = {};
+  var K = [["a", /^כניסה(<1>)?$/], ["b", /^יציאה(<1>)?$/], ["p", /^סהכנוכח$/], ["h", /^סהכלשכר$/], ["o1", /^שנ125%$/], ["o2", /^שנ150%$/], ["s", /^שבת1?50%$/], ["d", /^שנ200%$/], ["d2", /^שנמ(%200|200%)$/], ["v", /^שעותחופש$/], ["a2", /^כניסה<2>$/], ["b2", /^יציאה<2>$/]], C = {};
   cols.forEach(function (c) { var s = c.s.replace(/["״'׳.\s]/g, ""); K.forEach(function (k) { if (!C[k[0]] && k[1].test(s)) C[k[0]] = c.r; }); }); if (!C.a || !C.b || !C.h) return null;
   var T = function (s) { var z = s && /^([01]?\d|2[0-3])[.:]([0-5]\d)$/.exec(s); return z ? pad(z[1]) + ":" + z[2] : null; };
   return same.sort(function (a, b) { return a.y - b.y; }).map(function (t) {
     var z = DT.exec(t.s), row = toks.filter(function (q) { return Math.abs(q.y - t.y) < 3 && q !== t; }), at = function (k) { if (!C[k]) return null; var q = row.filter(function (q) { return /^[\d.:]+$/.test(q.s) && Math.abs(R(q) - C[k]) < 5; })[0]; return q ? q.s : null; }, n = function (k) { var s = at(k); return s ? +s : 0; };
     var x = { d: z[3] + "-" + z[2] + "-" + z[1], h: n("h") }, a = T(at("a")), b = T(at("b2")) || T(at("b")), note = row.filter(function (q) { return says(q).some(function (w) { return /^(חופש|חופשה|מחלה|חג|מילואים|אבל|היעדרות)$/.test(w); }); })[0];
-    if (a && b) { x.a = a; x.b = b; if (at("p")) x.p = n("p"); if (C.o1 && C.o2) x.q = [n("o1"), n("o2"), n("s"), n("v")]; } if (note) x.x = says(note).filter(function (w) { return /^(חופש|חופשה|מחלה|חג|מילואים|אבל|היעדרות)$/.test(w); })[0]; return x;
+    if (a && b) { x.a = a; x.b = b; if (at("p")) x.p = n("p"); if (C.o1 && C.o2) x.q = [n("o1"), n("o2"), n("s"), n("v")]; if (n("d") + n("d2")) x.q2 = n("d") + n("d2"); } if (note) x.x = says(note).filter(function (w) { return /^(חופש|חופשה|מחלה|חג|מילואים|אבל|היעדרות)$/.test(w); })[0]; return x;
   }).filter(function (x) { return x.h || x.x || x.p; });
 }
 function attParse(toks, rtl) {
@@ -1935,7 +2008,7 @@ function placeOf(k) {
 function learnSlip(page, v, m, read) {
   var seen = Object.assign({}, pref().slipSeen), was = JSON.stringify(seen);
   Object.keys(v).forEach(function (k) {
-    var z = /^lack/.test(k) ? [0, 100] : /^[hp](125|150)(s?)$/.exec(k), spots = [], good = []; if (!v[k]) return;
+    var z = /^lack/.test(k) ? [0, 100] : /^[hp](125|150|200)(s?)$/.exec(k), spots = [], good = []; if (!v[k]) return;
     if (z) (z[1] === 100 ? lackRows(page) : rateRows(page, +z[1], !!z[2])).forEach(function (o) { o.nums.forEach(function (q) { if (!spots.length && Math.abs(q.n - v[k]) <= .005) spots.push({ right: Math.round(q.x + q.w) }); }); });
     if (!spots.length) page.forEach(function (q) {
       if (q.n == null || Math.abs(q.n - v[k]) > .005) return; var hit = null;
