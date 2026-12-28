@@ -1304,6 +1304,7 @@ function checkSlip(m) {
     else if (W.length === 2 || bw) add("ot", "ok", "Overtime pay fits its hours", W.map(function (q) { return q.r + "%"; }).join(" and ") + (W.length === 2 ? " both work" : " works") + " out to " + hr(W[0].w) + " an hour before the extra" + (bw ? ", not below your base salary's " + hr(bw) : "") + ".");
     else add("ot", "skip", "Overtime", "Needs base salary, as there is only one overtime line.");
   }
+  checkBase(m, v, add);
   checkLack(m, v, add);
   checkAtt(m, v, add);
   checkHours(m, v, add);
@@ -1317,7 +1318,7 @@ function checkSlip(m) {
     var ch = [], g = v.gross - p.v.gross; if (g < -.02 * p.v.gross) ch.push("total pay is " + fmt(-g) + " lower");
     [["penE", "penPay", "your pension part"], ["penR", "penPay", "your employer's pension part"], ["sev", "penPay", "severance"]].forEach(function (k) { if (!v[k[1]] || !p.v[k[1]] || v[k[0]] == null || p.v[k[0]] == null) return; var a = v[k[0]] / v[k[1]], b = p.v[k[0]] / p.v[k[1]]; if (a < b - .001) ch.push(k[2] + " went from " + pct(b) + " to " + pct(a)); });
     [["studyE", "your study fund part"], ["studyR", "your employer's study fund part"]].forEach(function (k) { if (p.v[k[0]] && !v[k[0]]) ch.push(k[1] + " is missing"); });
-    if (v.base && p.v.base && v.base < p.v.base - 1) ch.push("base salary went from " + fmt(p.v.base) + " to " + fmt(v.base));
+    /* base salary has a check of its own */
     if (v.points != null && p.v.points != null && v.points < p.v.points) ch.push("credit points went from " + p.v.points + " to " + v.points);
     if (ch.length) add("prev", "look", "Different from " + monName(pm), ch.join("; ").replace(/^./, function (c) { return c.toUpperCase(); }) + ".");
     else add("prev", "ok", "In line with " + monName(pm), Math.abs(g) < 1 ? "The same total pay." : "Total pay is " + fmt(Math.abs(g)) + (g > 0 ? " higher." : " lower."));
@@ -1347,6 +1348,38 @@ function checkSlip(m) {
 /* ---------- Payslips: the screen ---------- */
 var MARK = { ok: "<path d='M5 12.5l4.5 4.5L19 7.5'/>", look: "<path d='M12 5v9M12 18.5v.5'/>", skip: "<path d='M6 12h12'/>" };
 function mark(s) { return "<i class='ckm " + s + "'><svg viewBox='0 0 24 24' aria-hidden='true'>" + MARK[s] + "</svg></i>"; }
+/* ---------- Raises ----------
+   In main in sets, raise: {"2026-02" first payslip with the new pay: {a base before, b base after, ok 1 agreed or 0 not}}. An answer holds only while both numbers stay the same.
+   payTrail: every payslip with a base salary, in order: [{m, b, e what it should be, or null while a question is open, ch? {m, a, b, pm payslip before, back only this month differs, ok}}] */
+function payTrail() {
+  var l = slips.filter(function (s) { return s.v.base > 0; }).sort(function (x, y) { return x.id < y.id ? -1 : 1; }), ans = pref().raise || {}, e = null, open = false;
+  return l.map(function (s, i) {
+    var b = s.v.base, p = l[i - 1], o = { m: s.id, b: b }; if (!p) { e = b; o.e = e; return o; }
+    if (Math.abs(b - p.v.base) > 1) {
+      var k = ans[s.id], hit = k && Math.abs(k.a - p.v.base) <= 1 && Math.abs(k.b - b) <= 1 ? k : null, n = l[i + 1]; o.ch = { m: s.id, a: p.v.base, b: b, pm: p.id, back: !!n && Math.abs(n.v.base - p.v.base) <= 1, ok: hit ? hit.ok : null, job: s.v.job && p.v.job && s.v.job !== p.v.job ? [p.v.job, s.v.job] : null };
+      if (Math.abs(b - e) <= 1) { open = false; if (!hit) o.ch.ok = 1; } /* back to what was agreed: nothing to ask */ else if (!hit) open = true; else { open = false; if (hit.ok) e = b; }
+    }
+    o.e = open ? null : e; return o;
+  });
+}
+function checkBase(m, v, add) {
+  var l = payTrail(), o = l.filter(function (x) { return x.m === m; })[0]; if (!o || l[0].m === m) return; var d = o.e == null ? 0 : o.b - o.e;
+  if (o.e == null) add("base", "skip", "Base salary", "It changed, and Goldbox doesn't know yet if you agreed to that. Answer the question at the top.");
+  else if (Math.abs(d) <= 1) add("base", "ok", o.ch && o.ch.ok ? "Your new base salary was paid" : "Base salary is what you agreed", fmt(o.b) + "." + (o.ch ? " It was " + fmt(o.ch.a) + " in " + monName(o.ch.pm) + "." : ""));
+  else add("base", "look", "Base salary is " + fmt(Math.abs(d)) + (d > 0 ? " more" : " less") + " than you agreed", "The payslip says " + fmt(o.b) + ", and " + fmt(o.e) + " is the last base salary you agreed to.", side(d, m, 1));
+}
+function answerPay(ch, ok) { var was = clean(pref().raise || {}), now = clean(was); now[ch.m] = { a: ch.a, b: ch.b, ok: ok }; setPref({ raise: now }); toast(ok ? "Noted as agreed" : "Noted as something to check", function () { setPref({ raise: was }); }); }
+function payWhen(ch) { return ch.pm === monAdd(ch.m, -1) ? "in " + monName(ch.m, true) : "between " + monName(ch.pm, true) + " and " + monName(ch.m, true); }
+/* one question at a time, the oldest first, because its answer decides what comes after */
+function askPay() {
+  var q = payTrail().filter(function (x) { return x.ch && x.ch.ok == null; }), c = q.length && q[0].ch; if (!c) return ""; var up = c.b > c.a;
+  return "<div class='card' id='askPay' style='margin-top:10px;padding:16px;border:2px solid var(--gold)'><h2 class='st'>Your base salary went " + (up ? "up" : "down") + " " + payWhen(c) + "</h2><p style='margin:6px 0'>From " + fmt(c.a) + " to " + fmt(c.b) + " ₪, " + pct(Math.abs(c.b / c.a - 1)) + (up ? " more. Was that a raise?" : " less. Did you agree to that?") + "</p>" + (c.job ? "<p class='s mute'>Your job size also went from " + c.job[0] + "% to " + c.job[1] + "%.</p>" : "") + (c.back ? "<p class='s mute'>Only this payslip is different, so the number may be misread. Check it first.</p>" : "") +
+    "<div style='display:flex;gap:8px;margin-top:12px'><button class='btn' data-pay='1' style='flex:1'>" + (up ? "Yes, a raise" : "Yes, I agreed") + "</button><button class='btn line' data-pay='0' style='flex:1'>No</button></div><button class='btn line wide' data-big='" + c.m + "' data-for='base' style='margin-top:8px'>Open that payslip</button>" + (q.length > 1 ? "<p class='s mute' style='margin-top:10px'>" + count(q.length - 1, "more change") + " to ask about after this.</p>" : "") + "</div>";
+}
+function payFold() {
+  var l = payTrail(); if (l.length < 2) return ""; var c = l.filter(function (x) { return x.ch; }).reverse();
+  return fold("slip-b", "<span>Base salary over time</span><span class='v'>" + fmt(l[l.length - 1].b) + "</span>", "<div class='card' style='margin:0'>" + c.map(function (x) { var h = x.ch, up = h.b > h.a; return line(fmt(h.a) + " to " + fmt(h.b), h.ok == null ? "<b>Not answered</b>" : "<button class='btn line' data-turn='" + h.m + "' style='height:44px'>" + (h.ok ? up ? "Raise" : "Agreed" : "Not agreed") + "</button>", (up ? "Up " : "Down ") + payWhen(h)); }).join("") + line(fmt(l[0].b), "", "Your first payslip here, " + monName(l[0].m, true)) + (c.length ? "<p class='s mute' style='margin-top:12px'>Tap an answer to change it.</p>" : "") + "</div>");
+}
 /* mistakes worth more than BIG shekels, over every saved payslip. Only checks that rest on numbers which prove each other: the payslip has to add up, so a box that was misread doesn't raise one.
    Everything else that stands against the owner goes to maybe, once a month has more than BIG of it in all, with the reason it may still be right. Not counted: vacation and sick days. w is in shekels, minus = against the owner */
 var BIG = 150;
@@ -1358,7 +1391,7 @@ function bigOnes() {
     if (S.sum !== "ok") why = "the numbers don't add up yet"; else if (!a) why = "no attendance report"; else if (["tax", "ni", "health", "pen"].some(function (k) { return S[k] === "skip"; })) why = "some numbers or official rates are missing"; else if (S.att === "look" && (!own || S.ot !== "ok")) why = "the overtime needs a look"; else if (S.tax === "look" && !year && last) why = "income tax needs every payslip since January";
     if (why) out.open.push({ m: m, why: why });
     var sure = function (x) {
-      if (/^(owed|spec)-/.test(x.id)) return true; if (S.sum !== "ok") return false; /* tax evens out over the year, so only its last payslip can tell. Insurance is sure when the pay it counts from is */
+      if (/^(owed|spec)-/.test(x.id) || x.id === "base") return true; if (S.sum !== "ok") return false; /* tax evens out over the year, so only its last payslip can tell. Insurance is sure when the pay it counts from is */
       return (x.id === "pen" && v.penE >= .06 * v.penPay - 1.5) || x.id === "ot" || x.id === "lackw" || (x.id === "tax" && last && year) || (x.id === "ni" && (S.health === "ok" || v.niPay === v.gross)) || (x.id === "health" && (S.ni === "ok" || v.niPay === v.gross)) || (x.id === "att" && own && S.ot === "ok");
     };
     /* why the others may still be right */
@@ -1401,11 +1434,13 @@ function renderSlip() {
     h += owedNote(m) + payFill(m, s.v);
     [["lines", "What your pay is made of", s.v.gross], ["cuts", "Everything taken off", null]].forEach(function (g) { var l = s[g[0]]; if (l && l.length) h += fold("slip-" + g[0], "<span>" + g[1] + "</span><span class='v'>" + fmt(l.reduce(function (a, q) { return a + q.v; }, 0)) + "</span>", "<div class='card' style='margin:0'>" + l.map(function (q) { return line("<bdi>" + esc(q.n) + "</bdi>", "<b>" + fmt(q.v) + "</b>"); }).join("") + "</div>"); });
     h += fold("slip-n", "<span>Numbers on the payslip</span>", "<div class='card' style='margin:0'>" + SLIP.map(function (g) { var l = g.f.filter(function (f) { return s.v[f[0]] != null; }); return l.length ? "<h3 class='gh' style='margin-top:12px'>" + g.t + "</h3>" + l.map(function (f) { return line(f[1], "<b>" + slipVal(f, s.v[f[0]]) + "</b>", "<bdi>" + f[2] + "</bdi>"); }).join("") : ""; }).join("") + "</div>");
-    h += attCard(m) + slipTime(m);
+    h += attCard(m) + payFold() + slipTime(m);
     h += fold("slip-x", "<span>What Goldbox can't check</span>", "<div class='card' style='margin:0'><p>These need your contract or your own notes:</p><ul class='nc'><li>Whether your base salary, hours, overtime and travel are what you agreed</li><li>Whether the pay for Shabbat hours is right. Only the hours are compared</li><li>Whether vacation days, sick days and recreation pay are counted right</li><li>Whether the right part of your pay counts for pension</li><li>Whether your credit points are the ones you're entitled to</li><li>Whether the pension fund received the money. Its own site shows that</li></ul></div>");
     h += "<div style='display:flex;gap:8px;padding:4px 12px 16px'><button class='btn line' data-type style='flex:1'>Edit numbers</button><div style='flex:1'>" + pick("Add files", true) + "</div></div><p id='slipMsg' role='status' style='padding:0 20px 12px' hidden></p>";
   }
-  el.innerHTML = bigCard() + h; monNavSlip(el, m, list);
+  el.innerHTML = askPay() + bigCard() + h; monNavSlip(el, m, list);
+  el.querySelectorAll("[data-pay]").forEach(function (b) { b.addEventListener("click", function () { var q = payTrail().filter(function (x) { return x.ch && x.ch.ok == null; })[0]; if (q) answerPay(q.ch, +b.dataset.pay); }); });
+  el.querySelectorAll("[data-turn]").forEach(function (b) { b.addEventListener("click", function () { var q = payTrail().filter(function (x) { return x.m === b.dataset.turn; })[0]; if (q) answerPay(q.ch, q.ch.ok ? 0 : 1); }); });
   el.querySelectorAll("[data-big]").forEach(function (b) { b.addEventListener("click", function () { slipM = b.dataset.big; var id = b.dataset.for; renderAll(); var t = $("slip").querySelector("[data-ck='" + id + "']"); if (t) t.scrollIntoView({ block: "center" }); }); });
   attOn(m);
   el.querySelector("[data-type]").addEventListener("click", function () { openSlip(m); });
