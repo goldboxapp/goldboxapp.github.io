@@ -1245,7 +1245,7 @@ var SLIP = [
   { more: true, t: "Your work", f: [["base", "Base salary", "משכורת בסיס"], ["job", "Job size, %", "היקף משרה", "n"], ["days", "Days worked", "ימי עבודה", "n"], ["hours", "Hours worked", "שעות עבודה", "n"], ["years", "Seniority in years", "ותק", "n"]] },
   { more: true, t: "Overtime", f: [["h125", "Hours at 125%", "שעות נוספות 125%", "n"], ["p125", "Pay at 125%", "שעות נוספות 125%"], ["h150", "Hours at 150%", "שעות נוספות 150%", "n"], ["p150", "Pay at 150%", "שעות נוספות 150%"], ["h150s", "Shabbat hours at 150%", "שבת 150%", "n"], ["p150s", "Shabbat pay at 150%", "שבת 150%"], ["otH", "Other overtime, hours", "שעות נוספות", "n"], ["ot", "Other overtime, pay", "שעות נוספות"]] },
   { more: true, t: "Extra pay", f: [["travel", "Travel", "נסיעות"], ["phone", "Phone allowance", "אחזקת טלפון"], ["bonus", "Bonus", "בונוס"], ["recre", "Recreation pay", "דמי הבראה"], ["perks", "Taxable benefits", "שווי הטבות"]] },
-  { more: true, t: "Days off", f: [["vacAdd", "Vacation days added", "צבירת חופשה", "n"], ["vacUsed", "Vacation days used", "ניצול חופשה", "n"], ["vacLeft", "Vacation days left", "יתרת חופשה", "n"], ["sickUsed", "Sick days used", "ניצול מחלה", "n"], ["sickLeft", "Sick days left", "יתרת מחלה", "n"]] },
+  { more: true, t: "Days off", f: [["vacAdd", "Vacation days added", "צבירת חופשה", "n"], ["vacUsed", "Vacation days used. A minus means added", "ניצול החודש", "n"], ["vacLeft", "Vacation days left", "יתרת חופשה", "n"], ["sickUsed", "Sick days used", "ניצול מחלה", "n"], ["sickLeft", "Sick days left", "יתרת מחלה", "n"]] },
   { more: true, t: "Since January", f: [["yTaxable", "Taxable pay", "שכר חייב מס מצטבר"], ["yTax", "Income tax", "מס הכנסה מצטבר"], ["rate", "Highest tax rate, %", "אחוז מס שולי", "n"]] }
 ];
 var SLIPF = SLIP.reduce(function (a, g) { return a.concat(g.f); }, []), slipM = "";
@@ -1481,6 +1481,7 @@ function hebrew(items) {
 /* a file may write a whole line as one text: cut it at numbers and wide gaps, and work out where each part stands */
 function pieces(items) {
   var out = []; items.forEach(function (q) {
+    if (/\d/.test(q.s)) q.s = q.s.replace(/[−–](?=\s*\d)/g, "-").replace(/(\d)[−–](?=\s|$)/g, "$1-"); /* other signs for minus */
     var one = q.w / Math.max(1, q.s.length), re = /[+-]?\d[\d,]*(?:\.\d+)?-?%?|(?:(?!\s{2}|[+-]?\d)[\s\S])+/g, z, l = [];
     if (/^\s*[+-]?[\d.,]+[-%₪\s]*$/.test(q.s) || (/\d[./]\d+[./]\d/.test(q.s) && q.s.length < 14) || (!/\s{2}/.test(q.s) && !/[א-תa-z]\W*\s+[+-]?\d|\d-?%?\s+\W*[א-תa-z]/i.test(q.s) && !/^[\d.,\s%-]+$/.test(q.s))) { out.push(q); return; }
     while ((z = re.exec(q.s))) { var t = z[0], a = z.index + t.length - t.replace(/^\s+/, "").length, s = t.trim(); if (s) l.push({ s: s, x: q.rtl ? q.x + q.w - (a + s.length) * one : q.x + a * one, y: q.y, w: s.length * one, h: q.h, p: q.p, rtl: q.rtl, cut: true }); }
@@ -1568,7 +1569,7 @@ function readable(c) {
   return known(b) + score(b) > known(s) + score(s) ? b : s;
 }
 var SMALL = { lackH: 200, h125: 200, h150: 200, h150s: 200, job: 200, days: 31, hours: 400, years: 60, otH: 200, vacAdd: 60, vacUsed: 60, vacLeft: 300, sickUsed: 60, sickLeft: 400, rate: 50 };
-var LEAST = { days: .5, hours: 10, base: 1000 };
+var LEAST = { vacUsed: -60, days: .5, hours: 10, base: 1000 };
 function mayBe(k, n) { return k === "points" ? n > 0 && n < 20 : n >= (LEAST[k] || (SMALL[k] ? 0 : -1e9)) && n <= (SMALL[k] || 1e9); }
 /* where the next label to the left starts: numbers past it belong to that label */
 function edgeOf(page, c) { return page.reduce(function (e, t) { return t !== c && !t.joined && t.n == null && Math.abs(t.y - c.y) < 4 && /[א-תa-z]{2}/i.test(t.s) && !says(t).some(function (s) { return /נוספ|שבת|שעות/.test(s); }) && t.x + t.w <= c.x + 1 ? Math.max(e, t.x) : e; }, -1e9); }
@@ -1714,20 +1715,26 @@ function inDays(h, r) { return hidden ? "•••" : count(Math.round(h / r.vd 
 function sideD(n) { return Math.abs(n) < .02 ? "" : "<span class='" + (n > 0 ? "up" : "down") + "'>" + (n > 0 ? "In your favor" : "Against you") + ", about " + (hidden ? "•••" : count(Math.round(Math.abs(n) * 100) / 100, "day")) + " of vacation</span>"; }
 function isVac(x) { return !!x.x && !x.a && /חופש(?!י)/.test(x.x); }
 function vacTaken(l, r) { return l.filter(isVac).reduce(function (t, x) { return t + (x.h > 0 ? x.h / r.vd : 1); }, 0); }
+/* "used this month" on the payslip may be a net number: days taken minus days given back for Shabbat, so a minus means days were added. Tried net and plain, for the report's days and for the calendar month */
+function vacFit(m, v) {
+  var a = attOf(m), r = otRules(), nx = attOf(monAdd(m, 1)), of = function (l) { return { taken: vacTaken(l, r), back: attOt({ days: l }, r, true)[3] / r.vd }; }, one = of(a.days), cal = nx || r.from === 1 ? of(a.days.concat(nx ? nx.days : []).filter(function (x) { return x.d.slice(0, 7) === m; })) : null, all = [];
+  [one, cal].forEach(function (o) { if (o) { all.push({ n: o.taken - o.back, taken: o.taken, back: o.back, net: o.back > 0 }); if (o.back) all.push({ n: o.taken, taken: o.taken, back: 0 }); } });
+  return { all: all, month: cal, hit: all.filter(function (o) { return Math.abs(o.n - v.vacUsed) <= .05; })[0] };
+}
 /* vacation on the payslip: the balance from month to month, and the days taken against the attendance reports */
 function checkVac(m, v, add) {
   var r = otRules(), pm = monAdd(m, -1), p = slipOf(pm), a = attOf(m), n2 = function (x) { return hidden ? "•••" : String(Math.round(x * 100) / 100); }, back = a ? attOt(a, r, true)[3] / r.vd : 0;
   if (v.vacLeft != null) {
     if (!p || p.v.vacLeft == null || v.vacAdd == null) add("vac", "skip", "Vacation balance", "Needs " + [v.vacAdd == null ? "vacation days added" : "", !p || p.v.vacLeft == null ? "vacation left on " + monName(pm) + "'s payslip" : ""].filter(Boolean).join(" and ") + ".");
     else {
-      var used = v.vacUsed || 0, want = p.v.vacLeft + v.vacAdd - used, d = v.vacLeft - want, say = n2(p.v.vacLeft) + " left in " + monName(pm) + ", " + n2(v.vacAdd) + " added and " + n2(used) + " used make " + n2(want) + ". The payslip says " + n2(v.vacLeft) + ".";
+      var used = v.vacUsed || 0, want = p.v.vacLeft + v.vacAdd - used, d = v.vacLeft - want, say = n2(p.v.vacLeft) + " left in " + monName(pm) + ", " + n2(v.vacAdd) + " added and " + (used < 0 ? n2(-used) + " more added (a minus under days used)" : n2(used) + " used") + " make " + n2(want) + ". The payslip says " + n2(v.vacLeft) + ".";
       if (Math.abs(d) <= .03) add("vac", "ok", "The vacation balance is right", say); else if (back && Math.abs(d - back) <= .06) add("vac", "ok", "The vacation balance is right", say + " The rest is the " + n2(back) + " days for work on Shabbat.");
       else add("vac", "look", "The vacation balance doesn't add up", say, sideD(d));
     }
   }
-  if (v.vacUsed == null || !a) return; var t1 = vacTaken(a.days, r), nx = attOf(monAdd(m, 1)), t2 = nx || r.from === 1 ? vacTaken(a.days.concat(nx ? nx.days : []).filter(function (x) { return x.d.slice(0, 7) === m; }), r) : null, hit = [t1, t2].filter(function (t) { return t != null && Math.abs(t - v.vacUsed) <= .03; });
-  if (hit.length) add("vacd", "ok", "Vacation used matches your attendance", n2(v.vacUsed) + " days, " + hm(v.vacUsed * r.vd) + " hours.");
-  else add("vacd", "look", "Vacation used differs from your attendance", "The payslip took " + n2(v.vacUsed) + " days. Your attendance has " + n2(t1) + " from " + span(m) + (t2 != null ? ", and " + n2(t2) + " in " + monName(m) + " itself" : ". The payslip may count the calendar month instead, which needs the next report too") + ".", t2 != null ? sideD(Math.abs(t1 - v.vacUsed) < Math.abs(t2 - v.vacUsed) ? t1 - v.vacUsed : t2 - v.vacUsed) : "");
+  if (v.vacUsed == null || !a) return; var U = vacFit(m, v), near = U.all.slice().sort(function (x, y) { return Math.abs(x.n - v.vacUsed) - Math.abs(y.n - v.vacUsed); })[0], tell = function (o) { return n2(o.taken) + " taken" + (o.back ? " and " + n2(o.back) + " given back for Shabbat" : ""); };
+  if (U.hit) add("vacd", "ok", "Vacation used matches your attendance", (v.vacUsed < 0 ? n2(-v.vacUsed) + " days added" : n2(v.vacUsed) + " days used") + ". Your attendance has " + tell(U.hit) + ".");
+  else add("vacd", "look", "Vacation used differs from your attendance", "The payslip " + (v.vacUsed < 0 ? "added " + n2(-v.vacUsed) : "took " + n2(v.vacUsed)) + " days. Your attendance has " + tell(U.all[0]) + " from " + span(m) + (U.month ? ", and " + tell(U.month) + " in " + monName(m) + " itself" : ". The payslip may count the calendar month instead, which needs the next report too") + ".", U.month ? sideD(near.n - v.vacUsed) : "");
 }
 /* a payslip may write 10 and a half hours as 10.5 or as 10.30 */
 function sameH(slip, h) { var t = Math.round(h * 60); return Math.abs(slip - h) <= .06 || Math.abs(slip - (Math.floor(t / 60) + (t % 60) / 100)) < .006; }
@@ -1765,8 +1772,8 @@ function checkAtt(m, v, add) {
   var odd = a.days.filter(function (x) { return x.x && x.a; }); if (odd.length) add("odd", "look", "Work on a day marked as something else", some(odd, function (x) { return dayText(x.d); }) + ". Ask at work how such a day is paid.");
   /* work on Shabbat goes back to you as vacation */
   if (o[3] > .01) {
-    var got = p && v.vacLeft != null && p.v.vacLeft != null ? Math.round((v.vacLeft - p.v.vacLeft + (v.vacUsed || 0)) * 100) / 100 : null, due = o[3] / r.vd, w = "Work on Shabbat should add about " + inDays(o[3], r) + " of vacation, for " + hm(o[3]) + " hours. ";
-    if (got == null) add("sat", "skip", "Vacation for Shabbat", w + "Needs vacation left on this payslip and the one before."); else if (got < due - .02) add("sat", "look", "Vacation for Shabbat may be missing", w + "The payslip's balance grew by only " + got + " days, before what you used.", sideD(got - due)); else add("sat", "ok", "Vacation grew enough for Shabbat", w + "The payslip's balance grew by " + got + " days, your usual monthly vacation included.");
+    var net = v.vacUsed != null && vacFit(m, v).hit, got = p && v.vacLeft != null && p.v.vacLeft != null ? Math.round((v.vacLeft - p.v.vacLeft + Math.max(0, v.vacUsed || 0)) * 100) / 100 : null, due = o[3] / r.vd, w = "Work on Shabbat should add about " + inDays(o[3], r) + " of vacation, for " + hm(o[3]) + " hours. ";
+    if (net && net.net) add("sat", "ok", "Vacation for Shabbat was added", w + "The payslip counts it in the days used this month."); else if (got == null) add("sat", "skip", "Vacation for Shabbat", w + "Needs vacation left on this payslip and the one before."); else if (got < due - .02) add("sat", "look", "Vacation for Shabbat may be missing", w + "The payslip's balance grew by only " + got + " days, before what you used.", sideD(got - due)); else add("sat", "ok", "Vacation grew enough for Shabbat", w + "The payslip's balance grew by " + got + " days, your usual monthly vacation included.");
   }
 }
 /* the clock shows more than was counted: over 15 minutes, or over 6 on a day that started late */
