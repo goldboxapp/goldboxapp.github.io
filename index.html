@@ -137,7 +137,7 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .yb i{position:absolute;left:18%;right:18%;border-radius:5px 5px 0 0;background:var(--mute);opacity:.6}.yb i.up{background:var(--up)}.yb i.down{background:var(--down);border-radius:0 0 5px 5px}.yb [aria-pressed=true] i{opacity:1}
 .yb span{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:14px;font-weight:700;color:var(--mute)}.yb [aria-pressed=true] span{color:var(--ink);font-weight:800}
 .pl{display:grid;grid-template-columns:1fr auto minmax(88px,auto);gap:8px;align-items:center;min-height:44px;border-top:1px solid var(--line)}.pl>:last-child{text-align:right}
-.mb{display:flex;margin-top:14px}.mb button{flex:1;min-width:0;height:134px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}.mb i{width:72%;border-radius:4px}.mb button:hover i,.mb button:active i{filter:brightness(1.15)}.go svg,[data-back] svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.moved{display:flex;align-items:center;gap:6px;min-height:44px;margin:0 0 -6px;text-align:left}.go{display:flex;flex:none;color:var(--mute);margin-right:-6px}
+.mb{display:flex;margin-top:14px}.mb button{flex:1;min-width:0;height:134px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}.mb i{width:72%;border-radius:4px}.mb button:hover i,.mb button:active i{filter:brightness(1.15)}.go svg,[data-back] svg,[data-safe=bank] svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.moved{display:flex;align-items:center;gap:6px;min-height:44px;margin:0 0 -6px;text-align:left}.go{display:flex;flex:none;color:var(--mute);margin-right:-6px}
 .stn{flex:1;gap:0;margin:-8px 0 0 -12px;justify-content:flex-start}.stn h2{font-size:21px;white-space:nowrap}.stn .ico:disabled{opacity:.25}
 @media(max-width:350px){.stn .ico{width:36px}.huge{font-size:28px}}
 .steps{margin-top:12px}.sr{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center;height:46px}.sr>b{min-width:66px;text-align:right}.sr.end>span:first-child{font-weight:800}
@@ -167,7 +167,7 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .lcd .seg{padding:2px 0 0;gap:8px}.lcd .seg button{flex:1;height:44px;text-align:center;border-radius:8px;color:var(--ink);font-size:15px;font-weight:600;box-shadow:inset 0 0 0 2px var(--line)}.lcd .seg [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700;box-shadow:none}
 #goalBar{position:relative;height:36px;border:2px solid var(--ink);margin:8px 0;padding:3px;font-size:14.5px;font-weight:700;line-height:26px;overflow:hidden}
 #goalBar i{position:absolute;left:3px;top:3px;bottom:3px;background:var(--cell)}#goalBar span{position:relative;display:flex;justify-content:space-between;padding:0 7px;white-space:nowrap}
-#due{margin-top:0}.lcd #due{background:var(--ink);color:var(--bg);--mute:var(--bg);margin:10px 0 0;border-radius:8px;padding:10px 12px;box-shadow:none}.lcd #due .btn{background:#FF5A1F;color:#1C1E21;box-shadow:none;height:44px}
+.add{position:relative;display:inline-flex;align-items:center;gap:4px;flex:none;height:30px;padding:0 11px 0 7px;border-radius:15px;box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink);font-size:14px;font-weight:700}.add::after{content:"";position:absolute;inset:-7px -4px}.add svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}#bars>.add{margin:4px 0 12px}.add.hot{background:#FF5A1F;color:#1C1E21;box-shadow:none}.why{display:block;min-height:26px;margin-bottom:6px;font-size:14px;font-weight:600;color:var(--down);text-align:left;text-decoration:underline}
 [data-view=months] .lsub{min-height:44px}[data-view=months] .lcd .moved{line-height:1.35}
 /* the display's picture of the year */
 .lcd .yb{padding:0}.lcd .yb>u{left:0;right:0;margin-top:0;background:var(--ink)}.lcd .yb button{height:126px;border-radius:0}.lcd .yb [aria-pressed=true]{background:none}
@@ -231,7 +231,7 @@ nav [aria-current]{background:#C9D6BC;color:#18220F}
  <div class="ltop"><div id="lnav"></div><div><button class="ico" id="eye" aria-label="Hide amounts"></button><button class="ico" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 5.0L10.4 2.1L13.6 2.1L13.8 5.0L15.7 5.8L17.9 3.9L20.1 6.1L18.2 8.3L19.0 10.2L21.9 10.4L21.9 13.6L19.0 13.8L18.2 15.7L20.1 17.9L17.9 20.1L15.7 18.2L13.8 19.0L13.6 21.9L10.4 21.9L10.2 19.0L8.3 18.2L6.1 20.1L3.9 17.9L5.8 15.7L5.0 13.8L2.1 13.6L2.1 10.4L5.0 10.2L5.8 8.3L3.9 6.1L6.1 3.9L8.3 5.8Z"/><circle cx="12" cy="12" r="3"/></svg><span class="dot" id="syncDot"></span></button></div></div>
  <div class="lmain"><div style="min-width:0"><h1 class="big" id="title"></h1><div id="digits" aria-hidden="true"></div></div><div id="side"></div></div>
  <div class="lsub"><div id="kicker"></div><span id="lnow"></span></div>
- <div class="face" data-for="months"><div id="bars"></div><div id="goalBar" hidden></div><div class="seg" id="lens"><button data-l="all">Everything</button><button data-l="long">Long-term only</button></div><div id="dueTop"></div></div>
+ <div class="face" data-for="months"><div id="bars"></div><div id="goalBar" hidden></div><div class="seg" id="lens"><button data-l="all">Everything</button><button data-l="long">Long-term only</button></div></div>
  <div class="face" data-for="days" id="calBox"></div>
  <div class="face" data-for="slip" id="slipBox"></div>
 </div></div>
@@ -239,7 +239,7 @@ nav [aria-current]{background:#C9D6BC;color:#18220F}
 <nav><div id="tabs"><button data-tab="months">Months</button><button data-tab="days">Days</button><button data-tab="slip">Payslip</button></div></nav>
 </div>
 <main>
-<section id="view-months" hidden><div id="dueHome"><div class="card row" id="due"></div></div><div class="card" id="fall" style="padding:12px 16px" hidden></div><div class="card" id="safe" style="padding:12px 16px" hidden></div><div id="months"></div></section>
+<section id="view-months" hidden><div id="months"></div></section>
 <section id="view-days" hidden><div id="calen"></div><div id="spend"></div></section>
 <section id="view-slip" hidden><div id="slip"></div></section>
 <section id="view-settings" hidden>
@@ -789,23 +789,23 @@ function movedText(d, m) {
   return hidden ? "••• since " + was : Math.round(d) ? "<b>" + diff(d) + "</b> than at " + was : "The same as at " + was;
 }
 function diff(d) { var n = hidden ? 0 : Math.round(d); return hidden ? "•••" : n ? "<span class='" + (n > 0 ? "up" : "down") + "'>" + fmt(Math.abs(n)) + (n > 0 ? " more" : " less") + "</span>" : "No change"; }
-/* x: the month on the display, z: the last one */
-function renderTop(x, z) {
+/* x: the month on the display */
+function renderTop(x) {
   var P = pref(), total = x ? x[lens] : 0, d = x ? (lens === "all" ? x.dAll : x.dLong) : null, on = x && x.d ? function (p) { return !(lens === "long" && !p.long); } : function () { return true; };
-  head(fmt(total), !x ? "Add your first numbers below, or bring in your sheet in Settings" : ""); if (x) $("kicker").innerHTML = d == null ? "At the end of " + monName(x.m) : moved(d, x.m, "");
+  head(fmt(total), !x ? "Add your first numbers here, or bring in your sheet in Settings" : ""); if (x) $("kicker").innerHTML = d == null ? "At the end of " + monName(x.m) : moved(d, x.m, "");
   $("lens").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.l === lens)); });
   $("pots").innerHTML = POTS.map(function (p) { return "<button data-pot='" + p.id + "'" + (on(p) ? "" : " style='opacity:.5'") + "><span>" + p.name + "</span><b>" + fmt(x ? x.v[p.id] : 0) + "</b>" + gl(p.id) + "</button>"; }).join("");
   var g = $("goalBar"), part = P.goal ? Math.max(0, Math.min(1, total / P.goal)) : 0; g.hidden = !P.goal || !x;
   g.innerHTML = (hidden ? "" : "<i style='width:calc((100% - 6px) * " + part.toFixed(3) + ")'></i>") + "<span><b>Your goal, " + fmt(P.goal) + "</b><b>" + (hidden ? "•••" : Math.floor(part * 100) + "%") + "</b></span>";
-  renderDue(); var sf = safeCard(z); $("safe").innerHTML = sf; $("safe").hidden = !sf;
 }
 function dayText(d) { var p = d.split("-"); return +p[2] + " " + MN[p[1] - 1]; }
 function names(l) { var n = l.map(function (x, i) { var t = askName(x.a); return i && x.a !== MM ? t.charAt(0).toLowerCase() + t.slice(1) : t; }); return n.length > 1 ? n.slice(0, -1).join(", ") + " and " + n[n.length - 1] : n[0]; }
-function renderDue() {
-  var q = dueNow(), l = q.late.length ? q.late : q.next, one = q.late.length;
-  var fc = fallCard(); $("fall").innerHTML = fc; $("fall").hidden = !fc; $("due").innerHTML = "<div><div class='s mute'>" + (one ? (l.length > 2 ? count(l.length, "thing") + " to fill in" : "Ready to fill in, " + monName(l[0].m)) : "Next update, " + dayText(l[0].on)) + "</div><b>" + esc(l.length > 2 ? "Everything for " + monName(l[0].m) : names(l)) + "</b></div><button class='btn' id='dueBtn'>Add</button>";
-  $("dueBtn").addEventListener("click", function () { askNext(l.slice()); }); $(one ? "dueTop" : "dueHome").appendChild($("due")); /* what is due shows on the display */
+/* the next numbers to fill in: a small button on the display, orange once they are due. MoneyManager's file is said by name when it is the only thing missing */
+function dueChip() {
+  var q = dueNow(), one = q.late.length, l = one ? q.late : q.next, m = l[0].m, t = l.length === 1 && l[0].a === MM ? "MoneyManager" : MN[m.slice(5) - 1];
+  return "<button class='add" + (one ? " hot" : "") + "' id='dueBtn' aria-label='" + esc("Add " + (l.length > 2 ? "everything" : names(l).replace(/^./, function (c) { return c.toLowerCase(); })) + " for " + monName(m) + (one ? ", ready to fill in" : ", from " + dayText(l[0].on))) + "'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M12 5v14M5 12h14'/></svg>" + t + "</button>";
 }
+$("bars").addEventListener("click", function (e) { if (e.target.closest("#dueBtn")) { var q = dueNow(); askNext((q.late.length ? q.late : q.next).slice()); } });
 $("lens").addEventListener("click", function (e) { var b = e.target.closest("[data-l]"); if (b) { lens = b.dataset.l; lsSet("gb-lens", lens); renderAll(); } });
 $("pots").addEventListener("click", function (e) { var b = e.target.closest("[data-pot]"); if (b) openPot(b.dataset.pot); });
 
@@ -870,7 +870,7 @@ function openPot(id) {
   var pb = id === "pension" && opening(id); if (pb) h += "<button class='row ln' style='width:100%;min-height:58px;text-align:left' id='penOld'><span style='flex:1'>Before " + monName(pb, true) + "<span class='s mute' style='display:block'>How the first amount built up</span></span><b>" + fmt(numAt(pb, id).paid) + "</b><span class='go'>" + ARR(1) + "</span></button>";
   if (id === "crypto") h += coinHtml(s);
   if (id === "investments") h += unitCheck(r);
-  if (id === "bank" && r && r.parts) h += "<div style='margin-top:14px'>" + PARTS.map(function (q) { return line(q.name, "<b>" + fmt(r.parts[q.id]) + "</b>", q.id === "fund" ? "Your emergency money" : "What you spend from"); }).join("") + "</div>";
+  if (id === "bank") { var sf = safeCard(r); if (r && r.parts) h += "<div style='margin-top:14px'>" + PARTS.map(function (q) { return line(q.name, "<b>" + fmt(r.parts[q.id]) + "</b>", q.id === "fund" ? "Your emergency money" : "What you spend from"); }).join("") + "</div>"; if (sf) h += "<div class='mf' id='safe'>" + sf + "</div>"; }
   if (s.length > 1) h += "<div style='margin-top:" + (p.paid && L.paid ? 8 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { return monthRow(x, id, fmt(x.v[id]), x.d ? diff(x.d[id]) + inOut(x, id) : ""); }).join(""), { cls: "in" }) + "</div>";
   h += "<button class='btn wide' id='potEdit' style='margin-top:14px'>Update " + p.name.toLowerCase() + "</button>";
   openDlg(h);
@@ -942,7 +942,7 @@ function safeCard(r) {
 }
 function openSafe() {
   var o = safe(); if (!o) return; var l = o.l.slice(-12), nm = pref().fundName || "";
-  var h = "<div class='row' data-safewin style='align-items:flex-start'><div><div class='mute'>Emergency money</div><h2 style='font-size:36px'>" + fmt(o.v) + "</h2></div>" + X + "</div><p class='mute' style='margin-top:4px'>" + (nm ? "<bdi>" + esc(nm) + "</bdi>" : "Your money market fund") + " at the end of " + monName(o.m) + ". It's part of your bank, but it isn't for spending.</p>";
+  var h = "<button class='row' data-safe='bank' style='justify-content:flex-start;gap:4px;min-height:44px;margin:-10px 0 6px -6px;padding-right:12px;font-weight:700'>" + ARR(-1) + "Back to bank</button><div class='row' data-safewin style='align-items:flex-start'><div><div class='mute'>Emergency money</div><h2 style='font-size:36px'>" + fmt(o.v) + "</h2></div>" + X + "</div><p class='mute' style='margin-top:4px'>" + (nm ? "<bdi>" + esc(nm) + "</bdi>" : "Your money market fund") + " at the end of " + monName(o.m) + ". It's part of your bank, but it isn't for spending.</p>";
   if (l.length > 1) h += monthBars(l, function (x) { return x.parts.fund; }, "var(--bank)", "safe");
   h += "<div style='margin-top:14px'>";
   if (o.spend) h += line("Months of spending", "<b>" + covers(o.v, o.spend) + "</b>", "You spend " + fmt(o.spend) + " a month" + (o.ns > 1 ? ", the average of your last " + o.ns + " full months" : ", from your last full month"));
@@ -960,8 +960,8 @@ function openSafe() {
     toast("Saved", function () { setPref({ fundMoved: was }); if (dlg.open && dlg.querySelector("[data-safewin]")) openSafe(); });
   }); });
 }
-$("safe").addEventListener("click", function (e) {
-  var b = e.target.closest("[data-safe]"); if (!b) return; if (b.dataset.safe === "open") { openSafe(); return; }
+$("dlgIn").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-safe]"); if (!b) return; if (b.dataset.safe === "open") { openSafe(); return; } if (b.dataset.safe === "bank") { openPot("bank"); return; }
   var s = series(), r = s[s.length - 1]; askNext([{ a: ASKS.filter(function (a) { return a.parts; })[0], m: r.m }]);
 });
 
@@ -1315,7 +1315,6 @@ $("dlgIn").addEventListener("click", function (e) { var b = e.target.closest("[d
 /* ---------- A big drop ----------
    When a pot fell by 4% or more between two counts without counting deposits: did its index fall, was it the dollar, and what was in the news */
 function falls(pot) { return spans(pot).filter(function (s) { return s.r != null && s.r <= FALL; }); }
-function lastFall() { var out = null; ["investments", "pension", "crypto"].forEach(function (p) { var l = spans(p), s = l[l.length - 1]; if (s && s.r != null && s.r <= (p === "crypto" ? -.15 : FALL) && monDiff(s.b, todayKey().slice(0, 7)) <= 1 && (!out || p === "investments")) out = out || { pot: p, s: s }; }); return out; }
 function openFall(pot, m) {
   var s = spans(pot).filter(function (x) { return x.b === m; })[0]; if (!s) return;
   var k = under(follows(pot)), i1 = idx(k, s.b), i0 = idx(k, s.a), i = i1 && i0 ? i1 / i0 - 1 : null, N = theName(k), Nc = N.charAt(0).toUpperCase() + N.slice(1), ils = i != null && (hedged(k) || market.i[plain(k)].ils), fx = i != null ? rate(k, s.b) / rate(k, s.a) - 1 : 0, usd = i != null ? (1 + i) / (1 + fx) - 1 : 0, dep = s.dep.reduce(function (a, d) { return a + d[1]; }, 0), t, why;
@@ -1333,7 +1332,8 @@ function openFall(pot, m) {
   if (use.length && Object.keys(market.news || {}).some(function (q) { return Object.keys(market.news[q]).length; })) h += "<h3 style='font-size:17px;font-weight:900;margin:20px 0 2px'>In the news that month</h3>" + (news.length ? news.map(function (w) { return w.l.filter(function (a) { return /^https:\/\//.test(a.u) && !seen[a.u] && (seen[a.u] = 1); }).map(function (a) { return "<a class='ln' style='display:block;color:inherit;text-decoration:none' target='_blank' rel='noopener noreferrer' href='" + esc(a.u) + "'><span dir='auto' style='display:block;font-weight:700'>" + esc(a.t) + "</span><span class='s mute'>" + esc(a.s) + ", " + dayText(a.d) + "</span></a>"; }).join(""); }).join("") + "<p class='s mute' style='margin-top:8px'>From the whole month, by Wikipedia's Current events (CC BY-SA 4.0), some shortened. It happened around the drop, which doesn't prove it caused it.</p>" : "<p class='mute'>Nothing about the markets was found for this month.</p>");
   openDlg(h + "<button class='btn line wide' data-close style='margin-top:16px'>Close</button>");
 }
-function fallCard() { var f = lastFall(); return f ? "<button class='row' style='width:100%;min-height:44px' data-fall='" + f.pot + "' data-fm='" + f.s.b + "'><span><b style='display:block'>" + potOf(f.pot).name + " in " + monName(f.s.b) + ": " + pc(f.s.r) + "</b><span class='s mute'>What the market did that month</span></span><b style='white-space:nowrap;text-decoration:underline'>See why</b></button>" : ""; }
+/* under a pot's name in the month it fell a lot: how much, and a way to the reasons */
+function fallOf(pot, m) { var f = pot !== "bank" && spans(pot).filter(function (q) { return q.b === m && q.r != null && q.r <= (pot === "crypto" ? -.15 : FALL); })[0]; return f ? "<button class='why' data-fall='" + pot + "' data-fm='" + m + "'>Fell " + pcU(f.r) + ", see why</button>" : ""; }
 /* in the month's window, only when investments fell a lot */
 function fallLine(m) { var f = falls("investments").filter(function (q) { return q.b === m; })[0]; return f ? line("Investments: " + pc(f.r), "<button class='btn line' style='height:44px;flex:none' data-fall='investments' data-fm='" + m + "'>See why</button>", "Without what you put in") : ""; }
 document.addEventListener("click", function (e) { var b = e.target.closest("[data-fall]"); if (b) openFall(b.dataset.fall, b.dataset.fm); });
@@ -1358,16 +1358,16 @@ function yearBars(ys, y, sel) {
     return "<button data-bar='" + x.m + "' aria-pressed='" + (x.m === sel) + "' aria-label='" + n + (x.d ? ", " + (hidden ? "hidden" : sgn(d)) : ", the first month") + "'><i class='" + (d > 0 ? "up" : d < 0 ? "down" : "") + "' style='top:" + ((d < 0 ? zero : zero - h) + 8).toFixed(1) + "px;height:" + h.toFixed(1) + "px'></i>" + k + "</button>";
   }).join("") + "</div>";
 }
-function potLines(x) { return POTS.map(function (p) { return "<div class='pl'><span class='ct'>" + gl(p.id) + p.name + "</span><b>" + (x.d ? chg(x.d[p.id]) : "") + "</b><span class='mute'>" + fmt(x.v[p.id]) + "</span></div>"; }).join(""); }
+function potLines(x) { return POTS.map(function (p) { return "<div class='pl'><span class='ct'>" + gl(p.id) + "<span>" + p.name + fallOf(p.id, x.m) + "</span></span><b>" + (x.d ? chg(x.d[p.id]) : "") + "</b><span class='mute'>" + fmt(x.v[p.id]) + "</span></div>"; }).join(""); }
 function renderMonths() {
   var s = series(), z = s[s.length - 1], x = s.filter(function (q) { return q.m === selB; })[0] || z, h = "", go = function (m) { selB = m; renderMonths(); };
-  renderTop(x, z);
+  renderTop(x);
   if (x) {
     var y = x.m.slice(0, 4), ys = s.filter(function (q) { return q.m.slice(0, 4) === y; }), a = ys[0], e = ys[ys.length - 1], list = s.map(function (q) { return q.m; });
     lcdNav(x.m, list, go, function () { go(""); }, x === z ? "" : "Latest"); monKnob(x.m, list, go, "Turn for another month", function (k) { head(fmt(s[list.indexOf(k)][lens]), "At the end of " + monName(k)); });
-    $("bars").innerHTML = "<p class='s'>" + (e.d ? "In " + y + ": " + diff(e.all - (a.d ? a.all - a.dAll : a.all)) + (a.d ? "" : " since " + monName(a.m).split(" ")[0]) : "What you started with") + "</p>" + yearBars(ys, y, x.m);
+    $("bars").innerHTML = "<div class='row'><p class='s'>" + (e.d ? "In " + y + ": " + diff(e.all - (a.d ? a.all - a.dAll : a.all)) + (a.d ? "" : " since " + monName(a.m).split(" ")[0]) : "What you started with") + "</p>" + dueChip() + "</div>" + yearBars(ys, y, x.m);
     h += "<div class='card' id='monCard'><b style='font-size:20px'>" + (x.d ? "What changed in " : "Your first month, ") + monName(x.m) + "</b><div style='margin-top:8px'>" + potLines(x) + "</div><button class='btn wide' data-steps='" + x.m + "' style='margin-top:8px'>" + (x.d ? "See what moved it" : "Open " + monName(x.m)) + "</button></div>";
-  } else { var t = todayKey().slice(0, 7); lcdNav(t, [], go, null, ""); $("bars").innerHTML = ""; monKnob(t, [], go, "Turns once there are two months", function () {}); }
+  } else { var t = todayKey().slice(0, 7); lcdNav(t, [], go, null, ""); $("bars").innerHTML = dueChip(); monKnob(t, [], go, "Turns once there are two months", function () {}); }
   $("months").innerHTML = h + growSection() + growthChart(s); var gc = compare("investments"); if (gc) { also(gc); growChartOn(gc); } gc = versus(); if (gc) growChartOn(gc);
 }
 /* the total over time, split by pot. A small pot is a thin strip there, true to its share, so tapping its name shows it alone on its own scale, from 0 */
