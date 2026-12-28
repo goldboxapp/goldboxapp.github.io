@@ -885,7 +885,8 @@ function monthBars(l, val, color, from) {
   var v = l.map(val), mx = Math.max.apply(null, v.map(Math.abs).concat(1));
   return "<div class='mb'>" + l.map(function (x, i) { return "<button data-steps='" + x.m + "' data-from='" + from + "' aria-label='" + monName(x.m, true) + ", " + fmt(v[i]) + "'><i style='height:" + (hidden ? 60 : Math.max(2, Math.abs(v[i]) / mx * 104)).toFixed(1) + "px;background:" + color + "'></i><span>" + MN[x.m.slice(5) - 1].charAt(0) + "</span></button>"; }).join("") + "</div><p class='s mute' style='padding-top:4px'>" + "The last " + count(l.length, "month") + ", tap one to open it</p>";
 }
-function monthRow(x, from, v, small) { return "<button class='row ln' style='width:100%;min-height:52px' data-steps='" + x.m + "' data-from='" + from + "'><span style='flex:1'><span style='display:block'>" + monName(x.m) + "</span>" + (small ? "<span class='s mute'>" + small + "</span>" : "") + "</span><b>" + v + "</b><span class='go'>" + ARR(1) + "</span></button>"; }
+/* why = a short reason: the row then opens the month's reasons instead of its steps */
+function monthRow(x, from, v, small, why) { return "<button class='row ln' style='width:100%;min-height:52px' " + (why ? "data-fall='" + from + "' data-fm='" : "data-steps='") + x.m + "' data-from='" + from + "'><span style='flex:1'><span style='display:block'>" + monName(x.m) + "</span>" + (small ? "<span class='s mute'>" + small + "</span>" : "") + (why ? "<span class='s' style='display:block'>" + why + "</span>" : "") + "</span><b>" + v + "</b><span class='go'>" + ARR(1) + "</span></button>"; }
 /* what leaves the bank by itself every month, written down in Settings */
 function bankPays() {
   var l = pref().pays.slice().sort(function (a, b) { return a.d - b.d; }), sum = l.reduce(function (t, q) { return t + (q.v || 0); }, 0); if (!l.length) return "";
@@ -902,7 +903,7 @@ function openPot(id) {
   if (id === "crypto") h += coinHtml(s);
   if (id === "investments") h += unitCheck(r);
   if (id === "bank") { var sf = safeCard(r); if (sf) h += "<div class='mf' id='safe'>" + sf + "</div>"; if (r && r.parts) h += "<div style='margin-top:6px'>" + line("Checking account", "<b>" + fmt(r.parts.checking) + "</b>", "What you spend from") + "</div>"; h += bankPays(); }
-  if (s.length > 1) h += "<div style='margin-top:" + (p.paid && L.paid ? 8 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { return monthRow(x, id, fmt(x.v[id]), x.d ? diff(x.d[id]) + inOut(x, id) : ""); }).join(""), { cls: "in" }) + "</div>";
+  if (s.length > 1) h += "<div style='margin-top:" + (p.paid && L.paid ? 8 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { var small = x.d ? diff(x.d[id]) + inOut(x, id) : "", why = id === "investments" && whyLine(id, x.m); return monthRow(x, id, fmt(x.v[id]), small, why); }).join(""), { cls: "in" }) + "</div>";
   h += "<button class='btn wide' id='potEdit' style='margin-top:14px'>Update " + p.name.toLowerCase() + "</button>";
   openDlg(h);
   if ($("penOld")) $("penOld").addEventListener("click", openBefore);
@@ -1047,7 +1048,8 @@ $("dlgIn").addEventListener("click", function (e) {
 
 /* ---------- Growth, next to an index ----------
    market.json comes with the app and is the same for everyone, so asking for it says nothing about you:
-   {at, fx: {"2026-11": [end, on21]}, i: {sp500: {n, ils?, of?, hg?, ab?, us?, p?, m: {"2026-11": [end, on21]}}}, news: {sp500 or fx: {"2026-11": {p, l: [{t, u, s, d}]}}}}.
+   {at, fx: {"2026-11": [end, on21]}, i: {sp500: {n, ils?, of?, hg?, ab?, us?, p?, m: {"2026-11": [end, on21]}}}, x: {tnx, oil: {"2026-11": end}}, news: {sp500, ta125, btc or fx: {"2026-11": {p, w: [what it was about], l: [{t, u, s, d}]}}}}.
+   x = what else moved: the US 10-year interest rate and oil. news has every month, rises too; w comes only from the items in l.
    fx = shekels for a dollar; ils = counted in shekels, of = the index a fund
    follows, hg = currency hedged, ab = listed abroad, us = moves with the dollar though no index is named, p = one unit's price at 100, c = a coin, p in dollars. An index starts at 100, with dividends where the source has them. end = the last close of the month (what a
    count on the 1st sees), on21 = the 21st, when deposits are taken to go in (an assumption from the old sheet: the real day isn't known, and a few days change little). What you invest in (sets.main.inv, penIs) stays in your own data. */
@@ -1439,28 +1441,45 @@ $("dlgIn").addEventListener("click", function (e) { var b = e.target.closest("[d
 
 /* ---------- A big drop ----------
    When a pot fell by 4% or more between two counts without counting deposits: did its index fall, was it the dollar, and what was in the news */
-function falls(pot) { return spans(pot).filter(function (s) { return s.r != null && s.r <= FALL; }); }
-function openFall(pot, m) {
-  var s = spans(pot).filter(function (x) { return x.b === m; })[0]; if (!s) return;
-  var k = under(follows(pot)), i1 = idx(k, s.b), i0 = idx(k, s.a), i = i1 && i0 ? i1 / i0 - 1 : null, N = theName(k), Nc = N.charAt(0).toUpperCase() + N.slice(1), ils = i != null && (hedged(k) || market.i[plain(k)].ils), fx = i != null ? rate(k, s.b) / rate(k, s.a) - 1 : 0, usd = i != null ? (1 + i) / (1 + fx) - 1 : 0, dep = s.dep.reduce(function (a, d) { return a + d[1]; }, 0), t, why;
-  if (i == null) { t = k ? "There are no market figures for this month yet" : "This pot isn't set to follow an index"; why = k ? "They are added a few hours after the month ends. Open this again when you're online." : (pot === "crypto" ? "Choose your coin under Wealth, Your growth and the market" : "Choose what it follows under Wealth") + ", and the next drop can be explained."; }
-  else if (i > s.r * .5) { t = Nc + " doesn't explain this drop"; why = "It made " + pc(i) + (hedged(k) ? " in dollars" : ils ? "" : " in shekels") + " in the same time. Check the number you typed, and whether money was taken out or a deposit was written down that didn't go in."; }
-  else if (!ils && fx < 0 && fx <= usd) { t = "Mostly the dollar, not " + (pot === "crypto" ? "the coin" : "the shares"); why = "The dollar lost " + pcU(fx) + " against the shekel, while " + N + " made " + pc(usd) + " in dollars. Together that is " + pc(i) + " in shekels."; }
-  else { t = Nc + " fell too"; why = ils ? "It made " + pc(i) + (hedged(k) ? " in dollars. Your fund is hedged, so the dollar rate isn't the reason." : " in the same time.") : "It made " + pc(usd) + " in dollars and the dollar " + (fx < 0 ? "lost " : "gained ") + pcU(fx) + " against the shekel, so " + pc(i) + " in shekels."; if (Math.abs(s.r - i) > .025) why += " Yours fell " + pcU(s.r - i) + (s.r < i ? " more" : " less") + " than that."; }
-  var h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + potOf(pot).name + ", " + monName(s.b, true) + "</div><h2>" + pc(s.r) + "</h2></div>" + X + "</div><p class='mute' style='margin-top:4px'>" + sgn(s.v1 - s.v0 - dep) + (potOf(pot).paid ? ", without counting what you put in" : "") + "</p><p style='margin-top:16px;font-size:19px;font-weight:900;line-height:1.25'>" + t + "</p><p style='margin-top:6px'>" + why + "</p>";
+/* one month of a pot, up or down: s = its span, i = what it follows did in shekels (or hedged), usd = in dollars, fx = the dollar.
+   kind: "" no figures, "flat" hardly moved, "odd" the market doesn't explain it, "fx" mostly the dollar, "same" the market did it */
+function monthWhy(pot, m) {
+  var s = spans(pot).filter(function (x) { return x.b === m && x.r != null; })[0]; if (!s) return null;
+  var k = under(follows(pot)), i1 = idx(k, s.b), i0 = idx(k, s.a), i = i1 && i0 ? i1 / i0 - 1 : null, ils = i != null && (hedged(k) || market.i[plain(k)].ils), fx = i != null ? rate(k, s.b) / rate(k, s.a) - 1 : 0, usd = i != null ? (1 + i) / (1 + fx) - 1 : 0, g = s.r < 0 ? -1 : 1;
+  var kind = i == null ? "" : Math.abs(s.r) < .005 && Math.abs(i) < .015 ? "flat" : i * g < s.r * g * .5 && Math.abs(s.r - i) > .01 ? "odd" : !ils && fx * g > 0 && fx * g >= usd * g ? "fx" : "same";
+  /* news of what it follows, news of the shekel when the dollar did it. Shares outside Israel share one list */
+  var nk = market && market.news && market.news[plain(k)] ? plain(k) : coin(k) ? "btc" : "sp500", use = kind === "" || kind === "odd" ? [] : kind === "fx" ? ["fx", nk] : ils ? [nk] : [nk, "fx"], N = theName(k);
+  var news = use.map(function (q) { return market.news && market.news[q] && market.news[q][m]; }).filter(function (w) { return w && w.l.length; }), x = market && market.x || {}, was = monAdd(m, -1), at = function (q) { var z = x[q]; return z && z[m] && z[was] ? [z[was], z[m]] : null; };
+  return { s: s, k: k, i: i, fx: fx, usd: usd, ils: ils, kind: kind, up: g > 0, N: N, Nc: N.charAt(0).toUpperCase() + N.slice(1), news: news, about: [].concat.apply([], news.slice(0, 1).map(function (w) { return w.w || []; })), rate: coin(k) || plain(k) === "ta125" ? null : at("tnx"), oil: coin(k) || plain(k) === "ta125" ? null : at("oil") };
+}
+/* the same in one short line, for a list of months. Interest rates and oil are named only when they went the way that fits: up with a fall, down with a rise */
+function whyLine(pot, m) {
+  var w = monthWhy(pot, m); if (!w || !w.kind) return ""; var t = idxName(w.k) + " " + pc(w.i) + ". ", rose = function (a) { return a[1] > a[0] ? " rose" : " fell"; };
+  return t + (w.kind === "odd" ? "That doesn't explain yours" : w.kind === "fx" ? "Mostly the dollar" : w.about.length ? "In the news: " + w.about.join(", ") : w.rate && Math.abs(w.rate[1] - w.rate[0]) >= .25 && w.rate[1] > w.rate[0] === w.i < 0 ? "US interest rates" + rose(w.rate) : w.oil && Math.abs(w.oil[1] / w.oil[0] - 1) >= .1 && w.oil[1] > w.oil[0] === w.i < 0 ? "Oil prices" + rose(w.oil) : w.news.length ? "Some market news" : "No market news found");
+}
+function openFall(pot, m, from) {
+  var w = monthWhy(pot, m); if (!w) return; var s = w.s, k = w.k, i = w.i, ils = w.ils, fx = w.fx, usd = w.usd, N = w.N, Nc = w.Nc, up = w.up, dep = s.dep.reduce(function (a, d) { return a + d[1]; }, 0), t, why;
+  var did = i == null ? "" : ils ? "It made " + pc(i) + (hedged(k) ? " in dollars. Your fund is hedged, so the dollar rate isn't the reason." : " in the same time.") : "It made " + pc(usd) + " in dollars and the dollar " + (fx < 0 ? "lost " : "gained ") + pcU(fx) + " against the shekel, so " + pc(i) + " in shekels.";
+  if (i == null) { t = k ? "There are no market figures for this month yet" : "This pot isn't set to follow an index"; why = k ? "They are added a few hours after the month ends. Open this again when you're online." : (pot === "crypto" ? "Choose your coin under Wealth, Your growth and the market" : "Choose what it follows under Wealth") + ", and " + (up ? "this month" : "the next drop") + " can be explained."; }
+  else if (w.kind === "odd") { t = Nc + " doesn't explain this " + (up ? "rise" : "drop"); why = "It made " + pc(i) + (hedged(k) ? " in dollars" : ils ? "" : " in shekels") + " in the same time. " + (up ? "Check the number you typed, and whether a deposit isn't written down." : "Check the number you typed, and whether money was taken out or a deposit was written down that didn't go in."); }
+  else if (w.kind === "flat") { t = "Hardly anything changed"; why = Nc + " made " + pc(i) + (hedged(k) ? " in dollars" : ils ? "" : " in shekels") + " in the same time."; }
+  else if (w.kind === "fx") { t = "Mostly the dollar, not " + (pot === "crypto" ? "the coin" : "the shares"); why = "The dollar " + (up ? "gained " : "lost ") + pcU(fx) + " against the shekel, while " + N + " made " + pc(usd) + " in dollars. Together that is " + pc(i) + " in shekels."; }
+  else { t = Nc + (up ? " rose too" : " fell too"); why = did; if (Math.abs(s.r - i) > .025) why += " Yours " + (up ? "rose " : "fell ") + pcU(s.r - i) + ((s.r < i) === up ? " less" : " more") + " than that."; }
+  var h = (from ? "<button class='row' data-back style='justify-content:flex-start;gap:4px;min-height:44px;margin:-10px 0 6px -6px;padding-right:12px;font-weight:700'>" + ARR(-1) + "Back to " + potOf(from).name.toLowerCase() + "</button>" : "") + "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + potOf(pot).name + ", " + monName(s.b, true) + "</div><h2>" + pc(s.r) + "</h2></div>" + X + "</div><p class='mute' style='margin-top:4px'>" + sgn(s.v1 - s.v0 - dep) + (potOf(pot).paid ? ", without counting " + (from && dep ? "the " + fmt(dep) + " you put in" : "what you put in") : "") + "</p><p style='margin-top:16px;font-size:19px;font-weight:900;line-height:1.25'>" + t + "</p><p style='margin-top:6px'>" + why + "</p>";
   /* one month is short for a long-term investor, so the longer view comes with it */
   var was = growP, far = [["12", "Over 12 months"], ["all", "Since you started"]].map(function (q) { growP = q[0]; var c = compare(pot); return c && c.n >= 12 ? line(q[1], "<b>" + pc(c.mine) + "</b>") : ""; }); growP = was; if (far[0] === far[1].replace("Since you started", "Over 12 months")) far.pop();
   h += "<div style='margin-top:12px'>" + far.join("") + "</div>";
-  /* news of the index for a fall in the index, news of the shekel when the dollar did it */
-  var nk = market && market.news && market.news[plain(k)] ? plain(k) : coin(k) ? "btc" : "sp500", use = i == null || i > s.r * .5 ? [] : !ils && fx < 0 && fx <= usd ? ["fx", nk] : ils ? [nk] : [nk, "fx"], seen = {};
-  var news = use.map(function (q) { return market.news && market.news[q] && market.news[q][m]; }).filter(function (w) { return w && w.l.length; });
-  if (use.length && Object.keys(market.news || {}).some(function (q) { return Object.keys(market.news[q]).length; })) h += "<h3 style='font-size:17px;font-weight:900;margin:20px 0 2px'>In the news that month</h3>" + (news.length ? news.map(function (w) { return w.l.filter(function (a) { return /^https:\/\//.test(a.u) && !seen[a.u] && (seen[a.u] = 1); }).map(function (a) { return "<a class='ln' style='display:block;color:inherit;text-decoration:none' target='_blank' rel='noopener noreferrer' href='" + esc(a.u) + "'><span dir='auto' style='display:block;font-weight:700'>" + esc(a.t) + "</span><span class='s mute'>" + esc(a.s) + ", " + dayText(a.d) + "</span></a>"; }).join(""); }).join("") + "<p class='s mute' style='margin-top:8px'>From the whole month, by Wikipedia's Current events (CC BY-SA 4.0), some shortened. It happened around the drop, which doesn't prove it caused it.</p>" : "<p class='mute'>Nothing about the markets was found for this month.</p>");
+  var moves = i == null || w.kind === "odd" ? "" : (w.rate && Math.abs(w.rate[1] - w.rate[0]) >= .1 ? line("US interest rate for 10 years", "<b>" + w.rate[0].toFixed(1) + "% to " + w.rate[1].toFixed(1) + "%</b>", "Shares often fall when it rises, and rise when it falls") : "") + (w.oil && Math.abs(w.oil[1] / w.oil[0] - 1) >= .05 ? line("Price of oil", "<b>" + (hidden ? "•••" : pc(w.oil[1] / w.oil[0] - 1)) + "</b>") : "");
+  if (moves) h += "<h3 style='font-size:17px;font-weight:900;margin:20px 0 2px'>What else moved</h3>" + moves;
+  var seen = {};
+  if (i != null && w.kind !== "odd" && Object.keys(market.news || {}).some(function (q) { return Object.keys(market.news[q]).length; })) h += "<h3 style='font-size:17px;font-weight:900;margin:20px 0 2px'>In the news that month</h3>" + (w.news.length ? w.news.map(function (w) { return w.l.filter(function (a) { return /^https:\/\//.test(a.u) && !seen[a.u] && (seen[a.u] = 1); }).map(function (a) { return "<a class='ln' style='display:block;color:inherit;text-decoration:none' target='_blank' rel='noopener noreferrer' href='" + esc(a.u) + "'><span dir='auto' style='display:block;font-weight:700'>" + esc(a.t) + "</span><span class='s mute'>" + esc(a.s) + ", " + dayText(a.d) + "</span></a>"; }).join(""); }).join("") + "<p class='s mute' style='margin-top:8px'>From the whole month, by Wikipedia's Current events (CC BY-SA 4.0), some shortened. It happened that month, which makes it a likely reason, not proof.</p>" : "<p class='mute'>Nothing about the markets was found for this month.</p>");
+  if (from) { openDlg(h + "<button class='btn line wide' data-steps='" + m + "' style='margin-top:16px'>All of " + monName(m) + "</button>"); return; }
   openDlg(h + "<button class='btn line wide' data-close style='margin-top:16px'>Close</button>");
 }
 /* under a pot's name in the month it fell a lot: how much, and a way to the reasons */
 function fallOf(pot, m) { var f = pot !== "bank" && spans(pot).filter(function (q) { return q.b === m && q.r != null && q.r <= (pot === "crypto" ? -.15 : FALL); })[0]; return f ? "<button class='why' data-fall='" + pot + "' data-fm='" + m + "'>Fell " + pcU(f.r) + ", see why</button>" : ""; }
 /* in the month's window, only when investments fell a lot */
-document.addEventListener("click", function (e) { var b = e.target.closest("[data-fall]"); if (b) openFall(b.dataset.fall, b.dataset.fm); });
+document.addEventListener("click", function (e) { var b = e.target.closest("[data-fall]"); if (!b) return; var f = b.dataset.from; if (f) { stepFrom = f; stepY = dlg.scrollTop; } openFall(b.dataset.fall, b.dataset.fm, f); });
 loadMarket();
 /* an app left open for days would miss the prices of a new month */
 document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - marketAt > 36e5) loadMarket(); });
