@@ -25,8 +25,8 @@
 </script>
 <style>
 :root{--bg:#10201C;--card:#1B312B;--line:#2F463F;--ink:#EAF3EF;--mute:#A9BDB6;--gold:#F2B632;--on:#10201C;--coral:#E8764F;--coralT:#F0906D;--mint:#9CCFBF;--beam:#1F3A33;--floor:#17302A;--shelf:#8A6413;--stem:#3C6F61;--leafB:#5E9C8A;--field:#10201C;
- --investments:#4E8A7A;--pension:#F2B632;--bank:#B9E0D4;--crypto:#E8764F;--accent:#F2B632}
-[data-theme=day]{--bg:#DDEBE5;--card:#F3F9F6;--line:#B9D0C7;--ink:#10201C;--mute:#446057;--coralT:#A8401B;--mint:#3F8A74;--beam:#C6DBD3;--floor:#CBE0D7;--stem:#3C6F61;--field:#FFFFFF;--bank:#7FBCAA;--accent:#7A5505}
+ --investments:#4E8A7A;--pension:#F2B632;--bank:#B9E0D4;--crypto:#E8764F;--accent:#F2B632;--up:#6FDD8F;--down:#FF8A80}
+[data-theme=day]{--bg:#DDEBE5;--card:#F3F9F6;--line:#B9D0C7;--ink:#10201C;--mute:#446057;--coralT:#A8401B;--mint:#3F8A74;--beam:#C6DBD3;--floor:#CBE0D7;--stem:#3C6F61;--field:#FFFFFF;--bank:#7FBCAA;--accent:#7A5505;--up:#17663A;--down:#B3261E}
 *{box-sizing:border-box}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Red Hat Display",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
@@ -58,7 +58,7 @@ nav [aria-current]{color:var(--accent);font-weight:800}
 .btn{height:50px;border-radius:14px;background:var(--gold);color:var(--on);font-weight:800;padding:0 20px;text-align:center}
 .btn.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 .btn.wide{width:100%}.btn:disabled{opacity:.5}
-.mute{color:var(--mute)}.s{font-size:14px}.bad{color:var(--coralT)}.good{color:var(--accent)}
+.mute{color:var(--mute)}.s{font-size:14px}.bad{color:var(--coralT)}.good{color:var(--accent)}.up{color:var(--up);font-weight:700}.down{color:var(--down);font-weight:700}
 #garden{flex:1;min-height:380px;position:relative}
 #garden svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #garden .plant{cursor:pointer}
@@ -168,6 +168,8 @@ function monAdd(m, n) { var p = m.split("-"), d = new Date(+p[0], p[1] - 1 + n, 
 /* amounts: whole shekels on screen, exact in the data. Hidden amounts show dots everywhere */
 var hidden = lsGet("gb-hide", false);
 function fmt(n) { return hidden ? "•••" : (n < 0 ? "−" : "") + Math.abs(Math.round(n)).toLocaleString("en-US"); }
+/* a change you can read by colour: green for more, red for less. Hidden amounts give nothing away */
+function chg(n) { var d = hidden ? 0 : Math.round(n); return "<span" + (d ? " class='" + (d > 0 ? "up" : "down") + "'" : "") + ">" + sgn(n) + "</span>"; }
 function sgn(n) { return hidden ? "•••" : (Math.round(n) > 0 ? "+" : "") + fmt(n); }
 /* accepts 84,200 and small sums such as 52000+300 */
 function parseAmt(s) {
@@ -626,11 +628,11 @@ function bars(vals, color, label) {
 function openPot(id) {
   var p = potOf(id), s = series(), r = s[s.length - 1], L = lifetime(id), leaf = pref().leaf, v = r ? r.v[id] : 0, l12 = s.slice(-24);
   var h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + p.name + "</div><h2 style='font-size:36px'>" + fmt(v) + " ₪</h2></div>" + X + "</div>";
-  if (r && r.d) h += "<p style='margin-top:4px'><b class='good'>" + sgn(r.d[id]) + "</b> in " + monName(r.m) + ". " + fmt(leaf - (v % leaf + leaf) % leaf) + " ₪ to the next leaves.</p>";
+  if (r && r.d) h += "<p style='margin-top:4px'><b>" + chg(r.d[id]) + "</b> in " + monName(r.m) + ". " + fmt(leaf - (v % leaf + leaf) % leaf) + " ₪ to the next leaves.</p>";
   if (l12.length > 1) h += bars(l12.map(function (x) { return x.v[id]; }), "var(--" + id + ")", p.name + " by month") + "<div class='row s mute'><span>" + monName(l12[0].m) + "</span><span>" + monName(r.m) + "</span></div>";
   if (p.paid && L.paid) h += "<div style='margin-top:16px'><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>" + (id === "pension" ? "You and your work paid in" : "You moved in, all together") + "</span><b>" + fmt(L.paid) + "</b></div><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>Market growth on top</span><b>" + sgn(L.grow) + (hidden ? "" : " <span class='mute s'>" + (L.grow / L.paid * 100).toFixed(1) + "%</span>") + "</b></div></div>";
   if (id === "bank" && r && r.parts) h += "<div style='margin-top:14px'>" + PARTS.map(function (q) { return line(q.name, "<b>" + fmt(r.parts[q.id]) + "</b>"); }).join("") + "</div>";
-  if (s.length > 1) h += "<div style='border-top:1px solid var(--line);margin-top:" + (p.paid && L.paid ? 0 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { return line(monName(x.m), "<b>" + fmt(x.v[id]) + "</b>", x.d ? sgn(x.d[id]) + inOut(x, id) : ""); }).join(""), { cls: "in" }) + "</div>";
+  if (s.length > 1) h += "<div style='border-top:1px solid var(--line);margin-top:" + (p.paid && L.paid ? 0 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { return line(monName(x.m), "<b>" + fmt(x.v[id]) + "</b>", x.d ? chg(x.d[id]) + inOut(x, id) : ""); }).join(""), { cls: "in" }) + "</div>";
   h += "<button class='btn wide' id='potEdit' style='margin-top:14px'>Update " + p.name.toLowerCase() + "</button>";
   openDlg(h);
   $("potEdit").addEventListener("click", function () { var t = todayKey(), m = t.slice(0, 7), back = +t.slice(8) <= 15 ? monAdd(m, -1) : m; /* early in a month you are still filling in the one before */ askNext(ASKS.filter(function (a) { return a.pot === id; }).map(function (a) { return { a: a, m: a.f === "val" ? back : m }; })); });
@@ -658,19 +660,19 @@ function renderMonths() {
   s.forEach(function (x) { (years[x.m.slice(0, 4)] = years[x.m.slice(0, 4)] || []).unshift(x); });
   Object.keys(years).sort().reverse().forEach(function (y, i) {
     var grew = years[y].reduce(function (a, x) { return a + (x.dAll || 0); }, 0);
-    h += fold("y:" + y, "<span>" + y + "</span><span class='v'>" + (years[y].some(function (x) { return x.d; }) ? sgn(grew) : "") + "</span>", years[y].map(monthItem).join(""), { open: !i });
+    h += fold("y:" + y, "<span>" + y + "</span><span class='v'>" + (years[y].some(function (x) { return x.d; }) ? chg(grew) : "") + "</span>", years[y].map(monthItem).join(""), { open: !i });
   });
   $("months").innerHTML = h;
 }
 /* closed: the total and what changed. Open: the pots, what came from you and from the markets, and the month's money in and out */
 /* how much of a pot's change was put in, the rest is the market. Moving money to investments also lowers the bank, so the total counts it once */
-function inOut(x, id) { return x.paid[id] ? ": " + fmt(x.paid[id]) + (id === "pension" ? " paid in, " : " moved in, ") + sgn(x.d[id] - x.paid[id]) + " market" : ""; }
+function inOut(x, id) { return x.paid[id] ? ": " + fmt(x.paid[id]) + (id === "pension" ? " paid in, " : " moved in, ") + chg(x.d[id] - x.paid[id]) + " market" : ""; }
 function monthItem(x) {
-  var f = flow(x.m), t = f && Math.max(f.i, f.e, 1), b = POTS.map(function (p) { return line(p.name, "<b>" + fmt(x.v[p.id]) + "</b>", (x.d && x.d[p.id] ? sgn(x.d[p.id]) + inOut(x, p.id) : "") + (p.id === "bank" && x.parts ? (x.d && x.d.bank ? ". " : "") + PARTS.map(function (q) { return q.name + " " + fmt(x.parts[q.id]); }).join(", ") : "")); }).join("");
-  if (x.d) b += line(x.noPaid ? "Deposits not filled in" : "Saved " + sgn(x.mine) + ", markets " + sgn(x.dAll - x.mine), "");
+  var f = flow(x.m), t = f && Math.max(f.i, f.e, 1), b = POTS.map(function (p) { return line(p.name, "<b>" + fmt(x.v[p.id]) + "</b>", (x.d && x.d[p.id] ? chg(x.d[p.id]) + inOut(x, p.id) : "") + (p.id === "bank" && x.parts ? (x.d && x.d.bank ? ". " : "") + PARTS.map(function (q) { return q.name + " " + fmt(x.parts[q.id]); }).join(", ") : "")); }).join("");
+  if (x.d) b += line(x.noPaid ? "Deposits not filled in" : "Saved " + chg(x.mine) + ", markets " + chg(x.dAll - x.mine), "");
   if (f && (f.i || f.e)) b += "<div class='ln'><div class='row s'><span>Earned</span><b>" + fmt(f.i) + "</b></div><div class='bar' style='margin:4px 0 10px;width:" + (f.i / t * 100).toFixed(1) + "%'></div><div class='row s'><span>Spent</span><b>" + fmt(f.e) + "</b></div><div class='bar' style='margin-top:4px;background:var(--coral);width:" + (f.e / t * 100).toFixed(1) + "%'></div></div>";
   b += "<p class='s mute' style='padding:4px 0 6px'>Counted on 1 " + monName(monAdd(x.m, 1)) + ", row " + monAdd(x.m, 1).split("-").reverse().join("-") + " in your sheet.</p><div style='display:flex;gap:8px;margin-top:6px'><button class='btn' style='flex:1' data-m='" + x.m + "'>Edit numbers</button>" + (f ? "<button class='btn line' style='flex:1' data-spend='" + x.m + "'>Spending</button>" : "") + "</div>";
-  return fold("m:" + x.m, "<span>" + MN[x.m.slice(5) - 1] + (x.d ? "<span class='s " + (x.dAll < 0 ? "bad" : "good") + "' style='display:block'>" + sgn(x.dAll) + "</span>" : "") + "</span><b style='font-size:18px'>" + fmt(x.all) + "</b>", b, { cls: "item", name: "mon" });
+  return fold("m:" + x.m, "<span>" + MN[x.m.slice(5) - 1] + (x.d ? "<span class='s' style='display:block'>" + chg(x.dAll) + "</span>" : "") + "</span><b style='font-size:18px'>" + fmt(x.all) + "</b>", b, { cls: "item", name: "mon" });
 }
 $("months").addEventListener("click", function (e) { var b = e.target.closest("[data-m],[data-spend]"); if (!b) return; if (b.dataset.m) openMonth(b.dataset.m); else { selM = b.dataset.spend; selD = ""; setView("spending"); } });
 
