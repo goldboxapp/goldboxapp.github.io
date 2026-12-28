@@ -140,6 +140,7 @@ i.ask{background:var(--gold);border-radius:2px;transform:rotate(45deg)}i.out{bac
 .yb i{position:absolute;left:18%;right:18%;border-radius:5px 5px 0 0;background:var(--mute);opacity:.6}.yb i.up{background:var(--up)}.yb i.down{background:var(--down);border-radius:0 0 5px 5px}.yb [aria-pressed=true] i{opacity:1}
 .yb span{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:14px;font-weight:700;color:var(--mute)}.yb [aria-pressed=true] span{color:var(--ink);font-weight:800}
 .pl{display:grid;grid-template-columns:1fr auto minmax(88px,auto);gap:8px;align-items:center;min-height:44px;border-top:1px solid var(--line)}.pl>:last-child{text-align:right}
+.mb{display:flex;margin-top:14px}.mb button{flex:1;min-width:0;height:134px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}.mb i{width:72%;border-radius:4px}.mb button:hover i,.mb button:active i{filter:brightness(1.15)}.go svg,[data-back] svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.go{display:flex;flex:none;color:var(--mute);margin-right:-6px}
 .stn{flex:1;gap:0;margin:-8px 0 0 -12px;justify-content:flex-start}.stn h2{font-size:21px;white-space:nowrap}.stn .ico:disabled{opacity:.25}
 .steps{margin-top:12px}.sr{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center;height:46px}.sr>b{min-width:66px;text-align:right}.sr.end>span:first-child{font-weight:800}
 .sb{position:relative;height:46px}.sb i{position:absolute;top:12px;height:22px;min-width:4px;border-radius:4px;background:var(--mute)}.sb i.up{background:var(--up)}.sb i.down{background:var(--down)}.sb i.all{background:var(--gold)}.sb u{position:absolute;top:34px;height:24px;width:2px;margin-left:-2px;background:var(--mute);opacity:.6}
@@ -649,17 +650,23 @@ function bars(vals, color, label) {
   var mx = Math.max.apply(null, vals.map(Math.abs).concat(1)), n = vals.length, w = 350 / n;
   return '<svg viewBox="0 0 350 110" style="display:block;width:100%;margin-top:14px" role="img" aria-label="' + label + '">' + vals.map(function (v, i) { var h = Math.max(2, Math.abs(v) / mx * 104); return '<rect x="' + (i * w + w * .12).toFixed(1) + '" y="' + (108 - h).toFixed(1) + '" width="' + (w * .76).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + color + '"/>'; }).join("") + "</svg>";
 }
+/* the last 12 months as bars to tap: each opens its month's window. from = the window to come back to, a pot's id or "safe" */
+function monthBars(l, val, color, from) {
+  var v = l.map(val), mx = Math.max.apply(null, v.map(Math.abs).concat(1));
+  return "<div class='mb'>" + l.map(function (x, i) { return "<button data-steps='" + x.m + "' data-from='" + from + "' aria-label='" + monName(x.m, true) + ", " + fmt(v[i]) + "'><i style='height:" + (hidden ? 60 : Math.max(2, Math.abs(v[i]) / mx * 104)).toFixed(1) + "px;background:" + color + "'></i><span>" + MN[x.m.slice(5) - 1].charAt(0) + "</span></button>"; }).join("") + "</div><p class='s mute' style='padding-top:4px'>" + "The last " + count(l.length, "month") + ", tap one to open it</p>";
+}
+function monthRow(x, from, v, small) { return "<button class='row ln' style='width:100%;min-height:52px' data-steps='" + x.m + "' data-from='" + from + "'><span style='flex:1'><span style='display:block'>" + monName(x.m) + "</span>" + (small ? "<span class='s mute'>" + small + "</span>" : "") + "</span><b>" + v + "</b><span class='go'>" + ARR(1) + "</span></button>"; }
 function openPot(id) {
-  var p = potOf(id), s = series(), r = s[s.length - 1], L = lifetime(id), v = r ? r.v[id] : 0, l12 = s.slice(-24);
+  var p = potOf(id), s = series(), r = s[s.length - 1], L = lifetime(id), v = r ? r.v[id] : 0, l12 = s.slice(-12);
   var h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + p.name + "</div><h2 style='font-size:36px'>" + fmt(v) + "</h2></div>" + X + "</div>";
   if (r && r.d) h += "<p style='margin-top:4px'><b>" + chg(r.d[id]) + "</b> in " + monName(r.m) + "</p>";
-  if (l12.length > 1) h += bars(l12.map(function (x) { return x.v[id]; }), "var(--" + id + ")", p.name + " by month") + "<div class='row s mute'><span>" + monName(l12[0].m) + "</span><span>" + monName(r.m) + "</span></div>";
+  if (l12.length > 1) h += monthBars(l12, function (x) { return x.v[id]; }, "var(--" + id + ")", id);
   if (p.paid && L.paid) h += "<div style='margin-top:16px'><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>" + (id === "pension" ? "You and your work paid in" : "You moved in, all together") + (L.had ? "<span class='s mute' style='display:block'>With " + fmt(L.had) + " that was there when you started</span>" : "") + "</span><b>" + fmt(L.paid) + "</b></div><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>Market growth on top</span><b>" + sgn(L.grow) + (hidden ? "" : " <span class='mute s'>" + (L.grow / L.paid * 100).toFixed(1) + "%</span>") + "</b></div></div>";
   var gc = p.paid ? compare(id) : null; if (gc) h += line("Grew since " + monName(gc.from, true), "<b>" + pc(gc.mine) + "</b>", gc.idx != null ? "The " + idxName(gc.k) + " made " + pc(gc.idx) + (hedged(gc.k) ? " in dollars, and this money is hedged" : " in shekels" + (id === "pension" ? ", with the dollar in it. Your pension isn't hedged" : "")) : "");
   if (id === "crypto") h += coinHtml(s);
   if (id === "investments") h += unitCheck(r);
   if (id === "bank" && r && r.parts) h += "<div style='margin-top:14px'>" + PARTS.map(function (q) { return line(q.name, "<b>" + fmt(r.parts[q.id]) + "</b>", q.id === "fund" ? "Your emergency money" : "What you spend from"); }).join("") + "</div>";
-  if (s.length > 1) h += "<div style='margin-top:" + (p.paid && L.paid ? 8 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { return line(monName(x.m), "<b>" + fmt(x.v[id]) + "</b>", x.d ? chg(x.d[id]) + inOut(x, id) : ""); }).join(""), { cls: "in" }) + "</div>";
+  if (s.length > 1) h += "<div style='margin-top:" + (p.paid && L.paid ? 8 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { return monthRow(x, id, fmt(x.v[id]), x.d ? chg(x.d[id]) + inOut(x, id) : ""); }).join(""), { cls: "in" }) + "</div>";
   h += "<button class='btn wide' id='potEdit' style='margin-top:14px'>Update " + p.name.toLowerCase() + "</button>";
   openDlg(h);
   $("potEdit").addEventListener("click", function () { var t = todayKey(), m = t.slice(0, 7), back = +t.slice(8) <= 15 ? monAdd(m, -1) : m; /* early in a month you are still filling in the one before */ askNext(ASKS.filter(function (a) { return a.pot === id; }).map(function (a) { return { a: a, m: back }; })); });
@@ -693,9 +700,9 @@ function safeCard(r) {
   return "<button class='row' style='width:100%;min-height:44px;text-align:left' data-safe='open'><span><b style='display:block'>Emergency money</b>" + (nm ? "<span class='s mute' dir='auto' style='display:block;text-align:left'>" + esc(nm) + "</span>" : "") + "<span class='s mute'>" + (t.length ? "Covers " + t.join(", or ") : "Your money market fund") + "</span>" + (o.ask.length ? "<span class='s' style='display:block;text-decoration:underline'>Did you move money in " + monName(o.ask[0].m) + "?</span>" : "") + "</span><span style='text-align:right;flex:none'><b style='display:block;font-size:20px'>" + fmt(o.v) + "</b>" + (o.n ? "<span class='s'>" + chg(o.up) + " <span class='mute'>interest</span></span>" : "") + "</span></button>";
 }
 function openSafe() {
-  var o = safe(); if (!o) return; var l = o.l.slice(-24), nm = pref().fundName || "";
+  var o = safe(); if (!o) return; var l = o.l.slice(-12), nm = pref().fundName || "";
   var h = "<div class='row' data-safewin style='align-items:flex-start'><div><div class='mute'>Emergency money</div><h2 style='font-size:36px'>" + fmt(o.v) + "</h2></div>" + X + "</div><p class='mute' style='margin-top:4px'>" + (nm ? "<bdi>" + esc(nm) + "</bdi>" : "Your money market fund") + " at the end of " + monName(o.m) + ". It's part of your bank, but it isn't for spending.</p>";
-  if (l.length > 1) h += bars(l.map(function (x) { return x.parts.fund; }), "var(--bank)", "Emergency money by month") + "<div class='row s mute'><span>" + monName(l[0].m) + "</span><span>" + monName(o.m) + "</span></div>";
+  if (l.length > 1) h += monthBars(l, function (x) { return x.parts.fund; }, "var(--bank)", "safe");
   h += "<div style='margin-top:14px'>";
   if (o.spend) h += line("Months of spending", "<b>" + covers(o.v, o.spend) + "</b>", "You spend " + fmt(o.spend) + " a month" + (o.ns > 1 ? ", the average of your last " + o.ns + " full months" : ", from your last full month"));
   if (o.pay) h += line("Months of pay", "<b>" + covers(o.v, o.pay) + "</b>", "You take home " + fmt(o.pay) + " a month" + (o.np > 1 ? ", going by your last " + o.np + " payslips" : ", going by your payslip"));
@@ -1151,10 +1158,12 @@ function stepRows(x) {
   return "<div class='steps'>" + h + row("After", 0, at(run), "all", fmt(run), true) + "</div>";
 }
 /* the window of one month: the steps, what came from you and from the markets, the month's money in and out, and the pots in full */
+var stepFrom = "", stepY = 0; /* the window the month was opened from, and how far down it was; stays while the arrows go to other months */
+function backFrom() { var y = stepY; if (stepFrom === "safe") openSafe(); else openPot(stepFrom); dlg.scrollTop = y; }
 function openSteps(m) {
   var s = series(), i = s.map(function (q) { return q.m; }).indexOf(m), x = s[i]; if (!x) return; selB = m;
   var f = flow(m), t = f && Math.max(f.i, f.e, 1), go = function (d, l) { var q = s[i + d]; return "<button class='ico' data-steps='" + (q ? q.m : "") + "' aria-label='" + l + "'" + (q ? "" : " disabled") + ">" + ARR(d) + "</button>"; };
-  var h = "<div class='row'><div class='row stn'>" + go(-1, "Month before") + "<h2>" + monName(m, true) + "</h2>" + go(1, "Month after") + "</div>" + X + "</div>";
+  var h = (stepFrom ? "<button class='row' data-back style='justify-content:flex-start;gap:4px;min-height:44px;margin:-10px 0 6px -6px;padding-right:12px;font-weight:700'>" + ARR(-1) + "Back to " + (stepFrom === "safe" ? "emergency money" : potOf(stepFrom).name.toLowerCase()) + "</button>" : "") + "<div class='row'><div class='row stn'>" + go(-1, "Month before") + "<h2>" + monName(m, true) + "</h2>" + go(1, "Month after") + "</div>" + X + "</div>";
   if (x.d) h += "<div class='chg huge'>" + tri(x.dAll) + chg(x.dAll) + "</div><p class='mute' style='text-align:center'>" + than(x) + "</p>" + stepRows(x) + fallLine(m) + (x.noPaid ? "<p class='mute' style='padding:12px 0'>Fill in what you paid in to see how much came from you and how much from the markets.</p>" : "<div class='two'><div><span class='mute s'>You put aside</span><b>" + chg(x.mine) + "</b></div><div><span class='mute s'>Markets did</span><b>" + chg(x.dAll - x.mine) + "</b></div></div>");
   else h += "<div class='chg huge'>" + fmt(x.all) + "</div><p class='mute' style='text-align:center'>Your first month</p>";
   if (f && (f.i || f.e)) h += "<div style='padding:14px 0 6px'><div class='row s'><span>Earned</span><b>" + fmt(f.i) + "</b></div><div class='bar' style='margin:4px 0 10px;width:" + (f.i / t * 100).toFixed(1) + "%'></div><div class='row s'><span>Spent</span><b>" + fmt(f.e) + "</b></div><div class='bar' style='margin-top:4px;background:var(--coral);width:" + (f.e / t * 100).toFixed(1) + "%'></div></div>";
@@ -1163,7 +1172,8 @@ function openSteps(m) {
   if (view === "months") renderMonths();
 }
 function monthTap(e) {
-  var b = e.target.closest("[data-m],[data-spend],[data-bar],[data-steps]"), d = b && b.dataset; if (!b) return;
+  var b = e.target.closest("[data-m],[data-spend],[data-bar],[data-steps],[data-back]"), d = b && b.dataset; if (!b) return;
+  if (d.back != null) { backFrom(); return; } if (d.from) { stepFrom = d.from; stepY = dlg.scrollTop; } else if (e.currentTarget.id === "months") stepFrom = "";
   if (d.steps) openSteps(d.steps); else if (d.m) openMonth(d.m); else if (d.spend) { closeDlg(); selM = d.spend; selD = ""; setView("spending"); }
   else if (d.bar) { selB = d.bar; renderMonths(); var n = $("months").querySelector(".yb [data-bar='" + selB + "']"); if (n) n.focus({ preventScroll: true }); }
 }
