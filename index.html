@@ -105,13 +105,15 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .mnav .ico:disabled{opacity:.25}.mnav .now{height:44px;padding:0 8px;font-weight:800;color:var(--accent)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 12px;touch-action:pan-y}
 .cal .wd{text-align:center;font-size:13px;font-weight:700;color:var(--mute);padding:2px 0}
-.cd{height:54px;display:flex;flex-direction:column;justify-content:flex-start;border-radius:10px;background:var(--card);position:relative;padding:4px 0 0 7px;font-size:14px;font-weight:700;overflow:hidden}
+.cd{height:68px;display:flex;flex-direction:column;justify-content:flex-start;border-radius:10px;background:var(--card);position:relative;padding:4px 0 0 7px;font-size:14px;font-weight:700;overflow:hidden}
 .cd.off{color:var(--mute);background:none;box-shadow:inset 0 0 0 1px var(--line)}
 .cd .heat{position:absolute;inset:0;background:var(--coral)}
-.cd .dn,.cd .am{position:relative}.cd .am{display:block;margin:5px 0 0 -7px;text-align:center;font-size:13px;font-weight:800}
-.mk{position:absolute;top:8px;right:5px;display:flex;gap:4px}i.in,i.out,i.ask{flex:none;width:9px;height:9px;border-radius:5px;background:var(--mint)}
-i.ask{background:var(--gold);border-radius:2px;transform:rotate(45deg)}i.out{background:none;border:2.5px solid var(--coralT)}
-.cd .ask{background:var(--gold);border-radius:2px;transform:rotate(45deg)}.cd .in+.ask{right:19px}
+.cd .dn,.cd .am{position:relative}.cd .am{display:block;margin:2px 0 0 -7px;text-align:center;font-size:13px;font-weight:800;line-height:18px}
+.cd .got{position:absolute;left:0;right:0;bottom:0;margin:0;background:var(--up);color:var(--bg)}
+@media(max-width:350px){.cd .am{font-size:11px;letter-spacing:-.5px}}
+.key i{width:14px;height:14px;border-radius:4px;background:var(--coral);opacity:.6}.key i.got{background:var(--up);opacity:1}
+/* one kind of money in a day or a month: its own box, with its name and sum on top */
+.kind{background:var(--bg);border-radius:14px;padding:4px 14px;margin-top:8px}.kind>h3{margin:0;padding:8px 0;font-size:16px;font-weight:800;display:flex;justify-content:space-between;gap:12px}.kind>h3 b{white-space:nowrap}
 .cd.today .dn{text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:3px}
 .cd[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}
 .key{display:flex;gap:16px;flex-wrap:wrap;padding:10px 20px 0}.key span{display:flex;align-items:center;gap:7px}
@@ -565,7 +567,7 @@ document.addEventListener("toggle", function (e) {
   if (!/^[mc]:/.test(k)) { var o = {}; Object.keys(opened).forEach(function (x) { if (!/^[mc]:/.test(x)) o[x] = opened[x]; }); lsSet("gb-open", o); }
 }, true);
 function line(a, b, small) { return "<div class='row ln'><span><span dir='auto' style='display:block;text-align:left'>" + a + "</span>" + (small ? "<span class='s mute'>" + small + "</span>" : "") + "</span>" + b + "</div>"; }
-function entryLine(r, small) { return line(esc(r.n || r.s || r.c), "<b" + (r.k === "i" ? " class='good'" : r.k === "t" ? " class='mute'" : "") + ">" + (r.k === "i" && !hidden ? "+" : "") + fmt(r.v) + "</b>", small); }
+function entryLine(r, small) { return line(esc(r.n || r.s || r.c), "<b" + (r.k === "i" ? " class='up'" : r.k === "t" ? " class='mute'" : "") + ">" + (r.k === "i" && !hidden ? "+" : "") + fmt(r.v) + "</b>", small); }
 
 /* ---------- Going from month to month: the arrows, and a tap on the name for any month ---------- */
 var ARR = function (d) { return "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='" + (d < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7") + "'/></svg>"; };
@@ -1196,7 +1198,8 @@ function openMonth(m) {
 }
 
 /* ---------- Calendar ----------
-   Every day with what went out (stronger colour = more), a round mark for money in and a diamond for a number still to fill in. */
+   The days show only daily money: what was spent (stronger colour = more) and, on a green strip, what came in. Below, the chosen day has one box for each kind.
+   What happens once a month (savings and investments, payments that leave the bank) has its own sections under it and never stands between the days. */
 function short(n) { n = Math.round(n); return n < 1000 ? String(n) : (n < 9950 ? (n / 1000).toFixed(1).replace(".0", "") : Math.round(n / 1000)) + "k"; }
 function calMonths() {
   var now = todayKey().slice(0, 7), a = nums.map(function (n) { return n.m; }).concat(tx.map(function (x) { return x.id; }), now).sort(), out = [], end = monAdd(now, 1); if (a[a.length - 1] > end) end = a[a.length - 1];
@@ -1219,16 +1222,23 @@ function renderCal() {
   var p = m.split("-"), lead = new Date(+p[0], p[1] - 1, 1).getDay(), end = new Date(+p[0], +p[1], 0).getDate(), top = Math.max.apply(null, Object.keys(days).map(function (d) { return days[d].e; }).concat(1)), h = monNav(m, list) + "<div class='cal' id='calGrid'>";
   ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].forEach(function (w) { h += "<span class='wd' aria-hidden='true'>" + w + "</span>"; }); for (var i = 0; i < lead; i++) h += "<span></span>";
   for (i = 1; i <= end; i++) {
-    var d = m + "-" + pad(i), x = days[d], ask = asksOn(d).filter(function (q) { return q.v == null; }), out = paysOn(d);
-    h += "<button class='cd" + (d > t ? " off" : "") + (d === t ? " today" : "") + "' data-d='" + d + "' aria-pressed='" + (d === selD) + "' aria-label='" + dayText(d) + (x && x.e ? ", spent " + fmt(x.e) : "") + (x && x.i ? ", earned " + fmt(x.i) : "") + (ask.length ? ", " + count(ask.length, "thing") + " to fill in" : "") + (out.length ? ", " + esc(out.map(function (o) { return o.n; }).join(" and ")) + " leaves your bank" : "") + "'>" + (x && x.e ? "<span class='heat' style='opacity:" + (.12 + .5 * Math.sqrt(x.e / top)).toFixed(2) + "'></span>" : "") + "<span class='dn'>" + i + "</span>" + "<span class='mk'>" + (out.length ? "<i class='out'></i>" : "") + (x && x.i ? "<i class='in'></i>" : "") + (ask.length ? "<i class='ask'></i>" : "") + "</span>" + (x && x.e ? "<span class='am'>" + (hidden ? "•" : short(x.e) + "₪") + "</span>" : "") + "</button>";
+    var d = m + "-" + pad(i), x = days[d];
+    h += "<button class='cd" + (d > t ? " off" : "") + (d === t ? " today" : "") + "' data-d='" + d + "' aria-pressed='" + (d === selD) + "' aria-label='" + dayText(d) + (x && x.e ? ", spent " + fmt(x.e) : "") + (x && x.i ? ", earned " + fmt(x.i) : "") + "'>" + (x && x.e ? "<span class='heat' style='opacity:" + (.12 + .5 * Math.sqrt(x.e / top)).toFixed(2) + "'></span>" : "") + "<span class='dn'>" + i + "</span>" + (x && x.e ? "<span class='am'>" + (hidden ? "•" : short(x.e) + "₪") + "</span>" : "") + (x && x.i ? "<span class='am got'>" + (hidden ? "•" : "+" + short(x.i) + "₪") + "</span>" : "") + "</button>";
   }
-  h += "</div><div class='key s mute'><span><i class='in'></i>Money in</span>" + (pref().pays.length ? "<span><i class='out'></i>Leaves your bank</span>" : "") + "<span><i class='ask'></i>To fill in</span></div>";
-  var day = days[selD], due = asksOn(selD), b = "";
-  var empty = due.filter(function (q) { return q.v == null; }); if (empty.length) b += line(empty.length > 2 ? "Everything for " + monName(empty[0].m) : esc(names(empty)), "<button class='btn' id='calAdd' style='height:44px'>Add</button>", count(empty.length, "thing") + " to fill in, one after the other");
-  due.forEach(function (q) { if (q.v != null) b += line(askName(q.a), "<b>" + fmt(q.v) + "</b>", (q.a.f === "val" ? "End of " : "For ") + monName(q.m)); });
-  paysOn(selD).forEach(function (q) { b += line(esc(q.n), "<b>" + (q.v ? fmt(q.v) : "") + "</b>", "Leaves your bank by itself"); });
-  (day ? day.rows : []).forEach(function (r) { b += entryLine(r, r.k === "t" ? "Moved between your accounts" : "<bdi>" + esc(r.c) + "</bdi>" + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "") + (r.d > t ? ", not counted yet" : "")); });
-  h += "<div class='card' style='margin-top:14px' id='calDay'><div class='row' style='padding-bottom:10px'><h2 style='font-size:20px;font-weight:900'>" + (selD === t ? "Today, " : "") + dayText(selD) + "</h2>" + (day && day.e ? "<span class='mute'>Spent " + fmt(day.e) + "</span>" : "") + "</div>" + (b || "<p class='mute' style='padding-bottom:4px'>" + (selD > t ? "Still to come." : "Nothing on this day.") + "</p>") + "</div>";
+  h += "</div><div class='key s mute'><span><i></i>Spent</span><span><i class='got'></i>Earned</span></div>";
+  var day = days[selD], b = "", kind = function (n, sum, body) { return body ? "<div class='kind'><h3><span>" + n + "</span>" + sum + "</h3>" + body + "</div>" : ""; };
+  var rows = function (k) { return (day ? day.rows : []).filter(function (r) { return r.k === k; }).map(function (r) { return entryLine(r, (k === "t" ? "" : "<bdi>" + esc(r.c) + "</bdi>" + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "")) + (r.d > t ? (k === "t" ? "Not" : ", not") + " counted yet" : "")); }).join(""); };
+  var payLine = function (q, small) { return line(esc(q.n), "<b>" + (q.v ? fmt(q.v) : "") + "</b>", small); };
+  b += kind("Spent", day ? "<b>" + fmt(day.e) + "</b>" : "", rows("e")) + kind("Earned", day ? "<b class='up'>" + (hidden ? "" : "+") + fmt(day.i) + "</b>" : "", rows("i")) + kind("Moved between your accounts", "", rows("t"));
+  b += kind("Leaves your bank by itself", "", paysOn(selD).map(function (q) { return payLine(q, ""); }).join(""));
+  h += "<div class='card' style='margin-top:14px' id='calDay'><h2 style='font-size:20px;font-weight:900'>" + (selD === t ? "Today, " : "") + dayText(selD) + "</h2>" + (b || "<p class='mute' style='padding:6px 0 4px'>" + (selD > t ? "Still to come." : "Nothing on this day.") + "</p>") + "</div>";
+  /* once a month: the numbers filled in this month, which are about the month before */
+  var about = monAdd(m, -1), on = dueDate(ASKS[0], about), due = asksOn(on), empty = due.filter(function (q) { return q.v == null; }), late = on <= t && empty.length;
+  var had = function (f) { return due.filter(function (q) { return q.v != null && q.a.f === f; }).map(function (q) { return line(askName(q.a), "<b>" + fmt(q.v) + "</b>"); }).join(""); };
+  if (due.length) h += fold("calnums", "<span>Savings and investments</span><span class='v" + (late ? " good" : "") + "'>" + (empty.length ? empty.length + " to fill in" : monName(about)) + "</span>",
+    (empty.length ? line(empty.length > 2 ? "Numbers for " + monName(about) : esc(names(empty)), "<button class='btn' id='calAdd' style='height:44px'>Add</button>", (late ? "Due since " : "From ") + dayText(on)) : "") + kind("At the end of " + monName(about), "", had("val")) + kind("Put in during " + monName(about), "", had("paid")), { open: !!late });
+  var pays = []; for (i = 1; i <= end; i++) paysOn(m + "-" + pad(i)).forEach(function (q) { pays.push(payLine(q, "On " + dayText(m + "-" + pad(i)))); });
+  if (pays.length) h += fold("calpays", "<span>Bank payments</span><span class='v'>" + count(pays.length, "payment") + "</span>", "<div class='card' style='margin:0'>" + pays.join("") + "</div><p class='s mute' style='padding-top:8px'>These leave your bank by themselves. They're reminders and aren't counted in what you spent.</p>", { open: true });
   var el = $("calen"); el.innerHTML = h; monNavOn(el, m, list);
   if ($("calAdd")) $("calAdd").addEventListener("click", function () { askNext(empty.map(function (q) { return { a: q.a, m: q.m }; })); });
 }
