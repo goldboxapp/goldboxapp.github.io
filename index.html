@@ -51,7 +51,7 @@ main>section{flex:1;display:flex;flex-direction:column}
 .seg [aria-pressed=true]{color:var(--ink);font-weight:800;box-shadow:inset 0 -3px var(--gold)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:3}
 nav div{max-width:560px;margin:0 auto;display:flex}
-nav button{flex:1;height:58px;text-align:center;font-weight:700;color:var(--mute)}
+nav button{flex:1;height:58px;text-align:center;font-size:15px;font-weight:700;color:var(--mute)}
 nav [aria-current]{color:var(--accent);font-weight:800}
 .card{background:var(--card);border-radius:20px;padding:14px 16px;margin:0 12px 12px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -67,9 +67,7 @@ nav [aria-current]{color:var(--accent);font-weight:800}
 @keyframes pop{from{transform:scale(0)}}
 .new{animation:pop .5s cubic-bezier(.3,1.6,.6,1) backwards;transform-box:fill-box}
 .list{padding:0 12px}
-.mon{width:100%;background:var(--card);border-radius:20px;padding:14px 16px;margin-bottom:10px;display:block}
 .bar{height:12px;border-radius:3px;background:var(--mint)}
-.cat{width:100%;padding:9px 0;display:block}
 .track{position:relative;height:12px;border-radius:3px;background:var(--line);margin-top:6px}
 .track i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--mint)}
 .track i.over{background:var(--coral)}
@@ -82,21 +80,44 @@ dialog::backdrop{background:#000a}
 .num{width:100%;height:64px;border:2px solid var(--gold);border-radius:14px;background:var(--field);padding:0 14px;font-size:30px;font-weight:800;margin-top:14px}
 .fld{display:grid;grid-template-columns:1fr 150px;align-items:center;min-height:58px;border-bottom:1px solid var(--line)}
 .fld input,.fld select{width:100%;height:46px;border:0;border-radius:10px;background:var(--field);padding:0 12px;text-align:right;font-weight:800;font-size:18px}
-details{border-bottom:1px solid var(--line);margin:0 20px}
-summary{list-style:none;min-height:56px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:800;cursor:pointer}
+summary{list-style:none;min-height:56px;display:flex;align-items:center;gap:12px;font-weight:800;cursor:pointer}
 summary::-webkit-details-marker{display:none}
-summary span{color:var(--mute);font-weight:500;font-size:14px;text-align:right}
-details>div{padding:2px 0 18px}
-.chips{display:flex;gap:8px}.chips button{flex:1;height:46px;border-radius:12px;background:var(--card);text-align:center;font-weight:700}
+summary::after{content:"";flex:none;width:8px;height:8px;margin:-4px 3px 0 0;border:solid var(--mute);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);transition:transform .2s}
+details[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+summary>span:first-child{flex:1;min-width:0}
+summary .v{color:var(--mute);font-weight:500;font-size:14px;text-align:right}
+.grp{background:var(--card);border-radius:20px;padding:0 16px;margin:0 12px 12px}
+.grp>details+details{border-top:1px solid var(--line)}.grp>details>div{padding:2px 0 18px}
+.sec{margin:0 12px 12px}.sec>summary{padding:0 8px;font-size:18px}.sec>div{padding-top:2px}.sec.inner{margin:0 0 4px}.sec.inner>summary{font-size:16px}
+.item{background:var(--card);border-radius:16px;margin-bottom:8px}.item>summary{padding:8px 16px;min-height:60px}.item>div{padding:0 16px 16px}
+.item .track{display:block}
+.ln{border-top:1px solid var(--line);padding:10px 0}.sec .card .ln:first-child{border-top:0}.ln>span{min-width:0;overflow-wrap:anywhere}.ln b{white-space:nowrap}
+.mnav{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 4px}
+.mnav .pick{font-weight:800;font-size:clamp(16px,4.7vw,18px);white-space:nowrap;height:44px;padding:0 4px;display:flex;align-items:center;gap:10px;margin:0 auto}
+.mnav .pick::after{content:"";width:7px;height:7px;border:solid var(--mute);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin-top:-4px}
+.mnav .ico:disabled{opacity:.25}.mnav .now{height:44px;padding:0 8px;font-weight:800;color:var(--accent)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 12px;touch-action:pan-y}
+.cal .wd{text-align:center;font-size:13px;font-weight:700;color:var(--mute);padding:2px 0}
+.cd{height:54px;display:flex;flex-direction:column;justify-content:flex-start;border-radius:10px;background:var(--card);position:relative;padding:4px 0 0 7px;font-size:14px;font-weight:700;overflow:hidden}
+.cd.off{color:var(--mute);background:none;box-shadow:inset 0 0 0 1px var(--line)}
+.cd .heat{position:absolute;inset:0;background:var(--coral)}
+.cd .dn,.cd .am{position:relative}.cd .am{display:block;margin:5px 0 0 -7px;text-align:center;font-size:13px;font-weight:800}
+.cd .in,.cd .ask{position:absolute;top:7px;right:6px;width:9px;height:9px;border-radius:5px;background:var(--mint)}
+.cd .ask{background:var(--gold);border-radius:2px;transform:rotate(45deg)}.cd .in+.ask{right:19px}
+.cd.today .dn{text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:3px}
+.cd[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}
+.key{display:flex;gap:16px;flex-wrap:wrap;padding:10px 20px 0}.key span{display:flex;align-items:center;gap:7px}.key i{width:10px;height:10px;border-radius:5px;background:var(--mint)}
+.pickm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.pickm button{height:50px;border-radius:12px;background:var(--bg);text-align:center;font-weight:700}.pickm button:disabled{opacity:.3}.pickm [aria-pressed=true]{background:var(--gold);color:var(--on)}
+.chips{display:flex;gap:8px}.chips button{flex:1;height:46px;border-radius:12px;background:var(--bg);text-align:center;font-weight:700}
 .chips [aria-pressed=true]{background:var(--gold);color:var(--on)}
 .file{position:relative;display:block}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .file .btn{display:grid;place-items:center}
 .file:focus-within .btn{outline:3px solid var(--gold);outline-offset:2px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;font-weight:700;z-index:9;max-width:calc(100% - 24px);display:flex;gap:16px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;font-weight:700;z-index:9;width:max-content;max-width:min(calc(100% - 24px),536px);display:flex;gap:16px}
 #toast button{text-decoration:underline;font-weight:800}
 #banner{margin:12px 12px 0}#banner .btn{flex:none;white-space:nowrap}
 .empty{padding:40px 20px;text-align:center;color:var(--mute)}
-@media(prefers-reduced-motion:reduce){.new{animation:none}}
+@media(prefers-reduced-motion:reduce){.new{animation:none}summary::after{transition:none}}
 </style>
 </head>
 <body>
@@ -106,23 +127,24 @@ details>div{padding:2px 0 18px}
 <div id="banner" class="card row" hidden><span id="bannerMsg">Sign in to keep your garden safe and see it on every device.</span><button class="btn" data-signin>Sign in</button></div>
 <main>
 <section id="view-garden"><div class="seg" id="lens"><button data-l="all">Everything</button><button data-l="long">Long-term only</button></div><div id="garden"></div><div class="card row" id="due" style="margin-top:12px"></div></section>
-<section id="view-months" hidden><div id="chart" style="margin-top:14px"></div><div class="list" id="months" style="padding-top:12px"></div></section>
+<section id="view-calendar" hidden><div id="calen"></div></section>
+<section id="view-months" hidden><div id="months" style="padding-top:12px"></div></section>
 <section id="view-spending" hidden><div id="spend"></div></section>
-<section id="view-settings" hidden style="padding-top:10px">
- <details><summary>Account <span id="syncState"></span></summary><div><p id="acct"></p><p id="syncMsg" class="s mute" role="status"></p><p style="margin-top:12px"><button class="btn" data-signin id="signInBtn">Sign in with Google</button><button class="btn line" id="signOutBtn">Sign out</button></p></div></details>
- <details><summary>Import <span id="impState"></span></summary><div><p class="mute">Files are read on this device and saved only to your own account. Importing the same file again adds nothing twice.</p>
+<section id="view-settings" hidden style="padding-top:14px">
+<div class="grp"><details name="set"><summary><span>Account</span><span class="v" id="syncState"></span></summary><div><p id="acct"></p><p id="syncMsg" class="s mute" role="status"></p><p style="margin-top:12px"><button class="btn" data-signin id="signInBtn">Sign in with Google</button><button class="btn line" id="signOutBtn">Sign out</button></p></div></details>
+ <details name="set"><summary><span>Import</span><span class="v" id="impState"></span></summary><div><p class="mute">Files are read on this device and saved only to your own account. Importing the same file again adds nothing twice.</p>
   <label class="file" style="margin-top:12px"><span class="btn wide">MoneyManager file (.xlsx)</span><input type="file" id="mmFile" accept=".xlsx,.csv,.tsv"></label>
   <label class="file" style="margin-top:10px"><span class="btn wide">Finance sheet (.xlsx or .csv)</span><input type="file" id="shFile" accept=".xlsx,.csv,.tsv"></label>
   <p id="impMsg" role="status" style="margin-top:12px;white-space:pre-line"></p></div></details>
- <details><summary>Goal and leaves <span id="goalState"></span></summary><div><label class="fld"><span>Your goal<br><span class="s mute">The sun rises as you get closer</span></span><input id="goal" inputmode="numeric" placeholder="None"></label><label class="fld"><span>One pair of leaves is</span><input id="leaf" inputmode="numeric"></label></div></details>
- <details><summary>When to ask you <span>Day of the month</span></summary><div id="dues"></div></details>
- <details><summary>Theme <span id="themeState"></span></summary><div class="chips" id="themeSeg"><button data-th="night">Night</button><button data-th="day">Day</button><button data-th="auto">Auto</button></div></details>
- <details><summary>Backup <span>Everything in one file</span></summary><div><p class="mute">The file holds your real numbers. Keep it somewhere private.</p><p style="margin-top:12px"><button class="btn wide" id="bkDown">Download backup</button></p><label class="file" style="margin-top:10px"><span class="btn line wide">Restore a backup</span><input type="file" id="bkFile" accept=".json"></label><p id="bkMsg" role="status" style="margin-top:12px"></p></div></details>
- <p class="s mute" id="verSay" style="padding:20px">Goldbox</p>
+ <details name="set"><summary><span>Backup</span><span class="v">Everything in one file</span></summary><div><p class="mute">The file holds your real numbers. Keep it somewhere private.</p><p style="margin-top:12px"><button class="btn wide" id="bkDown">Download backup</button></p><label class="file" style="margin-top:10px"><span class="btn line wide">Restore a backup</span><input type="file" id="bkFile" accept=".json"></label><p id="bkMsg" role="status" style="margin-top:12px"></p></div></details></div>
+<div class="grp"><details name="set"><summary><span>Goal and leaves</span><span class="v" id="goalState"></span></summary><div><label class="fld"><span>Your goal<br><span class="s mute">The sun rises as you get closer</span></span><input id="goal" inputmode="numeric" placeholder="None"></label><label class="fld"><span>One pair of leaves is</span><input id="leaf" inputmode="numeric"></label></div></details>
+ <details name="set"><summary><span>When to ask you</span><span class="v">Day of the month</span></summary><div id="dues"></div></details></div>
+<div class="grp"><details name="set"><summary><span>Theme</span><span class="v" id="themeState"></span></summary><div class="chips" id="themeSeg"><button data-th="night">Night</button><button data-th="day">Day</button><button data-th="auto">Auto</button></div></details></div>
+ <p class="s mute" id="verSay" style="padding:8px 20px 20px">Goldbox</p>
 </section>
 </main>
 </div>
-<nav><div><button data-tab="garden">Garden</button><button data-tab="months">Months</button><button data-tab="spending">Spending</button></div></nav>
+<nav><div><button data-tab="garden">Garden</button><button data-tab="calendar">Calendar</button><button data-tab="months">Months</button><button data-tab="spending">Spending</button></div></nav>
 <dialog id="dlg"><div class="dlg" id="dlgIn"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -178,7 +200,7 @@ var COL = {
   tx: { key: "gb-tx", one: "month of spending", many: "months of spending", get: function () { return tx; }, set: function (v) { tx = v; } },
   sets: { key: "gb-sets", one: "setting", get: function () { return sets; }, set: function (v) { sets = v; } }
 };
-var COLS = Object.keys(COL), view = "garden", lens = lsGet("gb-lens", "all"), spendM = "", cloud = null, fbAuth = null, fbDb = null, fbPersist = false, authKnown = false;
+var COLS = Object.keys(COL), view = "garden", lens = lsGet("gb-lens", "all"), selM = "", selD = "", cloud = null, fbAuth = null, fbDb = null, fbPersist = false, authKnown = false;
 function pref() { return Object.assign({ goal: 0, leaf: 5000, dues: {} }, sets.filter(function (s) { return s.id === "main"; })[0]); }
 function setPref(o) { put("sets", Object.assign(clean(pref()), o, { id: "main" })); }
 
@@ -443,14 +465,14 @@ function dueNow() {
 }
 
 /* ---------- Views ---------- */
-var VIEWS = ["garden", "months", "spending", "settings"];
+var VIEWS = ["garden", "calendar", "months", "spending", "settings"];
 function setView(v) {
   view = v; if (v !== "settings") lsSet("gb-tab", v); else $("view-settings").querySelectorAll("details[open]").forEach(function (d) { d.open = false; });
   VIEWS.forEach(function (k) { $("view-" + k).hidden = k !== v; });
   document.querySelectorAll("[data-tab]").forEach(function (b) { if (b.dataset.tab === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   renderAll(); paintSync(); window.scrollTo(0, 0);
 }
-document.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () { setView(b.dataset.tab); }); });
+document.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () { if (view === b.dataset.tab) selM = selD = ""; /* a second tap goes back to today */ setView(b.dataset.tab); }); });
 $("gear").addEventListener("click", function () { setView(view === "settings" ? lsGet("gb-tab", "garden") : "settings"); });
 $("eye").addEventListener("click", function () { hidden = !hidden; lsSet("gb-hide", hidden); renderAll(); });
 document.addEventListener("keydown", function (e) { if (/^(Tab|Arrow)/.test(e.key)) document.documentElement.classList.add("kb"); }, true);
@@ -459,7 +481,40 @@ function head(t, k) { $("title").textContent = t; $("kicker").textContent = k; }
 function renderAll() {
   $("eye").innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' + (hidden ? '<path d="M4 4l16 16"/>' : "") + "</svg>";
   $("eye").setAttribute("aria-label", hidden ? "Show amounts" : "Hide amounts");
-  if (view === "garden") renderGarden(); if (view === "months") renderMonths(); if (view === "spending") renderSpending(); if (view === "settings") renderSettings();
+  if (view === "garden") renderGarden(); if (view === "calendar") renderCal(); if (view === "months") renderMonths(); if (view === "spending") renderSpending(); if (view === "settings") renderSettings();
+}
+
+/* ---------- Folding sections ----------
+   Remembers what you left open on this device. Single months ("m:") and categories ("c:") start closed each time. */
+var opened = lsGet("gb-open", {});
+function fold(key, sum, body, o) {
+  o = o || {}; var is = opened[key] == null ? !!o.open : opened[key];
+  return "<details class='" + (o.cls || "sec") + "' data-fold='" + esc(key) + "'" + (o.name ? " name='" + o.name + "'" : "") + (is ? " open" : "") + "><summary>" + sum + "</summary><div>" + body + "</div></details>";
+}
+document.addEventListener("toggle", function (e) {
+  var t = e.target, k = t.dataset && t.dataset.fold; if (!k || !t.isConnected || opened[k] === t.open) return; opened[k] = t.open;
+  if (!/^[mc]:/.test(k)) { var o = {}; Object.keys(opened).forEach(function (x) { if (!/^[mc]:/.test(x)) o[x] = opened[x]; }); lsSet("gb-open", o); }
+}, true);
+function line(a, b, small) { return "<div class='row ln'><span><span dir='auto' style='display:block;text-align:left'>" + a + "</span>" + (small ? "<span class='s mute'>" + small + "</span>" : "") + "</span>" + b + "</div>"; }
+function entryLine(r, small) { return line(esc(r.n || r.s || r.c), "<b" + (r.k === "i" ? " class='good'" : r.k === "t" ? " class='mute'" : "") + ">" + (r.k === "i" && !hidden ? "+" : "") + fmt(r.v) + "</b>", small); }
+
+/* ---------- Going from month to month: the arrows, and a tap on the name for any month ---------- */
+var ARR = function (d) { return "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='" + (d < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7") + "'/></svg>"; };
+function monNav(m, list) {
+  var i = list.indexOf(m), now = todayKey().slice(0, 7);
+  return "<div class='mnav'><button class='ico' data-mon='" + (list[i - 1] || "") + "' aria-label='Earlier'" + (i > 0 ? "" : " disabled") + ">" + ARR(-1) + "</button><button class='pick' data-pick aria-label='" + monName(m, true) + ", choose a month'>" + monName(m, true) + "</button>" + (m !== now && list.indexOf(now) >= 0 ? "<button class='now' data-mon='" + now + "'>Today</button>" : "") + "<button class='ico' data-mon='" + (list[i + 1] || "") + "' aria-label='Later'" + (i < list.length - 1 ? "" : " disabled") + ">" + ARR(1) + "</button></div>";
+}
+function goMon(m) { if (m) { selM = m; selD = ""; renderAll(); } }
+function monNavOn(el, m, list) {
+  el.querySelectorAll("[data-mon]").forEach(function (b) { b.addEventListener("click", function () { goMon(b.dataset.mon); }); });
+  el.querySelector("[data-pick]").addEventListener("click", function () { pickMon(m, list, +m.slice(0, 4)); });
+}
+function pickMon(m, list, y) {
+  var has = function (yy) { return list.some(function (x) { return x.indexOf(yy + "-") === 0; }); }, older = list.some(function (x) { return +x.slice(0, 4) < y; }), newer2 = list.some(function (x) { return +x.slice(0, 4) > y; });
+  openDlg("<div class='row'><button class='ico' id='pyP' aria-label='Year before'" + (older ? "" : " disabled style='opacity:.25'") + ">" + ARR(-1) + "</button><h2>" + y + "</h2><button class='ico' id='pyN' aria-label='Year after'" + (newer2 ? "" : " disabled style='opacity:.25'") + ">" + ARR(1) + "</button></div><div class='pickm'>" + MN.map(function (n, i) { var k = y + "-" + pad(i + 1); return "<button data-k='" + k + "' aria-pressed='" + (k === m) + "'" + (list.indexOf(k) < 0 ? " disabled" : "") + ">" + n.slice(0, 3) + "</button>"; }).join("") + "</div><button class='btn line wide' data-close style='margin-top:16px'>Close</button>");
+  var step = function (d) { var yy = y + d; while (!has(yy)) yy += d; pickMon(m, list, yy); };
+  $("pyP").addEventListener("click", function () { step(-1); }); $("pyN").addEventListener("click", function () { step(1); });
+  $("dlgIn").querySelector(".pickm").addEventListener("click", function (e) { var b = e.target.closest("[data-k]"); if (b) { closeDlg(); goMon(b.dataset.k); } });
 }
 
 /* ---------- Garden ---------- */
@@ -542,6 +597,7 @@ function openPot(id) {
   if (r && r.d) h += "<p style='margin-top:4px'><b class='good'>" + sgn(r.d[id]) + "</b> in " + monName(r.m) + ". " + fmt(leaf - (v % leaf + leaf) % leaf) + " ₪ to the next leaves.</p>";
   if (l12.length > 1) h += bars(l12.map(function (x) { return x.v[id]; }), "var(--" + id + ")", p.name + " by month") + "<div class='row s mute'><span>" + monName(l12[0].m) + "</span><span>" + monName(r.m) + "</span></div>";
   if (p.paid && L.paid) h += "<div style='margin-top:16px'><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>You paid in, all together</span><b>" + fmt(L.paid) + "</b></div><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>Growth on top</span><b>" + sgn(L.grow) + (hidden ? "" : " <span class='mute s'>" + (L.grow / L.paid * 100).toFixed(1) + "%</span>") + "</b></div></div>";
+  if (s.length > 1) h += "<div style='border-top:1px solid var(--line);margin-top:" + (p.paid && L.paid ? 0 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { return line(monName(x.m), "<b>" + fmt(x.v[id]) + "</b>", x.d ? sgn(x.d[id]) + (x.paid[id] ? ", you paid in " + fmt(x.paid[id]) : "") : ""); }).join(""), { cls: "in" }) + "</div>";
   h += "<button class='btn wide' id='potEdit' style='margin-top:14px'>Update " + p.name.toLowerCase() + "</button>";
   openDlg(h);
   $("potEdit").addEventListener("click", function () { var m = todayKey().slice(0, 7); askNext(ASKS.filter(function (a) { return a.pot === id; }).map(function (a) { return { a: a, m: m }; })); });
@@ -564,17 +620,25 @@ function renderMonths() {
     });
     h = '<svg viewBox="0 0 390 190" preserveAspectRatio="none" style="display:block;width:100%;height:190px" role="img" aria-label="Your total by month, split by pot">' + h + '</svg><div class="row s mute" style="padding:6px 20px"><span>' + monName(l[0].m) + "</span><span>" + monName(r.m) + '</span></div><div class="s" style="display:flex;gap:14px;flex-wrap:wrap;padding:2px 20px">' + POTS.map(function (p) { return '<span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--' + p.id + ')"></i>' + p.name + "</span>"; }).join("") + "</div>";
   }
-  $("chart").innerHTML = h;
-  var now = todayKey().slice(0, 7), out = ""; if (!r || r.m < now) out += "<button class='btn wide' data-m='" + now + "' style='margin-bottom:10px'>Fill in " + monName(now) + "</button>";
-  s.slice().reverse().forEach(function (x) {
-    var f = flow(x.m), t = f && Math.max(f.i, f.e, 1);
-    out += "<button class='mon' data-m='" + x.m + "'><span class='row'><b style='font-size:20px'>" + monName(x.m) + "</b><b style='font-size:20px'>" + fmt(x.all) + "</b></span>" +
-      (x.d ? "<span class='row s mute' style='margin-top:2px'><span>" + (x.noPaid ? "Deposits not filled in" : "You " + sgn(x.mine) + ", markets " + sgn(x.dAll - x.mine)) + "</span><span class='" + (x.dAll < 0 ? "bad" : "good") + "' style='font-weight:800'>" + sgn(x.dAll) + "</span></span>" : "") +
-      (f && (f.i || f.e) ? "<span style='display:grid;gap:5px;margin-top:10px'><span class='bar' style='display:block;width:" + (f.i / t * 100).toFixed(1) + "%'></span><span class='bar' style='display:block;background:var(--coral);width:" + (f.e / t * 100).toFixed(1) + "%'></span></span><span class='row s' style='margin-top:6px'><span>Earned " + fmt(f.i) + "</span><span>Spent " + fmt(f.e) + "</span></span>" : "") + "</button>";
+  if (h) h = fold("chart", "<span>Growth over time</span>", "<div style='margin:0 -12px'>" + h + "</div>", { open: true });
+  var now = todayKey().slice(0, 7), years = {}; if (!r || r.m < now) h += "<div style='padding:0 12px 12px'><button class='btn wide' data-m='" + now + "'>Fill in " + monName(now) + "</button></div>";
+  s.forEach(function (x) { (years[x.m.slice(0, 4)] = years[x.m.slice(0, 4)] || []).unshift(x); });
+  Object.keys(years).sort().reverse().forEach(function (y, i) {
+    var grew = years[y].reduce(function (a, x) { return a + (x.dAll || 0); }, 0);
+    h += fold("y:" + y, "<span>" + y + "</span><span class='v'>" + (years[y].some(function (x) { return x.d; }) ? sgn(grew) : "") + "</span>", years[y].map(monthItem).join(""), { open: !i });
   });
-  $("months").innerHTML = out || "";
+  $("months").innerHTML = h;
 }
-$("months").addEventListener("click", function (e) { var b = e.target.closest("[data-m]"); if (b) openMonth(b.dataset.m); });
+/* closed: the total and what changed. Open: the pots, what came from you and from the markets, and the month's money in and out */
+function monthItem(x) {
+  var f = flow(x.m), t = f && Math.max(f.i, f.e, 1), b = POTS.map(function (p) { return line(p.name, "<b>" + fmt(x.v[p.id]) + "</b>", x.d && x.d[p.id] ? sgn(x.d[p.id]) : ""); }).join("");
+  if (x.d) b += line(x.noPaid ? "Deposits not filled in" : "From you " + sgn(x.mine) + ", from the markets " + sgn(x.dAll - x.mine), "");
+  if (f && (f.i || f.e)) b += "<div class='ln'><div class='row s'><span>Earned</span><b>" + fmt(f.i) + "</b></div><div class='bar' style='margin:4px 0 10px;width:" + (f.i / t * 100).toFixed(1) + "%'></div><div class='row s'><span>Spent</span><b>" + fmt(f.e) + "</b></div><div class='bar' style='margin-top:4px;background:var(--coral);width:" + (f.e / t * 100).toFixed(1) + "%'></div></div>";
+  b += "<div style='display:flex;gap:8px;margin-top:6px'><button class='btn' style='flex:1' data-m='" + x.m + "'>Edit numbers</button>" + (f ? "<button class='btn line' style='flex:1' data-spend='" + x.m + "'>Spending</button>" : "") + "</div>";
+  return fold("m:" + x.m, "<span>" + MN[x.m.slice(5) - 1] + (x.d ? "<span class='s " + (x.dAll < 0 ? "bad" : "good") + "' style='display:block'>" + sgn(x.dAll) + "</span>" : "") + "</span><b style='font-size:18px'>" + fmt(x.all) + "</b>", b, { cls: "item", name: "mon" });
+}
+$("months").addEventListener("click", function (e) { var b = e.target.closest("[data-m],[data-spend]"); if (!b) return; if (b.dataset.m) openMonth(b.dataset.m); else { selM = b.dataset.spend; selD = ""; setView("spending"); } });
+
 function openMonth(m) {
   openDlg("<div class='row' style='align-items:flex-start'><h2>" + monName(m, true) + "</h2>" + X + "</div><form id='monF' style='margin-top:8px'>" + ASKS.map(function (a) {
     var n = numAt(m, a.pot); return "<label class='fld'><span>" + askName(a) + "</span><input data-a='" + a.id + "' autocomplete='off' inputmode='text' value='" + (n && n[a.f] != null ? n[a.f].toLocaleString("en-US") : "") + "' placeholder='Not yet'></label>";
@@ -590,26 +654,73 @@ function openMonth(m) {
   });
 }
 
+/* ---------- Calendar ----------
+   Every day with what went out (stronger colour = more), a round mark for money in and a diamond for a number still to fill in. */
+function short(n) { n = Math.round(n); return n < 1000 ? String(n) : (n < 9950 ? (n / 1000).toFixed(1).replace(".0", "") : Math.round(n / 1000)) + "k"; }
+function calMonths() {
+  var now = todayKey().slice(0, 7), a = nums.map(function (n) { return n.m; }).concat(tx.map(function (x) { return x.id; }), now).sort(), out = [], end = monAdd(now, 1); if (a[a.length - 1] > end) end = a[a.length - 1];
+  for (var m = a[0]; m <= end; m = monAdd(m, 1)) out.push(m); return out;
+}
+/* numbers belonging to a day. Empty ones only from last month on, so old months don't nag */
+function asksOn(d) {
+  var m = d.slice(0, 7), old = m < monAdd(todayKey().slice(0, 7), -1);
+  return ASKS.filter(function (a) { return dueDate(a, m) === d; }).map(function (a) { var n = numAt(m, a.pot); return { a: a, m: m, v: n && n[a.f] != null ? n[a.f] : null }; }).filter(function (x) { return x.v != null || !old; });
+}
+function renderCal() {
+  var t = todayKey(), list = calMonths(), m = list.indexOf(selM) >= 0 ? selM : t.slice(0, 7), days = {}, doc = tx.filter(function (x) { return x.id === m; })[0], f = flow(m);
+  if (selD.slice(0, 7) !== m) selD = m === t.slice(0, 7) ? t : m + "-01";
+  (doc ? doc.rows : []).forEach(function (r) { var d = days[r.d] = days[r.d] || { e: 0, i: 0, rows: [] }; d.rows.push(r); if (r.k !== "t") d[r.k] += r.v; });
+  head("Calendar", f && (f.e || f.i) ? "Spent " + fmt(f.e) + ", earned " + fmt(f.i) : "Nothing spent or earned here yet");
+  var p = m.split("-"), lead = new Date(+p[0], p[1] - 1, 1).getDay(), end = new Date(+p[0], +p[1], 0).getDate(), top = Math.max.apply(null, Object.keys(days).map(function (d) { return days[d].e; }).concat(1)), h = monNav(m, list) + "<div class='cal' id='calGrid'>";
+  ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].forEach(function (w) { h += "<span class='wd' aria-hidden='true'>" + w + "</span>"; }); for (var i = 0; i < lead; i++) h += "<span></span>";
+  for (i = 1; i <= end; i++) {
+    var d = m + "-" + pad(i), x = days[d], ask = asksOn(d).filter(function (q) { return q.v == null; });
+    h += "<button class='cd" + (d > t ? " off" : "") + (d === t ? " today" : "") + "' data-d='" + d + "' aria-pressed='" + (d === selD) + "' aria-label='" + dayText(d) + (x && x.e ? ", spent " + fmt(x.e) : "") + (x && x.i ? ", earned " + fmt(x.i) : "") + (ask.length ? ", " + count(ask.length, "number") + " to fill in" : "") + "'>" + (x && x.e ? "<span class='heat' style='opacity:" + (.12 + .5 * Math.sqrt(x.e / top)).toFixed(2) + "'></span>" : "") + "<span class='dn'>" + i + "</span>" + (x && x.i ? "<span class='in'></span>" : "") + (ask.length ? "<span class='ask'></span>" : "") + (x && x.e ? "<span class='am'>" + (hidden ? "•" : short(x.e)) + "</span>" : "") + "</button>";
+  }
+  h += "</div><div class='key s mute'><span><i></i>Money in</span><span><i style='background:var(--gold);border-radius:2px;transform:rotate(45deg)'></i>A number to fill in</span></div>";
+  var day = days[selD], due = asksOn(selD), b = "";
+  due.forEach(function (q, j) { b += line(askName(q.a), q.v != null ? "<b>" + fmt(q.v) + "</b>" : "<button class='btn' data-ask='" + j + "' style='height:44px'>Add</button>", "For " + monName(q.m)); });
+  (day ? day.rows : []).forEach(function (r) { b += entryLine(r, r.k === "t" ? "Moved between your accounts" : "<bdi>" + esc(r.c) + "</bdi>" + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "") + (r.d > t ? ", not counted yet" : "")); });
+  h += "<div class='card' style='margin-top:14px' id='calDay'><div class='row' style='padding-bottom:10px'><h2 style='font-size:20px;font-weight:900'>" + (selD === t ? "Today, " : "") + dayText(selD) + "</h2>" + (day && day.e ? "<span class='mute'>Spent " + fmt(day.e) + "</span>" : "") + "</div>" + (b || "<p class='mute' style='padding-bottom:4px'>" + (selD > t ? "Still to come." : "Nothing on this day.") + "</p>") + "</div>";
+  var el = $("calen"); el.innerHTML = h; monNavOn(el, m, list);
+  el.querySelectorAll("[data-ask]").forEach(function (k) { k.addEventListener("click", function () { var q = due[+k.dataset.ask]; askNext([{ a: q.a, m: q.m }]); }); });
+}
+$("calen").addEventListener("click", function (e) { var b = e.target.closest("[data-d]"); if (!b) return; selD = b.dataset.d; renderCal(); var n = $("calen").querySelector("[data-d='" + selD + "']"); if (n) n.focus({ preventScroll: true }); });
+/* a sideways swipe over the days turns the month */
+(function () {
+  var x0 = null, y0 = 0; $("calen").addEventListener("touchstart", function (e) { x0 = e.touches.length === 1 && e.target.closest("#calGrid") ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true });
+  $("calen").addEventListener("touchend", function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) < 50 || Math.abs(dx) < 1.5 * Math.abs(dy)) return; var l = calMonths(); goMon(l[l.indexOf(selD.slice(0, 7)) + (dx < 0 ? 1 : -1)]); }, { passive: true });
+})();
+
 /* ---------- Spending ---------- */
 function txMonths() { var t = todayKey().slice(0, 7); return tx.map(function (x) { return x.id; }).filter(function (m) { return m <= t; }).sort(); }
 function renderSpending() {
-  var ms = txMonths(); if (ms.indexOf(spendM) < 0) spendM = ms[ms.length - 1] || "";
-  if (!spendM) { head("Spending", ""); $("spend").innerHTML = "<div class='empty'><p>Bring in your MoneyManager file to see what you earn, spend and keep.</p><p style='margin-top:16px'><button class='btn' id='goImp'>Import a file</button></p></div>"; $("goImp").addEventListener("click", function () { setView("settings"); $("mmFile").closest("details").open = true; }); return; }
-  var i = ms.indexOf(spendM), f = flow(spendM), kept = f.i - f.e, before = ms.slice(Math.max(0, i - 6), i).map(flow), usual = {};
+  var ms = txMonths(), last = ms[ms.length - 1]; if (!last) { head("Spending", ""); $("spend").innerHTML = "<div class='empty'><p>Bring in your MoneyManager file to see what you earn, spend and keep.</p><p style='margin-top:16px'><button class='btn' id='goImp'>Import a file</button></p></div>"; $("goImp").addEventListener("click", function () { setView("settings"); $("mmFile").closest("details").open = true; }); return; }
+  var m = ms.indexOf(selM) >= 0 ? selM : ms.filter(function (x) { return !selM || x <= selM; }).pop() || ms[0];
+  var i = ms.indexOf(m), f = flow(m), kept = f.i - f.e, before = ms.slice(Math.max(0, i - 6), i).map(flow), usual = {};
   before.forEach(function (b) { Object.keys(b.c).forEach(function (c) { usual[c] = (usual[c] || 0) + b.c[c] / before.length; }); });
-  head(monName(spendM), kept >= 0 ? "You kept " + fmt(kept) + (f.i && !hidden ? ", " + Math.round(kept / f.i * 100) + "% of what you earned" : "") : "You spent " + fmt(-kept) + " more than you earned");
+  head("Spending", kept >= 0 ? "You kept " + fmt(kept) + (f.i && !hidden ? ", " + Math.round(kept / f.i * 100) + "% of what you earned" : "") : "You spent " + fmt(-kept) + " more than you earned");
   var cats = Object.keys(f.c).sort(function (a, b) { return f.c[b] - f.c[a]; }), mx = Math.max.apply(null, cats.map(function (c) { return Math.max(f.c[c], usual[c] || 0); }).concat(1)), t = Math.max(f.i, f.e, 1);
-  var h = "<div class='row' style='padding:10px 12px 0'><button class='btn line' id='spP'" + (i ? "" : " disabled") + ">Earlier</button><button class='btn line' id='spN'" + (i < ms.length - 1 ? "" : " disabled") + ">Later</button></div>";
-  h += "<div class='card' style='margin-top:12px'><div class='row'><span>Earned</span><b>" + fmt(f.i) + "</b></div><div class='bar' style='margin:6px 0 12px;width:" + f.i / t * 100 + "%'></div><div class='row'><span>Spent</span><b>" + fmt(f.e) + "</b></div><div class='bar' style='margin-top:6px;background:var(--coral);width:" + f.e / t * 100 + "%'></div></div><div style='padding:4px 20px 12px'>";
-  cats.forEach(function (c) { var u = usual[c] || 0; h += "<button class='cat' data-c='" + esc(c) + "'><span class='row'><span style='font-weight:700' dir='auto'>" + esc(c) + "</span><b>" + fmt(f.c[c]) + "</b></span><span class='track' style='display:block'><i class='" + (before.length && f.c[c] > u * 1.1 ? "over" : "") + "' style='width:" + (f.c[c] / mx * 100).toFixed(1) + "%'></i>" + (u ? "<u style='left:calc(" + (u / mx * 100).toFixed(1) + "% - 3px)'></u>" : "") + "</span></button>"; });
-  if (before.length && cats.length) h += "<p class='s mute' style='margin-top:8px'>The line is your average of the " + (before.length > 1 ? before.length + " months" : "month") + " before. Orange is over it.</p>";
-  if (f.later) h += "<p class='s mute' style='margin-top:8px'>" + count(f.later, "entry", "entries") + " with a later date " + (f.later === 1 ? "isn't" : "aren't") + " counted yet.</p>";
-  $("spend").innerHTML = h + "</div>";
-  $("spP").addEventListener("click", function () { spendM = ms[i - 1]; renderSpending(); }); $("spN").addEventListener("click", function () { spendM = ms[i + 1]; renderSpending(); });
+  var h = monNav(m, ms) + "<div class='card' style='margin-top:4px'><div class='row'><span>Earned</span><b>" + fmt(f.i) + "</b></div><div class='bar' style='margin:6px 0 12px;width:" + f.i / t * 100 + "%'></div><div class='row'><span>Spent</span><b>" + fmt(f.e) + "</b></div><div class='bar' style='margin-top:6px;background:var(--coral);width:" + f.e / t * 100 + "%'></div></div>";
+  var item = function (c) {
+    var u = usual[c] || 0, l = f.rows.filter(function (r) { return r.k === "e" && r.c === c; });
+    return fold("c:" + c, "<span><span class='row'><span dir='auto'>" + esc(c) + "</span><b>" + fmt(f.c[c]) + "</b></span><span class='track'><i class='" + (before.length && f.c[c] > u * 1.1 ? "over" : "") + "' style='width:" + (f.c[c] / mx * 100).toFixed(1) + "%'></i>" + (u ? "<u style='left:calc(" + (u / mx * 100).toFixed(1) + "% - 3px)'></u>" : "") + "</span></span>",
+      l.slice(0, 8).map(function (r) { return entryLine(r, dayText(r.d) + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "")); }).join("") + (l.length > 8 ? "<button class='btn line wide' data-c='" + esc(c) + "'>See all " + l.length + "</button>" : ""), { cls: "item", name: "cat" });
+  };
+  var few = cats.length > 7 ? 6 : cats.length, rest = cats.slice(few);
+  var body = cats.slice(0, few).map(item).join("") + (rest.length ? fold("small", "<span>" + rest.length + " smaller ones</span><span class='v'>" + fmt(rest.reduce(function (a, c) { return a + f.c[c]; }, 0)) + "</span>", rest.map(item).join(""), { cls: "sec inner" }) : "");
+  if (before.length && cats.length) body += "<p class='s mute' style='padding:4px 8px 0'>The line is your average of the " + (before.length > 1 ? before.length + " months" : "month") + " before. Orange is over it.</p>";
+  if (cats.length) h += fold("spent", "<span>What you spent on</span><span class='v'>" + count(cats.length, "category", "categories") + "</span>", body, { open: true });
+  [["i", "What you earned", "earned"], ["t", "Moved between accounts", "moved"]].forEach(function (g) {
+    var l = f.rows.filter(function (r) { return r.k === g[0]; }); if (!l.length) return;
+    h += fold(g[2], "<span>" + g[1] + "</span><span class='v'>" + fmt(l.reduce(function (a, r) { return a + r.v; }, 0)) + "</span>", "<div class='card' style='margin:0;padding:4px 16px'>" + l.map(function (r) { return entryLine(r, dayText(r.d) + (r.k === "i" && r.n ? ", <bdi>" + esc(r.c) + "</bdi>" : "")); }).join("") + "</div>");
+  });
+  if (f.later) h += "<p class='s mute' style='padding:0 20px 12px'>" + count(f.later, "entry", "entries") + " with a later date " + (f.later === 1 ? "isn't" : "aren't") + " counted yet.</p>";
+  var el = $("spend"); el.innerHTML = h; el.dataset.m = m; monNavOn(el, m, ms);
 }
 $("spend").addEventListener("click", function (e) {
-  var b = e.target.closest("[data-c]"); if (!b) return; var c = b.dataset.c, f = flow(spendM), l = f.rows.filter(function (r) { return r.k === "e" && r.c === c; });
-  openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>" + monName(spendM, true) + "</div><h2 dir='auto'>" + esc(c) + "</h2></div>" + X + "</div><p style='margin:4px 0 10px'><b>" + fmt(f.c[c]) + " ₪</b> in " + count(l.length, "entry", "entries") + "</p>" + l.map(function (r) { return "<div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span style='min-width:0;overflow-wrap:anywhere'><span dir='auto' style='display:block'>" + esc(r.n || r.s || c) + "</span><span class='s mute'>" + dayText(r.d) + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "") + "</span></span><b>" + fmt(r.v) + "</b></div>"; }).join(""));
+  var b = e.target.closest("[data-c]"); if (!b) return; var c = b.dataset.c, M = $("spend").dataset.m, f = flow(M), l = f.rows.filter(function (r) { return r.k === "e" && r.c === c; });
+  openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>" + monName(M, true) + "</div><h2 dir='auto'>" + esc(c) + "</h2></div>" + X + "</div><p style='margin:4px 0 10px'><b>" + fmt(f.c[c]) + " ₪</b> in " + count(l.length, "entry", "entries") + "</p>" + l.map(function (r) { return entryLine(r, dayText(r.d) + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "")); }).join(""));
 });
 
 /* ---------- Reading files: .xlsx (a zip of XML), .csv and .tsv, all on this device ---------- */
