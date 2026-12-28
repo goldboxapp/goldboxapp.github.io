@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Goldbox</title>
-<meta name="description" content="A private garden that grows with your money.">
+<meta name="description" content="A private place to see where your money stands.">
 <meta name="theme-color" content="#10201C">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-32.png" sizes="32x32">
@@ -24,9 +24,9 @@
 (function () { try { var t = localStorage.getItem("gb-theme") || "night"; if (t === "auto") t = matchMedia("(prefers-color-scheme: light)").matches ? "day" : "night"; document.documentElement.dataset.theme = t; } catch (e) {} })();
 </script>
 <style>
-:root{--bg:#10201C;--card:#1B312B;--line:#2F463F;--ink:#EAF3EF;--mute:#A9BDB6;--gold:#F2B632;--on:#10201C;--coral:#E8764F;--coralT:#F0906D;--mint:#9CCFBF;--beam:#1F3A33;--floor:#17302A;--shelf:#8A6413;--stem:#3C6F61;--leafB:#5E9C8A;--field:#10201C;
+:root{--bg:#10201C;--card:#1B312B;--line:#2F463F;--ink:#EAF3EF;--mute:#A9BDB6;--gold:#F2B632;--on:#10201C;--coral:#E8764F;--coralT:#F0906D;--mint:#9CCFBF;--field:#10201C;
  --investments:#4E8A7A;--pension:#F2B632;--bank:#B9E0D4;--crypto:#E8764F;--accent:#F2B632;--up:#6FDD8F;--down:#FF8A80}
-[data-theme=day]{--bg:#DDEBE5;--card:#F3F9F6;--line:#B9D0C7;--ink:#10201C;--mute:#446057;--coralT:#A8401B;--mint:#3F8A74;--beam:#C6DBD3;--floor:#CBE0D7;--stem:#3C6F61;--field:#FFFFFF;--bank:#7FBCAA;--accent:#7A5505;--up:#17663A;--down:#B3261E}
+[data-theme=day]{--bg:#DDEBE5;--card:#F3F9F6;--line:#B9D0C7;--ink:#10201C;--mute:#446057;--coralT:#A8401B;--mint:#3F8A74;--field:#FFFFFF;--bank:#7FBCAA;--accent:#7A5505;--up:#17663A;--down:#B3261E}
 *{box-sizing:border-box}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Red Hat Display",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
@@ -59,13 +59,6 @@ nav [aria-current]{color:var(--accent);font-weight:800}
 .btn.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 .btn.wide{width:100%}.btn:disabled{opacity:.5}
 .mute{color:var(--mute)}.s{font-size:14px}.bad{color:var(--coralT)}.good{color:var(--accent)}.up{color:var(--up);font-weight:700}.down{color:var(--down);font-weight:700}
-#garden{flex:1;min-height:380px;position:relative}
-#garden svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-#garden .plant{cursor:pointer}
-#garden text{font-weight:900;fill:var(--ink);text-anchor:middle}
-#garden text.n{font-weight:700;fill:var(--mute)}
-@keyframes pop{from{transform:scale(0)}}
-.new{animation:pop .5s cubic-bezier(.3,1.6,.6,1) backwards;transform-box:fill-box}
 .list{padding:0 12px}
 .bar{height:12px;border-radius:3px;background:var(--mint)}
 .track{position:relative;height:12px;border-radius:3px;background:var(--line);margin-top:6px}
@@ -126,7 +119,9 @@ i.ask{background:var(--gold);border-radius:2px;transform:rotate(45deg)}i.out{bac
 .empty{padding:40px 20px;text-align:center;color:var(--mute)}
 .tri{width:.6em;height:.6em;flex:none}.tri path{fill:currentColor}
 .chg{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:900}.chg span{font-weight:900}.big span{font-weight:900}.huge{justify-content:center;font-size:44px;line-height:1.2;margin-top:4px}
-.yr{padding:14px 8px 0 20px}.yb{display:flex;position:relative;padding:8px 12px 12px}.yb>u{position:absolute;left:12px;right:12px;height:2px;margin-top:8px;background:var(--line)}
+.pots{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 12px}.pots button{background:var(--card);border-radius:16px;padding:12px 14px;min-width:0}.pots b{display:block;font-size:20px}
+.pots i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px}
+.yr{padding:14px 8px 0 20px}.yr .big{font-size:28px}.yb{display:flex;position:relative;padding:8px 12px 12px}.yb>u{position:absolute;left:12px;right:12px;height:2px;margin-top:8px;background:var(--line)}
 .yb button{flex:1;min-width:0;height:222px;border-radius:10px;position:relative}.yb button:disabled{opacity:.4}.yb [aria-pressed=true]{background:var(--card)}
 .yb i{position:absolute;left:18%;right:18%;border-radius:5px 5px 0 0;background:var(--mute);opacity:.6}.yb i.up{background:var(--up)}.yb i.down{background:var(--down);border-radius:0 0 5px 5px}.yb [aria-pressed=true] i{opacity:1}
 .yb span{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:14px;font-weight:700;color:var(--mute)}.yb [aria-pressed=true] span{color:var(--ink);font-weight:800}
@@ -135,18 +130,17 @@ i.ask{background:var(--gold);border-radius:2px;transform:rotate(45deg)}i.out{bac
 .steps{margin-top:12px}.sr{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center;height:46px}.sr>b{min-width:66px;text-align:right}.sr.end>span:first-child{font-weight:800}
 .sb{position:relative;height:46px}.sb i{position:absolute;top:12px;height:22px;min-width:4px;border-radius:4px;background:var(--mute)}.sb i.up{background:var(--up)}.sb i.down{background:var(--down)}.sb i.all{background:var(--gold)}.sb u{position:absolute;top:34px;height:24px;width:2px;margin-left:-2px;background:var(--mute);opacity:.6}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.two>div{background:var(--bg);border-radius:14px;padding:10px 14px}.two span{display:block}.two b span{font-size:20px;font-weight:900}
-@media(prefers-reduced-motion:reduce){.new{animation:none}summary::after{transition:none}}
+@media(prefers-reduced-motion:reduce){summary::after{transition:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <div class="top"><div><h1 class="big" id="title"></h1><p class="sub" id="kicker"></p></div>
 <div style="display:flex;flex:none"><button class="ico" id="eye" aria-label="Hide amounts"></button><button class="ico" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="dot" id="syncDot"></span></button></div></div>
-<div id="banner" class="card row" hidden><span id="bannerMsg">Sign in to keep your garden safe and see it on every device.</span><button class="btn" data-signin>Sign in</button></div>
+<div id="banner" class="card row" hidden><span id="bannerMsg">Sign in to keep your numbers safe and see them on every device.</span><button class="btn" data-signin>Sign in</button></div>
 <main>
-<section id="view-garden"><div class="seg" id="lens"><button data-l="all">Everything</button><button data-l="long">Long-term only</button></div><div id="garden"></div><div class="card" id="fall" style="margin:12px 12px 0;padding:12px 16px" hidden></div><div class="card row" id="due" style="margin-top:12px"></div></section>
 <section id="view-calendar" hidden><div id="calen"></div></section>
-<section id="view-months" hidden><div id="months" style="padding-top:12px"></div></section>
+<section id="view-months" hidden><div class="seg" id="lens"><button data-l="all">Everything</button><button data-l="long">Long-term only</button></div><div id="pots" class="pots" style="padding-top:12px"></div><div id="goalBar" class="card" hidden></div><div class="card" id="fall" style="padding:12px 16px" hidden></div><div class="card row" id="due"></div><div id="months"></div></section>
 <section id="view-spending" hidden><div id="spend"></div></section>
 <section id="view-slip" hidden><div id="slip"></div></section>
 <section id="view-settings" hidden style="padding-top:14px">
@@ -156,7 +150,7 @@ i.ask{background:var(--gold);border-radius:2px;transform:rotate(45deg)}i.out{bac
   <label class="file" style="margin-top:10px"><span class="btn wide">Finance sheet (.xlsx or .csv)</span><input type="file" id="shFile" accept=".xlsx,.csv,.tsv"></label>
   <p id="impMsg" role="status" style="margin-top:12px;white-space:pre-line"></p></div></details>
  <details name="set"><summary><span>Backup</span><span class="v">Everything in one file</span></summary><div><p class="mute">The file holds your real numbers. Keep it somewhere private.</p><p style="margin-top:12px"><button class="btn wide" id="bkDown">Download backup</button></p><label class="file" style="margin-top:10px"><span class="btn line wide">Restore a backup</span><input type="file" id="bkFile" accept=".json"></label><p id="bkMsg" role="status" style="margin-top:12px"></p></div></details></div>
-<div class="grp"><details name="set"><summary><span>Goal and leaves</span><span class="v" id="goalState"></span></summary><div><label class="fld"><span>Your goal<br><span class="s mute">The sun rises as you get closer</span></span><input id="goal" inputmode="numeric" placeholder="None"></label><label class="fld"><span>One pair of leaves is</span><input id="leaf" inputmode="numeric"></label></div></details>
+<div class="grp"><details name="set"><summary><span>Goal</span><span class="v" id="goalState"></span></summary><div><label class="fld"><span>Your goal<br><span class="s mute">Months shows how close you are</span></span><input id="goal" inputmode="numeric" placeholder="None"></label></div></details>
  <details name="set"><summary><span>Bank payments</span><span class="v" id="paysState"></span></summary><div><p class="mute">What leaves your bank by itself, such as rent and credit cards. They show in the calendar. They're reminders only and aren't counted as spending.</p><div id="pays" style="margin-top:8px"></div></div></details>
  <details name="set"><summary><span>When to ask you</span><span class="v" id="askState"></span></summary><div id="dues"></div></details></div>
 <div class="grp"><details name="set"><summary><span>Theme</span><span class="v" id="themeState"></span></summary><div class="chips" id="themeSeg"><button data-th="night">Night</button><button data-th="day">Day</button><button data-th="auto">Auto</button></div></details></div>
@@ -164,7 +158,7 @@ i.ask{background:var(--gold);border-radius:2px;transform:rotate(45deg)}i.out{bac
 </section>
 </main>
 </div>
-<nav><div><button data-tab="garden">Garden</button><button data-tab="calendar">Calendar</button><button data-tab="months">Months</button><button data-tab="spending">Spending</button><button data-tab="slip">Payslip</button></div></nav>
+<nav><div><button data-tab="months">Months</button><button data-tab="calendar">Calendar</button><button data-tab="spending">Spending</button><button data-tab="slip">Payslip</button></div></nav>
 <dialog id="dlg"><div class="dlg" id="dlgIn"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -201,7 +195,7 @@ function parseAmt(s) {
          paid = what was put in during m itself; parts = {fund, checking}, the two halves of the bank's val.
          Everywhere else the app speaks of the month a number is about: see rowOf.
    tx:   one month of MoneyManager {id: "2026-12", rows: [{d, t, a, c, s, n, v, k}]}. k = e spent, i earned, t moved between own accounts.
-   sets: one document "main" {goal, leaf, askDay, pays, mmAt, inv, invH, penIs, penH, buys}. pays = what leaves the bank by itself [{id, n name, d day, v? amount}]. */
+   sets: one document "main" {goal, leaf (not used since v15), askDay, pays, mmAt, inv, invH, penIs, penH, buys}. pays = what leaves the bank by itself [{id, n name, d day, v? amount}]. */
 var POTS = [
   { id: "investments", name: "Investments", long: true, paid: true },
   { id: "pension", name: "Pension", long: true, paid: true },
@@ -232,7 +226,7 @@ var COL = {
   sets: { key: "gb-sets", one: "setting", get: function () { return sets; }, set: function (v) { sets = v; } },
   slips: { key: "gb-slips", one: "payslip", get: function () { return slips; }, set: function (v) { slips = v; } }
 };
-var COLS = Object.keys(COL), view = "garden", lens = lsGet("gb-lens", "all"), selM = "", selD = "", cloud = null, fbAuth = null, fbDb = null, fbPersist = false, authKnown = false;
+var COLS = Object.keys(COL), view = "months", lens = lsGet("gb-lens", "all"), selM = "", selD = "", cloud = null, fbAuth = null, fbDb = null, fbPersist = false, authKnown = false;
 function pref() { return Object.assign({ goal: 0, leaf: 5000, pays: [] }, sets.filter(function (s) { return s.id === "main"; })[0]); }
 function setPref(o) { put("sets", Object.assign(clean(pref()), o, { id: "main" })); }
 
@@ -502,7 +496,7 @@ function dueNow() {
 }
 
 /* ---------- Views ---------- */
-var VIEWS = ["garden", "calendar", "months", "spending", "slip", "settings"];
+var VIEWS = ["months", "calendar", "spending", "slip", "settings"];
 function setView(v) {
   view = v; if (v !== "settings") lsSet("gb-tab", v); else $("view-settings").querySelectorAll("details[open]").forEach(function (d) { d.open = false; });
   VIEWS.forEach(function (k) { $("view-" + k).hidden = k !== v; });
@@ -510,7 +504,9 @@ function setView(v) {
   renderAll(); paintSync(); window.scrollTo(0, 0);
 }
 document.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () { if (view === b.dataset.tab) selM = selD = slipM = selB = ""; /* a second tap goes back to today */ setView(b.dataset.tab); }); });
-$("gear").addEventListener("click", function () { setView(view === "settings" ? lsGet("gb-tab", "garden") : "settings"); });
+/* the tab you were on last; the first one if that tab no longer exists */
+function homeTab() { var t = lsGet("gb-tab", ""); return VIEWS.indexOf(t) >= 0 ? t : VIEWS[0]; }
+$("gear").addEventListener("click", function () { setView(view === "settings" ? homeTab() : "settings"); });
 $("eye").addEventListener("click", function () { hidden = !hidden; lsSet("gb-hide", hidden); renderAll(); });
 document.addEventListener("keydown", function (e) { if (/^(Tab|Arrow)/.test(e.key)) document.documentElement.classList.add("kb"); }, true);
 document.addEventListener("pointerdown", function () { document.documentElement.classList.remove("kb"); }, true);
@@ -518,7 +514,7 @@ function head(t, k) { $("title").textContent = t; $("kicker").textContent = k; }
 function renderAll() {
   $("eye").innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' + (hidden ? '<path d="M4 4l16 16"/>' : "") + "</svg>";
   $("eye").setAttribute("aria-label", hidden ? "Show amounts" : "Hide amounts");
-  if (view === "garden") renderGarden(); if (view === "calendar") renderCal(); if (view === "months") renderMonths(); if (view === "spending") renderSpending(); if (view === "slip") renderSlip(); if (view === "settings") renderSettings();
+  if (view === "calendar") renderCal(); if (view === "months") renderMonths(); if (view === "spending") renderSpending(); if (view === "slip") renderSlip(); if (view === "settings") renderSettings();
 }
 
 /* ---------- Folding sections ----------
@@ -554,38 +550,14 @@ function pickMon(m, list, y, go) {
   $("dlgIn").querySelector(".pickm").addEventListener("click", function (e) { var b = e.target.closest("[data-k]"); if (b) { closeDlg(); (go || goMon)(b.dataset.k); } });
 }
 
-/* ---------- Garden ---------- */
-var lastLeaves = null;
-function leafPath(x, y, side, k, c, cls, delay) { return '<g transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") scale(" + (side * k).toFixed(2) + " " + k.toFixed(2) + ')"><path class="' + cls + '"' + (cls ? ' style="animation-delay:' + delay + 'ms;transform-origin:0 100%"' : "") + ' d="M0 0C6 -16 22 -18 34 -12 26 2 12 6 0 0Z" fill="' + c + '"/></g>'; }
-function renderGarden() {
-  var s = series(), r = s[s.length - 1], P = pref(), total = r ? r[lens] : 0, d = r ? (lens === "all" ? r.dAll : r.dLong) : null;
-  head(fmt(total) + " ₪", !r ? "Your garden is waiting for its first number" : d == null ? monName(r.m) : sgn(d) + " in " + monName(r.m));
+/* ---------- Where you stand: the top of Months ---------- */
+function renderTop(r) {
+  var P = pref(), total = r ? r[lens] : 0, d = r ? (lens === "all" ? r.dAll : r.dLong) : null;
+  head(fmt(total) + " ₪", !r ? "Add your first numbers below, or bring in your sheet in Settings" : ""); if (r) $("kicker").innerHTML = d == null ? monName(r.m) : chg(d) + " in " + monName(r.m);
   $("lens").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.l === lens)); });
-  var box = $("garden"), W = 390, H = Math.max(380, Math.round(W * (box.clientHeight || 480) / (box.clientWidth || 390))), floor = H - 74, sky = 70;
-  var show = POTS.filter(function (p) { return lens === "all" || p.long; }), max = Math.max.apply(null, show.map(function (p) { return r ? r.v[p.id] : 0; }).concat(1));
-  var o = ""; for (var x = 0; x <= W; x += 78) o += '<path d="M' + x + " 0V" + floor + '" stroke="var(--beam)" stroke-width="4"/>'; for (var yb = 30; yb < floor; yb += 170) o += '<path d="M0 ' + yb + "H" + W + '" stroke="var(--beam)" stroke-width="4"/>';
-  var pct = P.goal ? Math.min(1, total / P.goal) : .8, sy = floor - 60 - (floor - 130) * pct;
-  o += '<circle cx="334" cy="' + sy.toFixed(0) + '" r="28" fill="var(--gold)"/>'; if (P.goal && !hidden) o += '<text x="334" y="' + (sy + 5).toFixed(0) + '" font-size="15" style="fill:#10201C">' + Math.floor(pct * 100) + "%</text>";
-  o += '<rect y="' + (floor - 2) + '" width="' + W + '" height="14" fill="var(--shelf)"/><rect y="' + (floor + 12) + '" width="' + W + '" height="62" fill="var(--floor)"/>';
-  var now = {}, slot = W / show.length;
-  show.forEach(function (p, i) {
-    var v = r ? r.v[p.id] : 0, cx = slot * (i + .5), share = Math.sqrt(Math.max(0, v) / max), pw = 24 + 17 * share, ph = pw * 1.2, y0 = floor - ph, ht = Math.max(v > 0 ? 24 : 0, Math.max(0, v) / max * (floor - ph - sky));
-    var n = v > 0 ? Math.max(1, Math.floor(v / P.leaf)) : 0, m = Math.min(n, 40), c = "var(--" + p.id + ")", k = Math.min(1.1, Math.max(.45, ht / Math.max(m, 1) / 17)) * (.75 + .25 * share), was = lastLeaves && lastLeaves[p.id] != null ? lastLeaves[p.id] : n;
-    now[p.id] = n;
-    var stem = function (t) { return cx + 8 * share * Math.sin(t * 6.283); }, st = "M" + cx + " " + y0.toFixed(1);
-    for (var j = 1; j <= 12 && ht; j++) st += "L" + stem(j / 12).toFixed(1) + " " + (y0 - ht * j / 12).toFixed(1);
-    var g = '<g class="plant" data-pot="' + p.id + '" role="button" tabindex="0" aria-label="' + p.name + ", " + (hidden ? "hidden" : fmt(v)) + '"><rect x="' + (cx - slot / 2) + '" y="0" width="' + slot + '" height="' + H + '" fill="transparent"/>';
-    g += '<path d="' + st + '" stroke="var(--stem)" stroke-width="' + (3 + 4 * share).toFixed(1) + '" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
-    for (j = 0; j < m; j++) {
-      var t = (j + .7) / m, y = y0 - ht * t, kk = k * (1.1 - .4 * t), cls = j >= was ? "new" : "", dl = (j - was) * 90;
-      g += leafPath(stem(t), y, 1, kk, p.id === "pension" ? "#7DB8A6" : c, cls, dl) + leafPath(stem(t), y - 5, -1, kk, "var(--leafB)", cls, dl);
-      if (p.id === "pension" && j % 2 === 0) g += '<circle cx="' + (stem(t) + (j % 4 ? 25 : -25) * kk).toFixed(1) + '" cy="' + (y + 8 * kk).toFixed(1) + '" r="' + (7 * kk + 1).toFixed(1) + '" fill="var(--gold)"/>';
-    }
-    if (p.id === "investments" && ht > 60) { for (j = 0; j < 5; j++) g += '<circle cx="' + (stem(1) + 10 * Math.cos(j * 1.2566)).toFixed(1) + '" cy="' + (y0 - ht + 10 * Math.sin(j * 1.2566)).toFixed(1) + '" r="7.5" fill="var(--coral)"/>'; g += '<circle cx="' + stem(1).toFixed(1) + '" cy="' + (y0 - ht).toFixed(1) + '" r="6.5" fill="var(--gold)"/>'; }
-    g += '<path d="M' + (cx - pw) + " " + y0 + "H" + (cx + pw) + "L" + (cx + pw * .72) + " " + (floor - 2) + "H" + (cx - pw * .72) + 'Z" fill="#BF5532"/><rect x="' + (cx - pw - 4) + '" y="' + (y0 - 4) + '" width="' + (2 * pw + 8) + '" height="12" rx="3" fill="#E8764F"/>';
-    o += g + '<text class="n" x="' + cx + '" y="' + (floor + 34) + '" font-size="14">' + p.name + '</text><text x="' + cx + '" y="' + (floor + 55) + '" font-size="18">' + fmt(v) + "</text></g>";
-  });
-  box.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="xMidYMax slice">' + o + "</svg>"; if (r) lastLeaves = Object.assign(lastLeaves || {}, now);
+  $("pots").innerHTML = POTS.map(function (p) { return "<button data-pot='" + p.id + "'" + (lens === "long" && !p.long ? " style='opacity:.5'" : "") + "><span class='s mute'><i style='background:var(--" + p.id + ")'></i>" + p.name + "</span><b>" + fmt(r ? r.v[p.id] : 0) + "</b></button>"; }).join("");
+  var g = $("goalBar"), part = P.goal ? Math.max(0, Math.min(1, total / P.goal)) : 0; g.hidden = !P.goal || !r;
+  g.innerHTML = "<div class='row'><span>Your goal, " + fmt(P.goal) + " ₪</span><b>" + (hidden ? "•••" : Math.floor(part * 100) + "%") + "</b></div>" + (hidden ? "" : "<div class='track'><i style='background:var(--gold);width:" + (part * 100).toFixed(1) + "%'></i></div>");
   renderDue();
 }
 function dayText(d) { var p = d.split("-"); return +p[2] + " " + MN[p[1] - 1]; }
@@ -596,9 +568,8 @@ function renderDue() {
   $("dueBtn").addEventListener("click", function () { askNext(l.slice()); });
 }
 $("lens").addEventListener("click", function (e) { var b = e.target.closest("[data-l]"); if (b) { lens = b.dataset.l; lsSet("gb-lens", lens); renderAll(); } });
-$("garden").addEventListener("click", function (e) { var g = e.target.closest("[data-pot]"); if (g) openPot(g.dataset.pot); });
-$("garden").addEventListener("keydown", function (e) { var g = e.target.closest("[data-pot]"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openPot(g.dataset.pot); } });
-window.addEventListener("resize", function () { if (view === "garden") renderGarden(); });
+$("pots").addEventListener("click", function (e) { var b = e.target.closest("[data-pot]"); if (b) openPot(b.dataset.pot); });
+
 
 /* ---------- Windows ---------- */
 var dlg = $("dlg");
@@ -645,9 +616,9 @@ function bars(vals, color, label) {
   return '<svg viewBox="0 0 350 110" style="display:block;width:100%;margin-top:14px" role="img" aria-label="' + label + '">' + vals.map(function (v, i) { var h = Math.max(2, Math.abs(v) / mx * 104); return '<rect x="' + (i * w + w * .12).toFixed(1) + '" y="' + (108 - h).toFixed(1) + '" width="' + (w * .76).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + color + '"/>'; }).join("") + "</svg>";
 }
 function openPot(id) {
-  var p = potOf(id), s = series(), r = s[s.length - 1], L = lifetime(id), leaf = pref().leaf, v = r ? r.v[id] : 0, l12 = s.slice(-24);
+  var p = potOf(id), s = series(), r = s[s.length - 1], L = lifetime(id), v = r ? r.v[id] : 0, l12 = s.slice(-24);
   var h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + p.name + "</div><h2 style='font-size:36px'>" + fmt(v) + " ₪</h2></div>" + X + "</div>";
-  if (r && r.d) h += "<p style='margin-top:4px'><b>" + chg(r.d[id]) + "</b> in " + monName(r.m) + ". " + fmt(leaf - (v % leaf + leaf) % leaf) + " ₪ to the next leaves.</p>";
+  if (r && r.d) h += "<p style='margin-top:4px'><b>" + chg(r.d[id]) + "</b> in " + monName(r.m) + "</p>";
   if (l12.length > 1) h += bars(l12.map(function (x) { return x.v[id]; }), "var(--" + id + ")", p.name + " by month") + "<div class='row s mute'><span>" + monName(l12[0].m) + "</span><span>" + monName(r.m) + "</span></div>";
   if (p.paid && L.paid) h += "<div style='margin-top:16px'><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>" + (id === "pension" ? "You and your work paid in" : "You moved in, all together") + "</span><b>" + fmt(L.paid) + "</b></div><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>Market growth on top</span><b>" + sgn(L.grow) + (hidden ? "" : " <span class='mute s'>" + (L.grow / L.paid * 100).toFixed(1) + "%</span>") + "</b></div></div>";
   var gc = p.paid ? compare(id) : null; if (gc) h += line("Grew since " + monName(gc.from, true), "<b>" + pc(gc.mine) + "</b>", gc.idx != null ? "The " + idxName(gc.k) + " made " + pc(gc.idx) + (hedged(gc.k) ? " in dollars, and your fund is hedged" : " in shekels") : "");
@@ -903,8 +874,7 @@ function yearBars(ys, y, sel) {
 }
 function potLines(x) { return POTS.map(function (p) { return "<div class='pl'><span>" + p.name + "</span><b>" + (x.d ? chg(x.d[p.id]) : "") + "</b><span class='mute'>" + fmt(x.v[p.id]) + "</span></div>"; }).join(""); }
 function renderMonths() {
-  var s = series(), r = s[s.length - 1]; head("Months", s.length ? "Tap a bar to see that month" : "Nothing here yet");
-  var now = monAdd(todayKey().slice(0, 7), -1), h = !r || r.m < now ? "<div style='padding:0 12px 12px'><button class='btn wide' data-m='" + now + "'>Fill in " + monName(now) + "</button></div>" : "";
+  var s = series(), r = s[s.length - 1]; var h = ""; renderTop(r);
   if (r) {
     var x = s.filter(function (q) { return q.m === selB; })[0] || r, y = x.m.slice(0, 4), ys = s.filter(function (q) { return q.m.slice(0, 4) === y; }), a = ys[0], z = ys[ys.length - 1], grew = z.all - a.all + (a.dAll || 0);
     var near = function (d) { var l = s.filter(function (q) { return +q.m.slice(0, 4) === +y + d; }); return l.length ? (l.filter(function (q) { return q.m.slice(5) === x.m.slice(5); })[0] || l[d < 0 ? l.length - 1 : 0]).m : ""; }, yb = function (d, t) { var m = near(d); return "<button class='ico' data-bar='" + m + "' aria-label='" + t + "'" + (m ? "" : " disabled") + ">" + ARR(d) + "</button>"; };
@@ -1544,7 +1514,7 @@ function slipMonth(page) {
 /* ---------- Settings ---------- */
 function renderSettings() {
   var P = pref(), th = lsRaw("gb-theme") || "night"; head("Settings", "");
-  $("goalState").textContent = P.goal ? fmt(P.goal) + " ₪" : "No goal yet"; $("goal").value = P.goal ? P.goal.toLocaleString("en-US") : ""; $("leaf").value = P.leaf.toLocaleString("en-US");
+  $("goalState").textContent = P.goal ? fmt(P.goal) + " ₪" : "No goal yet"; $("goal").value = P.goal ? P.goal.toLocaleString("en-US") : "";
   $("impState").textContent = tx.length ? "Last file " + dayText(mmLast()) : nums.length ? "MoneyManager not added yet" : "Bring in your history";
   var d0 = P.askDay || 1, o0 = ""; for (var i0 = 1; i0 <= 28; i0++) o0 += "<option" + (i0 === d0 ? " selected" : "") + ">" + i0 + "</option>";
   $("dues").innerHTML = "<label class='fld'><span>Day of the month<br><span class='s mute'>All numbers at once, about the month before</span></span><select id='askDay'>" + o0 + "</select></label>"; $("askState").textContent = "Day " + d0;
@@ -1553,7 +1523,7 @@ function renderSettings() {
   $("themeState").textContent = { night: "Night", day: "Day", auto: "Auto" }[th]; $("themeSeg").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.th === th)); });
 }
 $("goal").addEventListener("change", function () { var v = $("goal").value.trim() ? parseAmt($("goal").value) : 0; if (v == null || v < 0) { toast("Type a number, or leave it empty"); renderSettings(); return; } setPref({ goal: v }); });
-$("leaf").addEventListener("change", function () { var v = parseAmt($("leaf").value); if (!v || v < 100) { toast("Use 100 or more"); renderSettings(); return; } lastLeaves = null; setPref({ leaf: v }); });
+
 $("dues").addEventListener("change", function () { setPref({ askDay: +$("askDay").value }); });
 $("pays").addEventListener("click", function (e) { var b = e.target.closest("[data-pay],[data-new]"); if (b) openPay(b.dataset.pay, b.dataset.new); });
 function openPay(id, kind) {
@@ -1612,8 +1582,8 @@ function newer(reg) {
 
 /* ---------- Start ---------- */
 (function start() {
-  var t = lsGet("gb-tab", "garden"); setView(VIEWS.indexOf(t) >= 0 ? t : "garden"); paintTheme();
-  try { if (sessionStorage.getItem("gb-signedout")) { sessionStorage.removeItem("gb-signedout"); toast("Signed out. Your garden is safe in your account."); } } catch (e) {}
+  setView(homeTab()); paintTheme();
+  try { if (sessionStorage.getItem("gb-signedout")) { sessionStorage.removeItem("gb-signedout"); toast("Signed out. Your numbers are safe in your account."); } } catch (e) {}
   startSync();
   if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").then(newer).catch(function () {});
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { renderAll(); paintSync(); } });

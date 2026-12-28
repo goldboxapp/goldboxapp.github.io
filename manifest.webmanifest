@@ -1,7 +1,7 @@
 {
   "name": "Goldbox",
   "short_name": "Goldbox",
-  "description": "A private garden that grows with your money.",
+  "description": "A private place to see where your money stands.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
