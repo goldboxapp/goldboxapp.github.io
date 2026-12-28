@@ -1838,7 +1838,7 @@ function renderSlip() {
     h += pane("cant", "<div class='card'><p>These need your contract or your own notes:</p><ul class='nc'><li>Whether your base salary, hours, overtime and travel are what you agreed</li><li>Whether the pay for Shabbat hours is right. Only the hours are compared</li><li>Whether vacation days, sick days and recreation pay are counted right</li><li>Whether the right part of your pay counts for pension</li><li>Whether your credit points are the ones you're entitled to</li><li>Whether the pension fund received the money. Its own site shows that</li></ul></div>");
     var trail = payTrail(), n = slips.filter(function (x) { return x.id <= m; }).length;
     h += pane("cuts", paySplit(s) + tiles([slipTime(m) && tile("time", "months", count(Math.min(12, n), "payslip")), trail.length > 1 && tile("base", "investments", fmt(trail[trail.length - 1].b)), tile("nums", "slip", "As on the payslip")]));
-    h += pane("nums", (s.cuts && s.cuts.length ? "<div class='card'><h3 class='gh' style='margin-top:0'>Everything taken off</h3>" + s.cuts.map(function (q) { return line("<bdi>" + esc(q.n) + "</bdi>", "<b>" + fmt(q.v) + "</b>"); }).join("") + "</div>" : "") + SLIP.map(function (g) { var l = g.f.filter(function (f) { return v[f[0]] != null; }); return l.length ? "<div class='card'><h3 class='gh' style='margin-top:0'>" + g.t + "</h3>" + l.map(function (f) { return line(f[1], "<b>" + slipVal(f, v[f[0]]) + "</b>", "<bdi>" + f[2] + "</bdi>"); }).join("") + "</div>" : ""; }).join(""));
+    h += pane("nums", (s.cuts && s.cuts.length ? "<div class='card'><h3 class='gh' style='margin-top:0'>Everything taken off</h3>" + linesOf(s, "cuts").map(function (q) { return line("<bdi>" + esc(q.n) + "</bdi>", "<b>" + fmt(q.v) + "</b>"); }).join("") + "</div>" : "") + SLIP.map(function (g) { var l = g.f.filter(function (f) { return v[f[0]] != null; }); return l.length ? "<div class='card'><h3 class='gh' style='margin-top:0'>" + g.t + "</h3>" + l.map(function (f) { return line(f[1], "<b>" + slipVal(f, v[f[0]]) + "</b>", "<bdi>" + f[2] + "</bdi>"); }).join("") + "</div>" : ""; }).join(""));
     h += pane("time", slipTime(m)) + pane("base", payFold()) + attCard(m) + pane("off", offPart(m, v));
     h += "<div" + (PANES[slipP] || slipP === "hours" ? " hidden" : "") + "><div style='display:flex;gap:10px;padding:4px 12px 16px'><button class='btn line' data-type style='flex:1'>Edit numbers</button><div style='flex:1'>" + pick("Add files", true) + "</div></div><p id='slipMsg' role='status' style='padding:0 20px 12px' hidden></p></div>";
   }
@@ -1866,8 +1866,8 @@ function paySplit(s) {
   var l = [["Paid to your bank", v.net, "mint", "wallet"], ["Income tax", v.tax || 0, "coral", "tax"], ["National Insurance and health", sum(["ni", "health"]), "pension", "shield"], ["Pension and study fund", sum(["penE", "studyE"]), "crypto", "pension"], ["Other", sum(["other"]), "mute", "tag"]]; known = l.reduce(function (t, x) { return t + x[1]; }, 0);
   if (v.gross - known > 2) l[4][1] += v.gross - known; l = l.filter(function (x) { return x[1] > .5; }); var tot = l.reduce(function (t, x) { return t + x[1]; }, 0) || 1;
   var h = "<div class='card'><div class='row'><h2 class='st'>Where your pay went</h2><b style='white-space:nowrap'>" + fmt(v.gross) + "</b></div><div class='pie' aria-hidden='true'>" + l.map(function (x) { return "<i style='flex:" + (hidden ? 1 : (x[1] / tot).toFixed(4)) + ";background:var(--" + x[2] + ")'></i>"; }).join("") + "</div>" + l.map(function (x) { return "<div class='pr'><i class='sw' style='background:var(--" + x[2] + ")'></i>" + gl(x[3]) + "<span>" + x[0] + "</span><b>" + fmt(x[1]) + "</b><small>" + (hidden ? "" : Math.round(x[1] / tot * 100) + "%") + "</small></div>"; }).join("") + "</div>";
-  var p = s.lines && s.lines.length ? s.lines.map(function (q) { return [esc(q.n), q.v]; }) : [["Base salary", v.base], ["Overtime", o.pay], ["Travel", v.travel], ["Phone allowance", v.phone], ["Bonus", v.bonus], ["Recreation pay", v.recre], ["Taxable benefits", v.perks]].filter(function (q) { return q[1]; }), mx = Math.max.apply(null, p.map(function (q) { return Math.abs(q[1]); }).concat(1));
-  return h + (p.length ? "<div class='card'><h2 class='st' style='margin-bottom:4px'>What it is made of</h2>" + p.map(function (q) { return "<div style='padding:8px 0'><div class='row'><span dir='auto'><bdi>" + q[0] + "</bdi></span><b style='white-space:nowrap'>" + fmt(q[1]) + "</b></div>" + (hidden ? "" : "<div class='track'><i style='width:" + (Math.abs(q[1]) / mx * 100).toFixed(1) + "%'></i></div>") + "</div>"; }).join("") + "</div>" : "");
+  var p = s.lines && s.lines.length ? linesOf(s, "lines").map(function (q) { return [esc(q.n), q.v]; }) : [["Base salary", v.base], ["Overtime", o.pay], ["Travel", v.travel], ["Phone allowance", v.phone], ["Bonus", v.bonus], ["Recreation pay", v.recre], ["Taxable benefits", v.perks]].filter(function (q) { return q[1]; }), mx = Math.max.apply(null, p.map(function (q) { return Math.abs(q[1]); }).concat(1));
+  return h + (p.length ? "<div class='card'><h2 class='st' style='margin-bottom:4px'>What it is made of</h2>" + (noNames(s.lines) ? "<p class='s mute' style='margin-bottom:4px'>The names weren't read right. Add this payslip again to get them.</p>" : "") + p.map(function (q) { return "<div style='padding:8px 0'><div class='row'><span dir='auto'><bdi>" + q[0] + "</bdi></span><b style='white-space:nowrap'>" + fmt(q[1]) + "</b></div>" + (hidden ? "" : "<div class='track'><i style='width:" + (Math.abs(q[1]) / mx * 100).toFixed(1) + "%'></i></div>") + "</div>"; }).join("") + "</div>" : "");
 }
 /* vacation and sick days */
 var OFF = [["vacLeft", "Vacation left", "sun"], ["vacAdd", "Vacation added", "in"], ["vacUsed", "Vacation used", "plane"], ["sickLeft", "Sick days left", "heart"], ["sickAdd", "Sick days added", "in"], ["sickUsed", "Sick days used", "out"]];
@@ -1981,7 +1981,7 @@ function readFiles(files, m, say, att) {
       if (one && q.kind !== "att" && (q.kind || !att) && q.g) { st.rows = null; say(""); openSlip(q.g.m || m, q.g); return; }
       if (one && !q.a) { st.rows = null; say(""); slipReport(q.words, "No days with hours were found in this file. "); return; }
       if (!q.kind || (q.kind === "att" && !q.a)) { st.bad.push([f.name, q.kind ? "No days with hours were found. Add it by itself to see more." : "No days with hours were found."]); return; }
-      q.m = q.kind === "slip" ? q.g.m : q.a.id; if (q.kind === "att" && !q.a.year) q.ask = true; if (q.kind === "att" && attOf(q.m) && oldCopy(attOf(q.m))) q.rep = true; /* the new reading is better */ if (sameAs(q)) { var old = q.kind === "att" && attOf(q.m); if (old && old.std == null && q.a.std != null) put("att", Object.assign(clean(old), { std: q.a.std })); st.same++; return; } /* reports saved before version 42 lack the standard hours */
+      q.m = q.kind === "slip" ? q.g.m : q.a.id; if (q.kind === "att" && !q.a.year) q.ask = true; if (q.kind === "att" && attOf(q.m) && oldCopy(attOf(q.m))) q.rep = true; /* the new reading is better */ var was = q.kind === "slip" && slipOf(q.m); if (was && (noNames(was.lines) || noNames(was.cuts))) q.rep = true; /* so are its names */ else if (sameAs(q)) { var old = q.kind === "att" && attOf(q.m); if (old && old.std == null && q.a.std != null) put("att", Object.assign(clean(old), { std: q.a.std })); st.same++; return; } /* reports saved before version 42 lack the standard hours */
       if (q.kind === "att" && !q.ask && !attOf(q.m)) { keepAtt(q, st); return; } st.rows.push(q);
     }).catch(function (e) { st.bad.push([f.name, e && e.say ? (att ? e.say.replace("Use “Type the numbers”, or the PDF your employer sent.", "Ask for the report as Excel or as a PDF with text.") : e.say) : "This file couldn't be read."]); }).then(step);
   };
@@ -2069,13 +2069,15 @@ function cells(items) {
     r.l.forEach(function (q) { var num = /^[\s\d.,%+-]+$/.test(q.s); if (c && !(num !== c.num && (q.cut || AMT.test(num ? q.s : c.l[c.l.length - 1].s))) && q.x - (c.x + c.w) < q.h * (num === c.num ? .45 : .2) && !(num && c.num && /\s$|^\s/.test(c.l[c.l.length - 1].s + "|" + q.s))) { c.l.push(q); c.w = Math.max(c.w, q.x + q.w - c.x); if (!num) c.num = false; } else out.push(c = { x: q.x, y: q.y, w: q.w, h: q.h, l: [q], num: num }); });
   });
   out.forEach(function (c) {
-    var a = c.l.map(function (q) { return q.s; }), t = a.join(""); c.s = t; c.r = a.slice().reverse().join(""); delete c.l;
+    var a = c.l.map(function (q) { return q.s; }), t = a.join(""); c.s = t; c.r = a.slice().reverse().join("");
+    /* for names only: the same text with a space wherever the page shows one, from the left (e) and from the right (z) */
+    var gap = c.l.map(function (q, i) { var o = c.l[i - 1]; return o && q.x - o.x - o.w > Math.max(1, q.h * .15) ? " " : ""; }); c.it = a; c.e = a.map(function (x, i) { return gap[i] + x; }).join(""); c.z = a.map(function (x, i) { return x + gap[i]; }).reverse().join(""); delete c.l;
     var z = /^([+-]?)(\d{1,3}(?:,\d{3})+|\d+|(?=\.\d))(\.\d+)?(-?)$/.exec(t.replace(/[₪\s%]/g, "")); if (z && /%/.test(t)) c.pc = true; if (z) c.n = +((z[2].replace(/,/g, "") || "0") + (z[3] || "")) * (z[1] === "-" || z[4] ? -1 : 1);
   });
   var byRow = {}, more = []; out.forEach(function (c) { if (c.n == null) { var k = Math.round(c.y); (byRow[k] = byRow[k] || []).push(c); } });
   Object.keys(byRow).forEach(function (k) {
     var l = byRow[k].sort(function (a, b) { return a.x - b.x; });
-    l.forEach(function (a, i) { var g = [a]; for (var j = i + 1; j < l.length && j < i + 5; j++) { var b = l[j], e = g[g.length - 1], gap = b.x - e.x - e.w; if (gap > 1.1 * Math.max(a.h, 6) || out.some(function (q) { return q.n != null && Math.abs(q.y - a.y) < 3 && q.x >= e.x + e.w - 1 && q.x < b.x; })) break; g.push(b); more.push({ x: a.x, y: a.y, w: b.x + b.w - a.x, h: a.h, s: g.map(function (c) { return c.s; }).join(" "), r: g.map(function (c) { return c.r; }).reverse().join(" "), joined: g.length }); } });
+    l.forEach(function (a, i) { var g = [a]; for (var j = i + 1; j < l.length && j < i + 5; j++) { var b = l[j], e = g[g.length - 1], gap = b.x - e.x - e.w; if (gap > 1.1 * Math.max(a.h, 6) || out.some(function (q) { return q.n != null && Math.abs(q.y - a.y) < 3 && q.x >= e.x + e.w - 1 && q.x < b.x; })) break; g.push(b); more.push({ x: a.x, y: a.y, w: b.x + b.w - a.x, h: a.h, s: g.map(function (c) { return c.s; }).join(" "), r: g.map(function (c) { return c.r; }).reverse().join(" "), e: g.map(function (c) { return c.e; }).join(" "), z: g.map(function (c) { return c.z; }).reverse().join(" "), joined: g.length }); } });
   });
   return out.concat(more);
 }
@@ -2123,7 +2125,17 @@ function runOf(page, total) {
   });
   if (!best) return null;
   var far = function (c, q) { return c.x >= q.x + q.w - 2 ? c.x - q.x : 1000 + q.x - c.x; }; /* Hebrew: the name is to the right of its amount */
-  var out = best.map(function (q) { var w = page.filter(function (c) { return c.n == null && Math.abs(c.y - q.y) < 4 && /[א-תa-zA-Z]{2}/.test(c.s); }).sort(function (a, b) { return far(a, q) - far(b, q); })[0]; if (w) page.forEach(function (c) { if (c.joined && Math.abs(c.y - w.y) < 2 && Math.abs(c.x + c.w - w.x - w.w) < 2 && c.w > w.w) w = c; if (c.joined && c.x <= w.x + 1 && c.x + c.w >= w.x + w.w - 1 && c.w > w.w) w = c; }); var nm = w && readable(w).slice(0, 60); if (w && !/1[25][50]/.test(nm)) [125, 150].forEach(function (R) { if (rateRows(page, R).some(function (o) { return Math.abs(o.y - q.y) < 4; })) nm += " " + R + "%"; }); return w ? { n: nm, v: q.n } : null; });
+  var row = function (q) { return page.filter(function (c) { return c.n == null && Math.abs(c.y - q.y) < 4 && /[א-תa-zA-Z]{2}/.test(c.s); }); }, seen = {};
+  best.forEach(function (q) { var once = {}; row(q).forEach(function (c) { if (!c.joined && !once[c.s]) { once[c.s] = 1; seen[c.s] = (seen[c.s] || 0) + 1; } }); });
+  var note = function (c) { return seen[c.s] > 2 || seen[c.s] > 1 && seen[c.s] === best.length; }; /* the same text on every row is a remark or a department, not a name */
+  var out = best.map(function (q) {
+    var all = row(q), notes = all.filter(function (c) { return !c.joined && note(c); }), free = function (c) { return !notes.some(function (o) { return o.x < c.x + c.w - 1 && o.x + o.w > c.x + 1; }); }, l = all.filter(free);
+    var under = function (c) { return page.some(function (t) { return !t.joined && t.n == null && t.y < q.y - 4 && q.y - t.y < 260 && Math.abs(t.x + t.w - c.x - c.w) < 8 && says(t).some(function (x) { return /^תי?אור(ה?תשלום|רכיב)?$/.test(x); }); }) ? 0 : 1; }; /* a column headed "description" has the names */
+    var w = l.sort(function (a, b) { return under(a) - under(b) || far(a, q) - far(b, q); })[0]; if (!w) return null;
+    l.forEach(function (c) { if (c.joined && Math.abs(c.y - w.y) < 2 && Math.abs(c.x + c.w - w.x - w.w) < 2 && c.w > w.w) w = c; if (c.joined && c.x <= w.x + 1 && c.x + c.w >= w.x + w.w - 1 && c.w > w.w) w = c; });
+    var nm = readable(w, back(page)).slice(0, 60); if (!/1[25][50]/.test(nm)) [125, 150].forEach(function (R) { if (rateRows(page, R).some(function (o) { return Math.abs(o.y - q.y) < 4; })) nm += " " + R + "%"; });
+    return { n: nm, v: q.n };
+  });
   return out.every(Boolean) ? out : null;
 }
 /* a pay line often shows a quantity before its amount. The lines that add up know which is which */
@@ -2137,9 +2149,31 @@ function fromLines(v, l) {
 }
 function tail(t) { return (t.match(/[ךםןףץ](?![א-ת])/g) || []).length - 2 * (t.match(/(^|[^א-ת])[ךםןףץ]/g) || []).length; }
 /* a final letter (ך ם ן ף ץ) at the start of a word means the text is stored backwards */
-function readable(c) {
-  var s = c.joined && /[א-ת]/.test(c.s) ? (function () { var a = c.s, z = c.r; return tail(flip(a)) > tail(z) ? flip(a) : z; })() : c.s.trim(), score = function (t) { return (t.match(/[ךםןףץ](?![א-ת])/g) || []).length - 2 * (t.match(/(^|[^א-ת])[ךםןףץ]/g) || []).length; }, b = flip(s).replace(/[\d.,]+/g, flip), known = function (t) { return Object.keys(FIND).some(function (k) { return FIND[k].some(function (re) { return re.test(bare(t)); }); }) ? 5 : 0; };
-  return known(b) + score(b) > known(s) + score(s) ? b : s;
+/* common payslip words. They tell whether a file stores its Hebrew backwards */
+var COMMON = /^(של|מס|הכנסה|ביטוח|לאומי|שכר|נטו|ברוטו|תשלומים|לתשלום|תשלום|עבודה|שעות|נוספות|ימי|חופשה|מחלה|מעסיק|עובד|נסיעות|נסיעה|פנסיה|בריאות|תלוש|חודש|משכורת|בסיס|יסוד|השתלמות|ניכויים|תוספת|החזר|אחזקת|טלפון|שבת|הפסקות|השעות|המדווחות|כולל|כוללות|הבראה|בונוס|מענק|שווי|ארוחות|הפרש|הפרשים)$/;
+function named(t) { return Object.keys(FIND).some(function (k) { return FIND[k].some(function (re) { return re.test(bare(t)); }); }) ? 5 : 0; }
+/* how much a text looks like a name written the right way round */
+function nameFit(t) { return named(t) + 2 * common(t) + tail(t); }
+function common(t) { return (t.match(/[א-ת]+/g) || []).filter(function (w) { return COMMON.test(w); }).length; }
+function back(page) {
+  if (page.back == null) { var n = 0; page.forEach(function (c) { if (c.n == null && !c.joined) (c.it || [c.s]).forEach(function (t) { if (/[א-ת]{2}/.test(t)) n += common(flip(t)) - common(t) + (tail(flip(t)) - tail(t)) / 2; }); }); page.back = n > 0; }
+  return page.back;
+}
+/* a name the way it's read: words from the right, each turned over if the file stores them backwards */
+function readable(c, bk) {
+  var turn = function (t) { return flip(t).replace(/[\d.,]+/g, flip); }, tidy = function (t) { return t.replace(/\s+/g, " ").trim(); }, e = tidy(c.e || c.s), z = tidy(c.z || c.r || c.s);
+  if (!/[א-ת]/.test(e)) return e;
+  return (bk ? [turn(e), z, e] : [z, e, turn(e)]).reduce(function (a, b) { return nameFit(b) > nameFit(a) ? b : a; });
+}
+/* the lines kept with a payslip, with names that can be read. Before version 68 a remark printed on every row could be saved as the name of them all, and names could be backwards. The saved copy isn't touched */
+function noNames(l) { return !!l && l.length > 1 && l.every(function (q) { return q.n === l[0].n; }); }
+function linesOf(s, k) {
+  var l = s[k] || [], v = s.v, F = k === "lines" ? ["base", "travel", "phone", "bonus", "recre", "perks", "p125", "p150", "p150s", "p200", "ot", "lack"] : ["tax", "ni", "health", "penE", "studyE", "other", "lack"];
+  if (!noNames(l)) return l.map(function (q) { var t = q.n.replace(/[א-ת]+(?:["'״][א-ת]+)*/g, flip), all = flip(q.n).replace(/[\d.,]+/g, flip); return { n: [t, all].reduce(function (a, b) { return nameFit(b) > nameFit(a) ? b : a; }, q.n), v: q.v }; });
+  return l.map(function (q) {
+    var i = F.filter(function (f) { return v[f] != null && v[f] !== 0 && Math.abs(Math.abs(v[f]) - Math.abs(q.v)) <= .01; })[0], f = i && SLIPF.filter(function (x) { return x[0] === i; })[0]; if (f) F.splice(F.indexOf(i), 1);
+    return { n: f ? f[1] : k === "lines" && overtime(v).pay && Math.abs(overtime(v).pay - q.v) <= 1 ? "Overtime" : "Name not read", v: q.v };
+  });
 }
 var SMALL = { lackH: 200, h125: 200, h150: 200, h150s: 200, h200: 200, job: 200, days: 31, hours: 400, years: 60, otH: 200, vacAdd: 60, vacUsed: 60, vacLeft: 300, sickAdd: 60, sickUsed: 60, sickLeft: 400, rate: 50 };
 var LEAST = { vacUsed: -60, sickUsed: -60, days: .5, hours: 10, base: 1000 };
@@ -2362,7 +2396,7 @@ function owedAll() {
 function owedText(o) { return o.v ? (o.spec ? "about " : "") + fmt(o.v) : o.h ? inWords(o.h) + " of regular pay" : "amount not known yet"; }
 /* is it on the payslip it was promised for: a line named for it, a line of the same amount, or the pay at 200% */
 function checkOwed(m, v, add) {
-  var L = ((slipOf(m) || {}).lines || []).map(function (q) { return { v: q.v, named: /בחירות|הפרש/.test(q.n) }; }); if (v.p200) L.push({ v: v.p200, named: true });
+  var L = (slipOf(m) ? linesOf(slipOf(m), "lines") : []).map(function (q) { return { v: q.v, named: /בחירות|הפרש/.test(q.n) }; }); if (v.p200) L.push({ v: v.p200, named: true });
   owedAll().filter(function (o) { return o.due === m; }).forEach(function (o) {
     var id = "owed-" + o.id, t = esc(o.t); if (o.done) return add(id, "ok", "Paid: " + t, "You marked it as paid.");
     if (!o.v) return add(id, "skip", "Money owed for " + t, "Needs the hours of that day and your base salary.");
