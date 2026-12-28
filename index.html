@@ -2347,14 +2347,14 @@ function renderSlip() {
     if (PANES[slipP] !== "hours" && ["hours", "all", "fav"].indexOf(slipP) < 0) slipP = "look";
     slipHead(m); $("slipBox").innerHTML = punchHtml() + "<button class='lsay' data-key='look'><span>Add the payslip for " + monName(m) + "<small>It is checked at once</small></span>" + gl("slip") + "</button>" + takenLines([]);
     $("slipKeys").innerHTML = key("cuts", "Your pay", null, "wallet") + key("hours", "Hours", attOf(m) ? hm(workH(attOf(m))) : "Add a report", "hours") + key("off", "Days off", null, "sun") + key("look", "Checks", "Add a payslip", "slip");
-    h += pane("look", askPay() + bigSay(all) + "<div class='card' style='padding:20px 16px'><h2 class='st'>" + monName(m, true) + " isn't here yet</h2><p class='mute' style='margin:6px 0 16px'>Choose payslips and attendance reports, many at once if you like. They're read on this device, and only the numbers are saved.</p>" + pick("Add files") + "<button class='btn line wide' data-type style='margin-top:10px'>Type the numbers</button><p id='slipMsg' role='status' style='margin-top:12px' hidden></p></div>" + tiles([allTile, good && tile("fav", "gift", count(good, "month")), planTile()]));
+    h += pane("look", (tracked().length ? "" : planCard()) + askPay() + bigSay(all) + "<div class='card' style='padding:20px 16px'><h2 class='st'>" + monName(m, true) + " isn't here yet</h2><p class='mute' style='margin:6px 0 16px'>Choose payslips and attendance reports, many at once if you like. They're read on this device, and only the numbers are saved.</p>" + pick("Add files") + "<button class='btn line wide' data-type style='margin-top:10px'>Type the numbers</button><p id='slipMsg' role='status' style='margin-top:12px' hidden></p></div>" + tiles([allTile, good && tile("fav", "gift", count(good, "month")), planTile()]));
     h += pane("all", bigCard(all)) + pane("fav", bigCard(all, true)) + attCard(m);
   } else {
     var c = checkSlip(m), of = function (k) { return c.filter(function (x) { return x.s === k; }); }, bad = c.filter(against), plus = of("look").filter(function (x) { return favor(x); }), ok = of("ok").length, sk = of("skip").length, v = s.v;
     var ckRow = function (x) { return "<button class='lk' data-ck='" + x.id + "' data-s='look'>" + (against(x) ? mark("look") : "") + "<span>" + x.t + (x.g ? "<small>" + x.g + "</small>" : "") + "</span><i class='go'>" + ARR(1) + "</i></button>"; };
     if (slipP === "off" && !offHas(v)) slipP = "look"; if (slipP === "base" && payTrail().length < 2) slipP = "cuts";
     slipHead(m); slipFace(m, s, c, bad);
-    h += pane("look", askPay() + bigSay(all) + "<div class='card verdict' data-v='" + (bad.length ? "look" : ok ? "ok" : "skip") + "'>" +
+    h += pane("look", (tracked().length ? "" : planCard()) + askPay() + bigSay(all) + "<div class='card verdict' data-v='" + (bad.length ? "look" : ok ? "ok" : "skip") + "'>" +
       bad.map(ckRow).join("") + (ok + sk ? "<div class='oks'" + (bad.length ? " style='border-top:1px solid var(--line)'" : "") + ">" + of("ok").concat(of("skip")).map(function (x) { return "<button data-ck='" + x.id + "' data-s='" + x.s + "'>" + mark(x.s) + ckName(x) + "</button>"; }).join("") + "</div>" : "") + "</div>" + owedNote(m) + payFill(m, v) +
       tiles([allTile, (plus.length || good) && tile("fav", "gift", count(plus.length || good, plus.length ? "thing" : "month")), tile("cant", "tag", "Yours to check"), planTile()]));
     h += pane("all", bigCard(all)) + pane("fav", (plus.length ? "<div class='card'><b>In " + monName(m) + "</b>" + plus.map(ckRow).join("") + "</div>" : "") + bigCard(all, true));
@@ -3387,11 +3387,21 @@ function planWeek() { var t = todayKey(), w = sunOf(t), n = dayAdd(w, 7), has = 
 function shiftsIn(D) { return Object.keys(D).filter(function (d) { return !D[d].x; }).length; }
 function planSay() { var w = sunOf(todayKey()), o = plans.filter(function (q) { return q.id === w; })[0], n = plans.filter(function (q) { return q.id === dayAdd(w, 7); })[0]; return n ? count(shiftsIn(n.d), "shift") + " next week" : o ? count(shiftsIn(o.d), "shift") + " this week" : "None yet"; }
 /* the way in before anything is tracked */
-function planTile() { return !tracked().length && "<button data-week='" + planWeek() + "'>" + gl("flag") + "<span>Planned shifts<small>Add your week, and see what it brings</small></span></button>" + awayTile(); }
+function planTile() { return !tracked().length && awayTile(); }
+/* the week that is missing, in one tap: the button takes the link out of what was copied. */
 function planCard() {
-  var t = todayKey(), n = dayAdd(sunOf(t), 7); if (dow(t) < 4 || !plans.length || plans.some(function (o) { return o.id === n; })) return "";
-  return "<div class='card'><h2 class='st'>Did next week's shifts arrive?</h2><p class='s mute'>Share work's message to Goldbox, or paste its link here.</p><button class='btn wide' data-week='" + n + "' style='margin-top:12px'>Add next week's shifts</button></div>";
+  var t = todayKey(), next = dow(t) >= 4, w = dayAdd(sunOf(t), next ? 7 : 0); if (plans.some(function (o) { return o.id === w; })) return "";
+  return "<div class='card' id='planAsk'><h2 class='st'>" + (next ? "Next" : "This") + " week's shifts</h2><p class='s mute'>Copy work's message, then tap the button. Goldbox finds the link in it.</p><button class='btn wide' data-copied style='margin-top:12px'>Add " + (next ? "next" : "this") + " week's shifts</button><button type='button' class='lk2' data-week='" + w + "'>Type or paste them</button></div>";
 }
+/* reads what was copied. The first time the phone asks if Goldbox may. When it may not, the box to paste in is there */
+function takeCopied() {
+  var c = navigator.clipboard, end = function (x, why) {
+    openWeek(planWeek()); var a = $("weekA"), l = $("weekL"); if (x && shiftLink(x)) { l.value = (/https:\S+/.exec(x) || [""])[0]; $("weekF").dispatchEvent(new CustomEvent("link", { detail: x })); return; }
+    a.className = "s bad"; a.textContent = why; l.focus();
+  }, no = "Goldbox can't see what you copied. Hold the box above and choose Paste.";
+  if (!c || !c.readText) { end("", no); return; } c.readText().then(function (x) { end(x, "There is no link with shifts in what you copied. Copy work's message and try again."); }, function () { end("", no); });
+}
+document.addEventListener("click", function (e) { if (e.target.closest("[data-copied]")) takeCopied(); });
 /* days you won't work, today and later: sick, vacation or other. Kept in shifts, so the plan and its link stay as they are. Only the kind of day is kept */
 function awayTile() { var n = shifts.filter(function (o) { return o.x && o.id >= todayKey(); }).length; return "<button data-away>" + gl("sun") + "<span>Not working?<small>" + (n ? count(n, "day") + " off from today" : "Sick, vacation or another day off") + "</small></span></button>"; }
 function openAway() {
