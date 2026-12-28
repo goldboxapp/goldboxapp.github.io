@@ -562,12 +562,16 @@ function cellVal(a, x) { var n = cell(a, x); return n && n[a.f] != null ? n[a.f]
    A sheet holds zeros for the months before a pot began, so a count of 0 is not a beginning */
 function opening(pot) {
   var l = nums.filter(function (n) { return n.pot === pot; }).sort(function (p, q) { return p.m < q.m ? -1 : 1; });
+  /* deposits filled in from payslips for months before the pension was first counted: the big amount after them already holds them */
+  if (pot === "pension") { var c1 = l.filter(function (n) { return n.val > 0; })[0], pre = l.filter(function (n) { return n.paid > 0 && (!c1 || n.m <= c1.m); }).sort(function (a, b) { return b.paid - a.paid; }); if (pre.length > 1 && pre[0].paid > 5 * pre[1].paid) return pre[0].m; }
   var o = l.filter(function (n) { return n.paid; }).slice(0, 3).filter(function (o, i) {
     var had = l.filter(function (n) { return n.val > 0 && n.m <= o.m; }).pop(), then = l.filter(function (n) { return n.val != null && n.m > o.m; })[0]; if (!had) return !i;
     return o.paid > (i || !then ? .5 : .15) * had.val && (!then || Math.abs(then.val - had.val - o.paid) > Math.abs(then.val - had.val));
   })[0];
   return o ? o.m : "";
 }
+/* a deposit from before the pension was first written down is already in that first amount, so it never counts a second time */
+function inside(pot, m) { if (pot !== "pension") return false; var op = opening(pot); return !!op && m < op && !nums.some(function (n) { return n.pot === pot && n.val > 0 && n.m < op; }); }
 function series() {
   var by = {}; nums.forEach(function (n) { by[n.id] = n; });
   var ms = nums.filter(function (n) { return n.val != null; }).map(function (n) { return monAdd(n.m, -1); }).sort(); if (!ms.length) return [];
@@ -578,7 +582,7 @@ function series() {
     POTS.forEach(function (p) {
       var n = by[m + "-" + p.id], c = by[monAdd(m, 1) + "-" + p.id]; if (c && c.val != null) { last[p.id] = c.val; r.has[p.id] = true; if (c.parts) r.parts = c.parts; }
       r.v[p.id] = last[p.id] || 0; r.all += r.v[p.id]; if (p.long) r.long += r.v[p.id];
-      if (n && n.paid) { if (open[p.id] === m) r.start[p.id] = n.paid; else r.paid[p.id] = n.paid; }
+      if (n && n.paid) { if (open[p.id] === m) r.start[p.id] = n.paid; else if (!(m < open[p.id] && inside(p.id, m))) r.paid[p.id] = n.paid; }
       else if (n && n.paid === 0) r.paid[p.id] = 0;
     });
     var pr = out[out.length - 1];
@@ -594,7 +598,7 @@ function series() {
 /* all you ever paid in, and what came on top: the same sum as in the sheet */
 function lifetime(pot) {
   var paid = 0, val = null, vm = "", l = nums.filter(function (n) { return n.pot === pot; }), one = l.filter(function (n) { return n.val > 0; }).sort(function (a, b) { return a.m < b.m ? -1 : 1; })[0], had = 0;
-  l.forEach(function (n) { paid += n.paid || 0; if (n.val != null && n.m > vm) { vm = n.m; val = n.val; } });
+  l.forEach(function (n) { if (n.paid && !inside(pot, n.m)) paid += n.paid; if (n.val != null && n.m > vm) { vm = n.m; val = n.val; } });
   /* a first count that no paid-in amount accounts for was already there, and isn't growth */
   if (one && paid && !opening(pot)) { had = one.val; paid += had; }
   return { paid: paid, val: val || 0, grow: (val || 0) - paid, had: had };
@@ -863,13 +867,50 @@ function openPot(id) {
   if (l12.length > 1) h += monthBars(l12, function (x) { return x.v[id]; }, "var(--" + id + ")", id);
   if (p.paid && L.paid) h += "<div style='margin-top:16px'><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>" + (id === "pension" ? "You and your work paid in" : "You moved in, all together") + (L.had ? "<span class='s mute' style='display:block'>With " + fmt(L.had) + " that was there when you started</span>" : "") + "</span><b>" + fmt(L.paid) + "</b></div><div class='row' style='padding:10px 0;border-top:1px solid var(--line)'><span>Market growth on top</span><b>" + sgn(L.grow) + (hidden ? "" : " <span class='mute s'>" + (L.grow / L.paid * 100).toFixed(1) + "%</span>") + "</b></div></div>";
   var gc = p.paid ? compare(id) : null; if (gc) h += line("Grew since " + monName(gc.from, true), "<b>" + pc(gc.mine) + "</b>", gc.idx != null ? "The " + idxName(gc.k) + " made " + pc(gc.idx) + (hedged(gc.k) ? " in dollars, and this money is hedged" : " in shekels" + (id === "pension" ? ", with the dollar in it. Your pension isn't hedged" : "")) : "");
+  var pb = id === "pension" && opening(id); if (pb) h += "<button class='row ln' style='width:100%;min-height:58px;text-align:left' id='penOld'><span style='flex:1'>Before " + monName(pb, true) + "<span class='s mute' style='display:block'>How the first amount built up</span></span><b>" + fmt(numAt(pb, id).paid) + "</b><span class='go'>" + ARR(1) + "</span></button>";
   if (id === "crypto") h += coinHtml(s);
   if (id === "investments") h += unitCheck(r);
   if (id === "bank" && r && r.parts) h += "<div style='margin-top:14px'>" + PARTS.map(function (q) { return line(q.name, "<b>" + fmt(r.parts[q.id]) + "</b>", q.id === "fund" ? "Your emergency money" : "What you spend from"); }).join("") + "</div>";
   if (s.length > 1) h += "<div style='margin-top:" + (p.paid && L.paid ? 8 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { return monthRow(x, id, fmt(x.v[id]), x.d ? diff(x.d[id]) + inOut(x, id) : ""); }).join(""), { cls: "in" }) + "</div>";
   h += "<button class='btn wide' id='potEdit' style='margin-top:14px'>Update " + p.name.toLowerCase() + "</button>";
   openDlg(h);
+  if ($("penOld")) $("penOld").addEventListener("click", openBefore);
   $("potEdit").addEventListener("click", function () { var t = todayKey(), m = t.slice(0, 7), back = +t.slice(8) <= 15 ? monAdd(m, -1) : m; /* early in a month you are still filling in the one before */ askNext(ASKS.filter(function (a) { return a.pot === id; }).map(function (a) { return { a: a, m: back }; })); });
+}
+
+/* ---------- The pension before it was written down ----------
+   The first amount ever noted is what the pension held by then. This takes it apart again: what the payslips since the job began say was paid in,
+   and the rest between what was there before and growth, as if the pension had followed its index. Worked out each time and never saved, so no total changes.
+   sets.main.job = the month the job began, "2023-10"; else the first payslip. A month without a payslip takes the amount of the nearest one, and says so */
+function penBefore() {
+  var op = opening("pension"); if (!op) return null; var had = function (s) { return s.v.penE != null || s.v.penR != null || s.v.sev != null; }, all = function (v) { return Math.round(((v.penE || 0) + (v.penR || 0) + (v.sev || 0)) * 100) / 100; };
+  var P = slips.filter(had).map(function (s) { return { m: s.id, v: all(s.v) }; }).sort(function (a, b) { return a.m < b.m ? -1 : 1; }), first = slips.map(function (s) { return s.id; }).sort()[0], from = pref().job || first, T = numAt(op, "pension").paid, o = { op: op, T: T, from: from, rows: [], put: 0, miss: 0 };
+  if (!from || from > op || !P.length) return o;
+  /* is a month's deposit noted in that month or the one after? The later months tell. After = the first amount can't hold its own month's yet */
+  var say = [0, 0]; P.forEach(function (x) { if (x.m <= op) return; [0, 1].forEach(function (k) { var n = numAt(monAdd(x.m, k), "pension"); if (n && n.paid && Math.abs(n.paid - x.v) <= 2) say[k]++; }); }); o.to = say[1] > say[0] ? monAdd(op, -1) : op;
+  for (var m = from; m <= o.to; m = monAdd(m, 1)) {
+    var x = P.filter(function (q) { return q.m === m; })[0], near = x || P.slice().sort(function (a, b) { return Math.abs(monDiff(a.m, m)) - Math.abs(monDiff(b.m, m)); })[0], read = !!slipOf(m); if (!x) o.miss++;
+    o.rows.push({ m: m, v: x ? x.v : near.v, est: !x, read: read }); o.put += x ? x.v : near.v;
+  }
+  o.put = Math.round(o.put * 100) / 100; o.rest = T - o.put; if (!o.rows.length || !market || o.rest < 0) return o;
+  var k = follows("pension"), i0 = k && idx(k, monAdd(from, -1)), E = k && idx(k, op), at = o.rows.map(function (q) { return k ? idx(k, q.m, true) : null; }); if (!i0 || !E || at.some(function (i) { return !i; })) return o;
+  var g = o.rows.reduce(function (t, q, i) { return t + q.v * (E / at[i] - 1); }, 0), S = (T - o.put - g) * i0 / E; o.k = k; o.start = Math.max(0, S); o.grow = o.rest - o.start; o.low = S < 0;
+  var f = o.low && g ? o.grow / g : 1; o.rows.forEach(function (q, i) { var I = idx(k, q.m); if (!I) return; q.bal = o.start * (o.low ? 1 : I / i0); for (var j = 0; j <= i; j++) q.bal += o.rows[j].v * (1 + (I / at[j] - 1) * f); }); return o;
+}
+function openBefore() {
+  var o = penBefore(); if (!o) return; var mon = monName(o.op, true), h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>Your pension before " + mon + "</div><h2 style='font-size:36px'>" + fmt(o.T) + "</h2></div>" + X + "</div><p class='mute' style='margin-top:6px'>That's the first amount you wrote down. It is still counted once, and nothing you saved is changed here.</p>";
+  var ms = slipMonths(true).filter(function (m) { return m <= o.op; }).reverse(); if (o.from && ms.indexOf(o.from) < 0) ms.push(o.from);
+  h += "<label class='fld' style='margin-top:8px'><span>You started this job in</span><select id='penJob'>" + (o.from ? "" : "<option value='' selected>Choose</option>") + ms.map(function (m) { return "<option value='" + m + "'" + (m === o.from ? " selected" : "") + ">" + MN[m.slice(5) - 1].slice(0, 3) + " " + m.slice(0, 4) + "</option>"; }).join("") + "</select></label>";
+  if (!o.rows.length) h += "<p style='margin-top:12px'>Add the payslips from before " + mon + ". They show what was paid in each month.</p>";
+  else {
+    h += "<div style='margin-top:8px'>" + line("You and your work paid in", "<b>" + fmt(o.put) + "</b>", monName(o.from, true) + " to " + monName(o.to, true) + (o.miss ? ". " + (o.rows.length - o.miss) + " of " + o.rows.length + " months are from payslips" : ", from your payslips"));
+    if (o.rest < 0) h += "</div><p class='bad' style='margin-top:12px'>That is " + fmt(-o.rest) + " more than your pension held. Maybe the job began later, the first months had no pension, or some went to another fund.</p>";
+    else if (o.k) h += line("Growth, estimated", "<b>" + sgn(o.grow) + "</b>", o.low ? "Less than " + theName(o.k) + " made in that time" : "If it did what " + theName(o.k) + " did") + line("From before this job, estimated", "<b>" + fmt(o.start) + "</b>", "What the other two don't explain") + "</div>";
+    else h += line("Growth, and what was there before", "<b>" + fmt(o.rest) + "</b>", "What the payslips don't explain") + "</div>";
+    h += "<h3 class='gh'>Month by month</h3>" + o.rows.slice().reverse().map(function (q) { return line(monName(q.m, true), "<b>" + fmt(q.v) + "</b>", (q.est ? (q.read ? "No pension was read on this payslip" : "No payslip yet") + ", so this is the nearest month's amount" : "From the payslip") + (q.bal != null ? ". About " + fmt(Math.round(q.bal / 100) * 100) + " in the pension" : "")); }).join("");
+  }
+  openDlg(h + "<button class='btn line wide' id='penBack' style='margin-top:14px'>Back to pension</button>"); $("penBack").addEventListener("click", function () { openPot("pension"); });
+  $("penJob").addEventListener("change", function () { if ($("penJob").value) { setPref({ job: $("penJob").value }); openBefore(); } });
 }
 
 /* ---------- Emergency money ----------
@@ -986,7 +1027,7 @@ function spans(pot, late) {
     for (var m = monAdd(a, 1); m <= b; m = monAdd(m, 1)) {
       var o = l.filter(function (q) { return q.m === monAdd(m, -(late || 0)); })[0], by = pot === "pension" ? [] : buysIn(pot, m), got = pot === "pension" ? 0 : sumBuys(pot, m), paid = o && o.paid != null ? o.paid : by.length ? got : null;
       if (paid == null) continue; seen++;
-      if (!paid || (o && o.m === first && v0 > 0)) continue; /* already in v0 */
+      if (!paid || (o && (o.m === first && v0 > 0 || o.m < first && inside(pot, o.m)))) continue; /* already in v0 */
       /* written purchases go in on their own day, the rest of the month's amount on the 21st */
       var k = got > paid ? paid / got : 1, put = by.map(function (q) { return [m, q.v * k, +q.d.slice(8)]; }); if (!by.length || paid - got > .5) put.push([m, by.length ? paid - got : paid, 21]);
       put.forEach(function (q) { dep.push(q); D += q[1]; W += q[1] * (monDiff(m, b) + Math.max(0, 30 - q[2]) / 30) / n; });
@@ -1736,8 +1777,9 @@ function checkSlip(m) {
   else add("in", "skip", "Whether the money arrived", "No income close to " + fmt(v.net) + " in MoneyManager between " + dayText(lo) + " and " + dayText(hi) + ".");
   /* against the pension number typed each month: the deposit may be noted in the month worked or the one after */
   if (has("penE", "penR", "sev")) {
-    var all = v.penE + v.penR + v.sev, got = [m, monAdd(m, 1)].map(function (k) { var o = numAt(k, "pension"); return o && o.paid != null ? { m: k, v: o.paid } : null; }).filter(Boolean), hit = got.filter(function (o) { return Math.abs(o.v - all) <= 2; })[0];
+    var all = v.penE + v.penR + v.sev, got = [m, monAdd(m, 1)].map(function (k) { var o = numAt(k, "pension"); return o && o.paid != null ? { m: k, v: o.paid } : null; }).filter(Boolean), op = opening("pension"), hit; got = got.filter(function (o) { return o.m !== op; }); hit = got.filter(function (o) { return Math.abs(o.v - all) <= 2; })[0];
     if (hit) add("paid", "ok", "Matches Paid into pension", fmt(all) + ", as you typed for " + monName(hit.m) + ".");
+    else if (op && m <= op) add("paid", "skip", "Paid into pension", "This " + fmt(all) + " is part of the " + fmt(numAt(op, "pension").paid) + " you started with in " + monName(op, true) + ", when you first wrote your pension down. Months has more: tap Pension, then Before " + monName(op, true) + ".");
     else if (got.length) add("paid", "look", "Paid into pension is a different number", "The payslip adds up to " + fmt(all) + " with your employer's part and severance. You typed " + got.map(function (o) { return fmt(o.v) + " for " + monName(o.m); }).join(" and ") + ".");
     else add("paid", "skip", "Paid into pension", "The payslip adds up to " + fmt(all) + ". Nothing is typed for " + monName(m) + " or " + monName(monAdd(m, 1)) + " yet.");
   }
@@ -1909,7 +1951,7 @@ function offPart(m, v) {
 var PENPAID = ASKS.filter(function (a) { return a.id === "pension-paid"; })[0];
 function penAll(v) { return Math.round((v.penE + v.penR + v.sev) * 100) / 100; }
 function payFill(m, v) {
-  if (v.penE == null || v.penR == null || v.sev == null) return ""; var is = cellVal(PENPAID, m), all = penAll(v), nx = numAt(monAdd(m, 1), "pension");
+  if (v.penE == null || v.penR == null || v.sev == null) return ""; var op = opening("pension"); if (op && m <= op) return ""; /* part of what was there when the pension was first written down */ var is = cellVal(PENPAID, m), all = penAll(v), nx = numAt(monAdd(m, 1), "pension");
   if ((is != null && Math.abs(is - all) <= 2) || (is == null && nx && nx.paid != null && Math.abs(nx.paid - all) <= 2)) return "";
   return "<div class='card'><p>" + (is == null ? "Paid into pension is empty for " + monName(m) + ". The payslip says " + fmt(all) + "." : "Paid into pension is " + fmt(is) + " for " + monName(m) + ". The payslip says " + fmt(all) + ".") + "</p><button class='btn wide' id='payFill' style='margin-top:12px'>" + (is == null ? "Fill it in" : "Change it to the payslip's") + "</button></div>";
 }
