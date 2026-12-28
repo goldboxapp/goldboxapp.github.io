@@ -190,7 +190,7 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 #deck{display:grid;grid-template-columns:minmax(0,158px) minmax(0,1fr);gap:10px;align-items:center;padding:14px 0 14px}
 .keys{display:grid;gap:10px}
 .keys button{display:block;position:relative;background:var(--key);color:var(--ink);border-radius:13px;min-height:51px;padding:5px 6px 5px 42px;box-shadow:0 5px 0 var(--edge);font-size:15px;line-height:1.3;font-weight:700}
-.keys button span{display:block;white-space:nowrap}.keys b{display:block;font-size:15px;font-weight:600;white-space:nowrap}.keys .gl{position:absolute;left:11px;top:50%;margin-top:-11px}
+.keys button span{display:block;white-space:nowrap}.lk2{min-height:44px;padding:0 4px;font-weight:700;text-decoration:underline}.keys b{overflow:hidden;text-overflow:ellipsis;display:block;font-size:15px;font-weight:600;white-space:nowrap}.keys .gl{position:absolute;left:11px;top:50%;margin-top:-11px}
 .keys button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}.keys button:disabled{opacity:.55}
 #grip{position:absolute;left:16%;width:68%;top:0;margin-top:13.5%;aspect-ratio:1;border-radius:50%;touch-action:none}#knob{position:relative;cursor:grab;border-radius:24px;user-select:none;-webkit-user-select:none;width:100%;max-width:170px;margin:0 auto;text-align:center}#knob:active{cursor:grabbing}#knob svg{display:block;width:100%;overflow:visible}
 #mach.turning .face,#mach.turning .keys{opacity:.4}#knob p{font-size:14px;line-height:1.25;font-weight:600;margin-top:4px}#knob text{font:600 20px Barlow,system-ui,sans-serif;fill:var(--ink);text-anchor:middle}#knob .yr{font-size:28px;font-weight:700}#knob .on{font-weight:800;fill:var(--accent)}
@@ -237,7 +237,7 @@ nav [aria-current]{background:#C9D6BC;color:#18220F}
  <div class="face" data-for="slip" id="slipBox"></div>
 </div></div>
 <div id="deck"><div><div class="keys" data-for="months" id="pots"></div><div class="keys" data-for="days" id="dayKeys"></div><div class="keys" data-for="slip" id="slipKeys"></div></div><div id="knob" role="slider" tabindex="0"><div id="knobIn"></div><div id="grip"></div></div></div>
-<nav><div id="tabs"><button data-tab="months">Months</button><button data-tab="days">Days</button><button data-tab="slip">Payslip</button></div></nav>
+<nav><div id="tabs"><button data-tab="months">Wealth</button><button data-tab="days">Spending</button><button data-tab="slip">Work</button></div></nav>
 </div>
 <main>
 <section id="view-months" hidden><div id="months"></div></section>
@@ -250,9 +250,9 @@ nav [aria-current]{background:#C9D6BC;color:#18220F}
   <label class="file" style="margin-top:10px"><span class="btn wide">Finance sheet (.xlsx or .csv)</span><input type="file" id="shFile" accept=".xlsx,.csv,.tsv"></label>
   <p id="impMsg" role="status" style="margin-top:12px;white-space:pre-line"></p></div></details>
  <details name="set"><summary><span class="ct" data-gl="out">Backup</span><span class="v">Everything in one file</span></summary><div><p class="mute">The file holds your real numbers. Keep it somewhere private.</p><p style="margin-top:12px"><button class="btn wide" id="bkDown">Download backup</button></p><label class="file" style="margin-top:10px"><span class="btn line wide">Restore a backup</span><input type="file" id="bkFile" accept=".json"></label><p id="bkMsg" role="status" style="margin-top:12px"></p></div></details></div>
-<div class="grp"><details name="set"><summary><span class="ct" data-gl="flag">Goal</span><span class="v" id="goalState"></span></summary><div><label class="fld"><span>Your goal<br><span class="s mute">Months shows how close you are</span></span><span class="u" data-u="₪"><input id="goal" inputmode="numeric" placeholder="None"></span></label></div></details>
+<div class="grp"><details name="set"><summary><span class="ct" data-gl="flag">Goal</span><span class="v" id="goalState"></span></summary><div><label class="fld"><span>Your goal<br><span class="s mute">Wealth shows how close you are</span></span><span class="u" data-u="₪"><input id="goal" inputmode="numeric" placeholder="None"></span></label></div></details>
  <details name="set" id="invSet"><summary><span class="ct" data-gl="investments">Your investments</span><span class="v" id="invState"></span></summary><div id="invForm"></div></details>
- <details name="set"><summary><span class="ct" data-gl="card">Bank payments</span><span class="v" id="paysState"></span></summary><div><p class="mute">What leaves your bank by itself, such as rent and credit cards. They show in the calendar. They're reminders only and aren't counted as spending.</p><div id="pays" style="margin-top:8px"></div></div></details>
+ <details name="set"><summary><span class="ct" data-gl="card">Bank payments</span><span class="v" id="paysState"></span></summary><div><p class="mute">What leaves your bank by itself, such as rent and credit cards. You see them in Bank's window, under Wealth. They're reminders only and aren't counted as spending.</p><div id="pays" style="margin-top:8px"></div></div></details>
  <details name="set"><summary><span class="ct" data-gl="bell">When to ask you</span><span class="v" id="askState"></span></summary><div id="dues"></div></details></div>
 <div class="grp"><details name="set"><summary><span class="ct" data-gl="moon">Look</span><span class="v" id="themeState"></span></summary><div class="chips" id="themeSeg"><button data-th="day">Day</button><button data-th="night">Night</button><button data-th="auto">Auto</button></div></details></div>
  <p class="s mute" id="verSay" style="padding:8px 20px 20px">Goldbox</p>
@@ -671,6 +671,7 @@ function pickMon(m, list, y, go) {
    The display (#lcd) shows the month, day or payslip you're on, four keys open or jump to its parts, and the knob goes to the one before or after.
    Each tab fills them again on every drawing: head, lcdNav, setKnob and its own face (.face) and keys (.keys). */
 var GLY = {
+  job: '<path d="M3 8h18v11.5H3zM9 8V4.5h6V8M3 13h7.5M13.5 13H21M10.5 11.5h3v3h-3z"/>',
   investments: '<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>', pension: '<path d="M3 12a9 9 0 0118 0zM12 3V2M12 12v7a2.5 2.5 0 01-5 0"/>', bank: '<path d="M3 9.5L12 4l9 5.5zM5.5 10v7M10 10v7M14 10v7M18.5 10v7M3 20.5h18"/>', crypto: '<path d="M12 2.5l8 4.7v9.6l-8 4.7-8-4.7V7.2zM12 8l3.5 4-3.5 4-3.5-4z"/>',
   months: '<path d="M5 20v-7M12 20V4M19 20V9"/>', days: '<path d="M4 6h16v14H4zM4 10.5h16M8.5 3v4M15.5 3v4"/>', slip: '<path d="M6 3h8l4 4v14H6zM9 12h6M9 16h6"/>',
   wallet: '<path d="M4 7h15a1 1 0 011 1v11a1 1 0 01-1 1H5a1 1 0 01-1-1zM4 7l11-3v3M20 11.5h-4a2 2 0 000 4h4"/>', card: '<path d="M3 6h18v13H3zM3 10.5h18M6.5 15h4"/>', out: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>', in: '<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',
@@ -688,7 +689,7 @@ var CATS = [["eat", /eating|restaurant|coffee|cafe|dining|going out|takeaway|מ�
 function catGl(c) { var x = CATS.filter(function (q) { return q[1].test(c); })[0]; return x ? x[0] : "tag"; }
 
 document.querySelectorAll("[data-gl]").forEach(function (e) { e.insertAdjacentHTML("afterbegin", gl(e.dataset.gl)); });
-$("tabs").querySelectorAll("button").forEach(function (b) { b.insertAdjacentHTML("afterbegin", gl(b.dataset.tab)); });
+$("tabs").querySelectorAll("button").forEach(function (b) { b.insertAdjacentHTML("afterbegin", gl({ days: "card", slip: "job" }[b.dataset.tab] || b.dataset.tab)); }); /* inside the code the tabs keep their first names: months, days and slip */
 
 /* the big number in seven-segment digits. A screen reader gets the title's text instead */
 var SEGS = { 0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcdfg", "−": "g", "•": "g" };
@@ -761,23 +762,35 @@ function monKnob(m, list, go, say, peek) {
   var K = $("knob"), from = null, at = null, mid = false, moved = false, box = null, tap = false;
   /* box: where the knob was when it was grabbed. A month with more weeks makes the display taller and would throw the angle off */
   var ang = function (e) { var b = box, s = b.width / 236; return { a: Math.atan2(e.clientY - b.top - 112 * s, e.clientX - b.left - 118 * s) * 180 / Math.PI, r: Math.hypot(e.clientY - b.top - 112 * s, e.clientX - b.left - 118 * s) / s }; };
+  /* Two ways to read a finger. A straight swipe counts by how far it goes around the knob's middle; started in the middle, up or right goes on and down or left goes back.
+     Nobody draws a circle exactly around the middle, though, and then that way would go back for a part of every round. So once the movement bends (35 degrees within 120 px), only its bending counts until the finger is lifted: a full circle is always 360 degrees, wherever it is.
+     g: the straight way so far, c: the bending so far, l: the last pieces of the path as [length, bend] */
+  var way = null;
+  function feed(d) {
+    var w = way, x = at[0] - w.p[0], y = at[1] - w.p[1], n = Math.hypot(x, y);
+    if (!w.round) { w.g += d; turn.sum += d; }
+    if (n < 6) return; var a = Math.atan2(y, x) * 180 / Math.PI, b = w.a == null ? 0 : ((a - w.a) % 360 + 540) % 360 - 180; w.a = a; w.p = at;
+    if (Math.abs(b) > 120) { w.l = []; return; } /* turned around on the spot */
+    w.c += b; w.l.push([n, b]); if (w.round) { turn.sum += b; return; }
+    var len = w.l.reduce(function (t, q) { return t + q[0]; }, 0); while (len > 120) len -= w.l.shift()[0];
+    if (Math.abs(w.l.reduce(function (t, q) { return t + q[1]; }, 0)) > 35) { w.round = true; turn.sum += w.c - w.g; }
+  }
   /* once a frame, however fast it is turned: goes over every mark passed, and shows the last one */
   var run = function () {
     if (!turn) return; turn.wait = 0; var v = turn.v, gap, n, to;
-    while (Math.abs(turn.sum) > (gap = 270 / Math.max(1, knob.ticks.length - 1)) * .6) { n = turn.sum > 0 ? 1 : -1; to = knob.next(turn.v, n); if (!to) { turn.sum = 0; break; } turn.v = to; turn.sum -= n * gap; }
+    while (Math.abs(turn.sum) > (gap = 270 / Math.max(1, knob.ticks.length - 1)) * .6) { n = turn.sum > 0 ? 1 : -1; to = knob.next(turn.v, n); if (!to) { if (way) way.g -= turn.sum; turn.sum = 0; break; } turn.v = to; turn.sum -= n * gap; }
     if (turn.v === v) { aimKnob(); return; }
     paintKnob(turn.v); knob.peek(turn.v); $("mach").classList.add("turning"); var p = $("lnav").querySelector(".pick"); if (p) p.textContent = monName(turn.v.slice(0, 7), true);
     clearTimeout(turn.rest); turn.rest = setTimeout(settle, 160);
   };
-  K.addEventListener("pointerdown", function (e) { if (e.button) return; from = [e.clientX, e.clientY]; box = K.querySelector("svg").getBoundingClientRect(); at = from; mid = ang(e).r < 30; moved = false; tap = e.pointerType === "touch" && ang(e).r > 80; try { K.setPointerCapture(e.pointerId); } catch (x) {} });
+  K.addEventListener("pointerdown", function (e) { if (e.button) return; from = [e.clientX, e.clientY]; box = K.querySelector("svg").getBoundingClientRect(); at = from; mid = ang(e).r < 30; way = { p: at, a: null, g: 0, c: 0, l: [], round: false }; moved = false; tap = e.pointerType === "touch" && ang(e).r > 80; try { K.setPointerCapture(e.pointerId); } catch (x) {} });
   K.addEventListener("pointermove", function (e) {
     if (!from) return; if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 6) return;
     /* only the round part (#grip) turns, in any direction. A finger that starts beside it scrolls the page */
     if (!moved && tap) { from = null; return; }
     if (!moved) turn = { v: knob.v, sum: 0, view: view, wait: 0, rest: 0 }; moved = true; if (!turn) return;
-    /* how far it went around the middle. Close to the middle a small movement would be a big angle, so there it counts for less. Grabbed in the middle, up or right goes on and down or left goes back */
     var s = box.width / 236, x = at[0] - box.left - 118 * s, y = at[1] - box.top - 112 * s, dx = e.clientX - at[0], dy = e.clientY - at[1], q = Math.hypot(x, y); at = [e.clientX, e.clientY];
-    turn.sum += (mid ? dx - dy : (x * dy - y * dx) / Math.max(q, 1)) / (Math.max(mid ? 0 : q, 50 * s)) * 180 / Math.PI; if (!turn.wait) turn.wait = requestAnimationFrame(run);
+    feed((mid ? dx - dy : (x * dy - y * dx) / Math.max(q, 1)) / (Math.max(mid ? 0 : q, 50 * s)) * 180 / Math.PI); if (!turn.wait) turn.wait = requestAnimationFrame(run);
   });
   /* let go: the last movement counts too, and the pointer goes onto its mark */
   var done = function () { from = null; if (!turn) return; run(); var v = turn.v; endTurn(); if (v !== knob.v) knob.go(v); else { paintKnob(v); } };
@@ -871,6 +884,12 @@ function monthBars(l, val, color, from) {
   return "<div class='mb'>" + l.map(function (x, i) { return "<button data-steps='" + x.m + "' data-from='" + from + "' aria-label='" + monName(x.m, true) + ", " + fmt(v[i]) + "'><i style='height:" + (hidden ? 60 : Math.max(2, Math.abs(v[i]) / mx * 104)).toFixed(1) + "px;background:" + color + "'></i><span>" + MN[x.m.slice(5) - 1].charAt(0) + "</span></button>"; }).join("") + "</div><p class='s mute' style='padding-top:4px'>" + "The last " + count(l.length, "month") + ", tap one to open it</p>";
 }
 function monthRow(x, from, v, small) { return "<button class='row ln' style='width:100%;min-height:52px' data-steps='" + x.m + "' data-from='" + from + "'><span style='flex:1'><span style='display:block'>" + monName(x.m) + "</span>" + (small ? "<span class='s mute'>" + small + "</span>" : "") + "</span><b>" + v + "</b><span class='go'>" + ARR(1) + "</span></button>"; }
+/* what leaves the bank by itself every month, written down in Settings */
+function bankPays() {
+  var l = pref().pays.slice().sort(function (a, b) { return a.d - b.d; }), sum = l.reduce(function (t, q) { return t + (q.v || 0); }, 0); if (!l.length) return "";
+  return "<div class='mf' id='bankPays'><div class='row'><b>Bank payments</b><button class='lk2' data-pays>Change</button></div><p class='s mute'>They leave your bank by themselves every month" + (sum ? ", " + fmt(sum) + (l.some(function (q) { return !q.v; }) ? " without the ones that have no amount" : " together") : "") + ".</p>" + l.map(function (q) { return line(esc(q.n), "<b>" + (q.v ? fmt(q.v) : "") + "</b>", "On day " + q.d + " of the month"); }).join("") + "</div>";
+}
+$("dlgIn").addEventListener("click", function (e) { if (!e.target.closest("[data-pays]")) return; closeDlg(); setView("settings"); var d = $("pays").closest("details"); d.open = true; jump(d); });
 function openPot(id) {
   var p = potOf(id), s = series(), r = s[s.length - 1], L = lifetime(id), v = r ? r.v[id] : 0, l12 = s.slice(-12);
   var h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + p.name + "</div><h2 style='font-size:36px'>" + fmt(v) + "</h2></div>" + X + "</div>";
@@ -881,7 +900,7 @@ function openPot(id) {
   var pb = id === "pension" && opening(id); if (pb) h += "<button class='row ln' style='width:100%;min-height:58px;text-align:left' id='penOld'><span style='flex:1'>Before " + monName(pb, true) + "<span class='s mute' style='display:block'>How the first amount built up</span></span><b>" + fmt(numAt(pb, id).paid) + "</b><span class='go'>" + ARR(1) + "</span></button>";
   if (id === "crypto") h += coinHtml(s);
   if (id === "investments") h += unitCheck(r);
-  if (id === "bank") { var sf = safeCard(r); if (r && r.parts) h += "<div style='margin-top:14px'>" + PARTS.map(function (q) { return line(q.name, "<b>" + fmt(r.parts[q.id]) + "</b>", q.id === "fund" ? "Your emergency money" : "What you spend from"); }).join("") + "</div>"; if (sf) h += "<div class='mf' id='safe'>" + sf + "</div>"; }
+  if (id === "bank") { var sf = safeCard(r); if (r && r.parts) h += "<div style='margin-top:14px'>" + PARTS.map(function (q) { return line(q.name, "<b>" + fmt(r.parts[q.id]) + "</b>", q.id === "fund" ? "Your emergency money" : "What you spend from"); }).join("") + "</div>"; if (sf) h += "<div class='mf' id='safe'>" + sf + "</div>"; h += bankPays(); }
   if (s.length > 1) h += "<div style='margin-top:" + (p.paid && L.paid ? 8 : 16) + "px'>" + fold("pot", "<span>Month by month</span>", s.filter(function (x) { return x.has[id]; }).reverse().map(function (x) { return monthRow(x, id, fmt(x.v[id]), x.d ? diff(x.d[id]) + inOut(x, id) : ""); }).join(""), { cls: "in" }) + "</div>";
   h += "<button class='btn wide' id='potEdit' style='margin-top:14px'>Update " + p.name.toLowerCase() + "</button>";
   openDlg(h);
@@ -1378,7 +1397,7 @@ function falls(pot) { return spans(pot).filter(function (s) { return s.r != null
 function openFall(pot, m) {
   var s = spans(pot).filter(function (x) { return x.b === m; })[0]; if (!s) return;
   var k = under(follows(pot)), i1 = idx(k, s.b), i0 = idx(k, s.a), i = i1 && i0 ? i1 / i0 - 1 : null, N = theName(k), Nc = N.charAt(0).toUpperCase() + N.slice(1), ils = i != null && (hedged(k) || market.i[plain(k)].ils), fx = i != null ? rate(k, s.b) / rate(k, s.a) - 1 : 0, usd = i != null ? (1 + i) / (1 + fx) - 1 : 0, dep = s.dep.reduce(function (a, d) { return a + d[1]; }, 0), t, why;
-  if (i == null) { t = k ? "There are no market figures for this month yet" : "This pot isn't set to follow an index"; why = k ? "They are added a few hours after the month ends. Open this again when you're online." : (pot === "crypto" ? "Choose your coin under Months, Your growth and the market" : "Choose what it follows under Months") + ", and the next drop can be explained."; }
+  if (i == null) { t = k ? "There are no market figures for this month yet" : "This pot isn't set to follow an index"; why = k ? "They are added a few hours after the month ends. Open this again when you're online." : (pot === "crypto" ? "Choose your coin under Wealth, Your growth and the market" : "Choose what it follows under Wealth") + ", and the next drop can be explained."; }
   else if (i > s.r * .5) { t = Nc + " doesn't explain this drop"; why = "It made " + pc(i) + (hedged(k) ? " in dollars" : ils ? "" : " in shekels") + " in the same time. Check the number you typed, and whether money was taken out or a deposit was written down that didn't go in."; }
   else if (!ils && fx < 0 && fx <= usd) { t = "Mostly the dollar, not " + (pot === "crypto" ? "the coin" : "the shares"); why = "The dollar lost " + pcU(fx) + " against the shekel, while " + N + " made " + pc(usd) + " in dollars. Together that is " + pc(i) + " in shekels."; }
   else { t = Nc + " fell too"; why = ils ? "It made " + pc(i) + (hedged(k) ? " in dollars. Your fund is hedged, so the dollar rate isn't the reason." : " in the same time.") : "It made " + pc(usd) + " in dollars and the dollar " + (fx < 0 ? "lost " : "gained ") + pcU(fx) + " against the shekel, so " + pc(i) + " in shekels."; if (Math.abs(s.r - i) > .025) why += " Yours fell " + pcU(s.r - i) + (s.r < i ? " more" : " less") + " than that."; }
@@ -1511,8 +1530,6 @@ function asksOn(d) {
   return out;
 }
 var DN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-/* what leaves the bank by itself on a day, from this month on */
-function paysOn(d) { var m = d.slice(0, 7), p = m.split("-"), end = new Date(+p[0], +p[1], 0).getDate(); return m < todayKey().slice(0, 7) ? [] : pref().pays.filter(function (x) { return Math.min(x.d, end) === +d.slice(8); }); }
 function dayHead(d, v) { var t = todayKey(), when = DN[dow(d)].slice(0, 3) + " " + dayText(d); head(fmt(v), d > t ? when + " is still to come" : "Spent " + (d === t ? "today, " : "on ") + when); }
 function spentOn(d) { var x = tx.filter(function (q) { return q.id === d.slice(0, 7); })[0]; return x ? x.rows.reduce(function (t, r) { return t + (r.d === d && r.k === "e" ? r.v : 0); }, 0) : 0; }
 function renderCal() {
@@ -1538,23 +1555,19 @@ function renderCal() {
   } });
   var day = days[selD], b = "", kind = function (n, sum, body) { return body ? "<div class='kind'><h3><span>" + n + "</span>" + sum + "</h3>" + body + "</div>" : ""; };
   var rows = function (k) { return (day ? day.rows : []).filter(function (r) { return r.k === k; }).map(function (r) { return entryLine(r, (k === "t" ? "" : "<bdi>" + esc(r.c) + "</bdi>" + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "")) + (r.d > t ? (k === "t" ? "Not" : ", not") + " counted yet" : "")); }).join(""); };
-  var payLine = function (q, small) { return line(esc(q.n), "<b>" + (q.v ? fmt(q.v) : "") + "</b>", small); };
   b += kind("Spent", day ? "<b>" + fmt(day.e) + "</b>" : "", rows("e")) + kind("Earned", day ? "<b class='up'>" + (hidden ? "" : "+") + fmt(day.i) + "</b>" : "", rows("i")) + kind("Moved between your accounts", "", rows("t"));
-  b += kind("Leaves your bank by itself", "", paysOn(selD).map(function (q) { return payLine(q, ""); }).join(""));
   h += "<div class='card' id='calDay'><h2 style='font-size:20px;font-weight:900'>" + (selD === t ? "Today, " : "") + dayText(selD) + "</h2>" + (b || "<p class='mute' style='padding:6px 0 4px'>" + (selD > t ? "Still to come." : "Nothing on this day.") + "</p>") + "</div>";
   /* once a month: the numbers filled in this month, which are about the month before */
   var about = monAdd(m, -1), on = dueDate(ASKS[0], about), due = asksOn(on), empty = due.filter(function (q) { return q.v == null; }), late = on <= t && empty.length;
   var had = function (f) { return due.filter(function (q) { return q.v != null && q.a.f === f; }).map(function (q) { return line(askName(q.a), "<b>" + fmt(q.v) + "</b>"); }).join(""); };
   if (due.length) h += fold("calnums", "<span>Savings and investments</span><span class='v" + (late ? " good" : "") + "'>" + (empty.length ? empty.length + " to fill in" : monName(about)) + "</span>",
     (empty.length ? line(empty.length > 2 ? "Numbers for " + monName(about) : esc(names(empty)), "<button class='btn' id='calAdd' style='height:44px'>Add</button>", (late ? "Due since " : "From ") + dayText(on)) : "") + kind("At the end of " + monName(about), "", had("val")) + kind("Put in during " + monName(about), "", had("paid")), { open: !!late });
-  var pays = []; for (i = 1; i <= end; i++) paysOn(m + "-" + pad(i)).forEach(function (q) { pays.push(payLine(q, "On " + dayText(m + "-" + pad(i)))); });
-  if (pays.length) h += fold("calpays", "<span>Bank payments</span><span class='v'>" + count(pays.length, "payment") + "</span>", "<div class='card' style='margin:0'>" + pays.join("") + "</div><p class='s mute' style='padding-top:8px'>These leave your bank by themselves. They're reminders and aren't counted in what you spent.</p>", { open: true });
   $("calen").innerHTML = h;
-  var in3 = " in " + MN[p[1] - 1].slice(0, 3), kept = f ? f.i - f.e : 0;
-  $("dayKeys").innerHTML = key("spent", "Spent" + in3, f ? fmt(f.e) : null, "out") + key("earned", "Earned" + in3, f ? fmt(f.i) : null, "in") + key("kept", kept < 0 ? "Overspent" : "Kept" + in3, f ? fmt(Math.abs(kept)) : null, "wallet") + key("calpays", "Payments", pays.length ? count(pays.length, "payment").replace(" payments", " this month").replace(" payment", " this month") : null, "card");
+  var in3 = " in " + MN[p[1] - 1].slice(0, 3), kept = f ? f.i - f.e : 0, most = f ? Object.keys(f.c).sort(function (a, b) { return f.c[b] - f.c[a]; })[0] : "";
+  $("dayKeys").innerHTML = key("spent", "Spent" + in3, f ? fmt(f.e) : null, "out") + key("earned", "Earned" + in3, f ? fmt(f.i) : null, "in") + key("kept", kept < 0 ? "Overspent" : "Kept" + in3, f ? fmt(Math.abs(kept)) : null, "wallet") + key("top", "Most went to", most ? "<bdi>" + esc(most) + "</bdi>" : null, most ? catGl(most) : "tag");
   if ($("calAdd")) $("calAdd").addEventListener("click", function () { askNext(empty.map(function (q) { return { a: q.a, m: q.m }; })); });
 }
-$("dayKeys").addEventListener("click", function (e) { var b = e.target.closest("[data-key]"), k = b && b.dataset.key; if (b) jump(k === "kept" ? $("spend") : document.querySelector("#view-days [data-fold=" + k + "]") || $("spend")); });
+$("dayKeys").addEventListener("click", function (e) { var b = e.target.closest("[data-key]"), k = b && b.dataset.key; if (k === "top") { var S = document.querySelector("#spend [data-fold=spent]"); if (S) { S.open = true; jump(S.querySelector("details.item")); } return; } if (b) jump(k === "kept" ? $("spend") : document.querySelector("#view-days [data-fold=" + k + "]") || $("spend")); });
 $("calBox").addEventListener("click", function (e) { var b = e.target.closest("[data-d]"); if (!b) return; selD = b.dataset.d; renderCal(); var n = $("calBox").querySelector("[data-d='" + selD + "']"); if (n) n.focus({ preventScroll: true }); });
 /* a sideways swipe over the days turns the month */
 (function () {
@@ -2034,7 +2047,7 @@ function checkSlip(m) {
   if (has("penE", "penR", "sev")) {
     var all = v.penE + v.penR + v.sev, got = [m, monAdd(m, 1)].map(function (k) { var o = numAt(k, "pension"); return o && o.paid != null ? { m: k, v: o.paid } : null; }).filter(Boolean), op = opening("pension"), hit; got = got.filter(function (o) { return o.m !== op; }); hit = got.filter(function (o) { return Math.abs(o.v - all) <= 2; })[0];
     if (hit) add("paid", "ok", "Matches Paid into pension", fmt(all) + ", as you typed for " + monName(hit.m) + ".");
-    else if (op && m <= op) add("paid", "skip", "Paid into pension", "This " + fmt(all) + " is part of the " + fmt(numAt(op, "pension").paid) + " you started with in " + monName(op, true) + ", when you first wrote your pension down. Months has more: tap Pension, then Before " + monName(op, true) + ".");
+    else if (op && m <= op) add("paid", "skip", "Paid into pension", "This " + fmt(all) + " is part of the " + fmt(numAt(op, "pension").paid) + " you started with in " + monName(op, true) + ", when you first wrote your pension down. Wealth has more: tap Pension, then Before " + monName(op, true) + ".");
     else if (got.length) add("paid", "look", "Paid into pension is a different number", "The payslip adds up to " + fmt(all) + " with your employer's part and severance. You typed " + got.map(function (o) { return fmt(o.v) + " for " + monName(o.m); }).join(" and ") + ".");
     else add("paid", "skip", "Paid into pension", "The payslip adds up to " + fmt(all) + ". Nothing is typed for " + monName(m) + " or " + monName(monAdd(m, 1)) + " yet.");
   }
