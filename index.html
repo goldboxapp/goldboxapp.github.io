@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Privacy: the page may only talk to itself, Google sign-in, the database and the font server -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com; frame-src https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com/images/cleardot.gif; connect-src 'self' https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://*.co.il:*; frame-src https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Goldbox</title>
@@ -2295,7 +2295,7 @@ function renderSlip() {
     if (PANES[slipP] !== "hours" && ["hours", "all", "fav"].indexOf(slipP) < 0) slipP = "look";
     slipHead(m); $("slipBox").innerHTML = punchHtml() + "<button class='lsay' data-key='look'><span>Add the payslip for " + monName(m) + "<small>It is checked at once</small></span>" + gl("slip") + "</button>" + takenLines([]);
     $("slipKeys").innerHTML = key("cuts", "Your pay", null, "wallet") + key("hours", "Hours", attOf(m) ? hm(workH(attOf(m))) : "Add a report", "hours") + key("off", "Days off", null, "sun") + key("look", "Checks", "Add a payslip", "slip");
-    h += pane("look", askPay() + bigSay(all) + "<div class='card' style='padding:20px 16px'><h2 class='st'>" + monName(m, true) + " isn't here yet</h2><p class='mute' style='margin:6px 0 16px'>Choose payslips and attendance reports, many at once if you like. They're read on this device, and only the numbers are saved.</p>" + pick("Add files") + "<button class='btn line wide' data-type style='margin-top:10px'>Type the numbers</button><p id='slipMsg' role='status' style='margin-top:12px' hidden></p></div>" + tiles([allTile, good && tile("fav", "gift", count(good, "month")), !tracked().length && "<button data-week='" + planWeek() + "'>" + gl("flag") + "<span>Planned shifts<small>Type your week, and see what it brings</small></span></button>"]));
+    h += pane("look", askPay() + bigSay(all) + "<div class='card' style='padding:20px 16px'><h2 class='st'>" + monName(m, true) + " isn't here yet</h2><p class='mute' style='margin:6px 0 16px'>Choose payslips and attendance reports, many at once if you like. They're read on this device, and only the numbers are saved.</p>" + pick("Add files") + "<button class='btn line wide' data-type style='margin-top:10px'>Type the numbers</button><p id='slipMsg' role='status' style='margin-top:12px' hidden></p></div>" + tiles([allTile, good && tile("fav", "gift", count(good, "month")), planTile()]));
     h += pane("all", bigCard(all)) + pane("fav", bigCard(all, true)) + attCard(m);
   } else {
     var c = checkSlip(m), of = function (k) { return c.filter(function (x) { return x.s === k; }); }, bad = c.filter(against), plus = of("look").filter(function (x) { return favor(x); }), ok = of("ok").length, sk = of("skip").length, v = s.v;
@@ -2304,7 +2304,7 @@ function renderSlip() {
     slipHead(m); slipFace(m, s, c, bad);
     h += pane("look", askPay() + bigSay(all) + "<div class='card verdict' data-v='" + (bad.length ? "look" : ok ? "ok" : "skip") + "'>" +
       bad.map(ckRow).join("") + (ok + sk ? "<div class='oks'" + (bad.length ? " style='border-top:1px solid var(--line)'" : "") + ">" + of("ok").concat(of("skip")).map(function (x) { return "<button data-ck='" + x.id + "' data-s='" + x.s + "'>" + mark(x.s) + ckName(x) + "</button>"; }).join("") + "</div>" : "") + "</div>" + owedNote(m) + payFill(m, v) +
-      tiles([allTile, (plus.length || good) && tile("fav", "gift", count(plus.length || good, plus.length ? "thing" : "month")), tile("cant", "tag", "Yours to check")]));
+      tiles([allTile, (plus.length || good) && tile("fav", "gift", count(plus.length || good, plus.length ? "thing" : "month")), tile("cant", "tag", "Yours to check"), planTile()]));
     h += pane("all", bigCard(all)) + pane("fav", (plus.length ? "<div class='card'><b>In " + monName(m) + "</b>" + plus.map(ckRow).join("") + "</div>" : "") + bigCard(all, true));
     h += pane("cant", "<div class='card'><p>These need your contract or your own notes:</p><ul class='nc'><li>Whether your base salary, hours, overtime and travel are what you agreed</li><li>Whether the pay for Shabbat hours is right. Only the hours are compared</li><li>Whether vacation days, sick days and recreation pay are counted right</li><li>Whether the right part of your pay counts for pension</li><li>Whether your credit points are the ones you're entitled to</li><li>Whether the pension fund received the money. Its own site shows that</li></ul></div>");
     var trail = payTrail(), n = slips.filter(function (x) { return x.id <= m; }).length;
@@ -3142,7 +3142,7 @@ function clock(h) { return Math.floor(h + .0001) + ":" + pad(Math.round((h % 1) 
    check-in from two devices is still one. A shift belongs to the day it began, also after midnight.
    The monthly pay (base salary, travel and phone, from the last payslip before that month) is spread over the Sundays to Thursdays of the calendar month, so the days add up to it. Overtime comes on top, by the same rules as the report's (dayOt),
    and goes on the payslip of payM. Everything here is before tax, and an estimate.
-   plans: one week of planned shifts, as work sends them each Thursday {id: "2027-01-03" its Sunday, d: {"2027-01-04": {a, b}}}. A day that isn't in d is off. A plan is never counted as worked: it only makes the guess better and fills in the times to confirm */
+   plans: one week of planned shifts, as work sends them each Thursday {id: "2027-01-03" its Sunday, d: {"2027-01-04": {a, b}}}. A day that isn't in d is off; {x: "vac"} (or sick, hol) is a day away, and {w: 1} a day at work without times yet. From a link also u, its address, and r, what it said last. A plan is never counted as worked: it only makes the guess better and fills in the times to confirm */
 var KIND = { vac: ["Vacation", "חופש"], sick: ["Sick day", "מחלה"], hol: ["Holiday", "חג"], free: ["Free day", "יום חופשי"] }, DAYN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Shabbat"], LONG = 16 * 60;
 function shiftOf(d) { return shifts.filter(function (o) { return o.id === d; })[0]; }
 function dayAdd(d, n) { return new Date(Date.UTC(+d.slice(0, 4), d.slice(5, 7) - 1, +d.slice(8) + n)).toISOString().slice(0, 10); }
@@ -3162,12 +3162,12 @@ function shiftDay(d) {
   var on = openShift(), live = !!on && on.o.id === d, n = o.s.reduce(function (t, p) { return t + (p.b ? pairMin(p) : live ? on.min : 0); }, 0);
   return { d: d, a: o.s[0].a, b: o.s[o.s.length - 1].b || nowT(), h: n / 60, live: live, bad: !live && !!noOut(o), mine: 1 };
 }
-/* {a, b} planned, 0 for a day off, null when that week wasn't filled in */
+/* {a, b} planned, {x} away, {w} at work without times yet, 0 for a day off, null when that week wasn't filled in */
 function sunOf(d) { return dayAdd(d, -dow(d)); }
 function planOf(d) { var w = sunOf(d), o = plans.filter(function (q) { return q.id === w; })[0]; return o ? o.d[d] || 0 : null; }
-function planDay(d) { var p = planOf(d); return p === null ? null : p ? { d: d, a: p.a, b: p.b, h: pairMin(p) / 60, mine: 1 } : { d: d, h: 0, x: KIND.free[1], mine: 1 }; }
+function planDay(d) { var p = planOf(d); return p === null || p.w ? null : p.x ? { d: d, h: 0, x: KIND[p.x][1], mine: 1 } : p ? { d: d, a: p.a, b: p.b, h: pairMin(p) / 60, mine: 1 } : { d: d, h: 0, x: KIND.free[1], mine: 1 }; }
 /* for the week around a Friday: a day at work counts, also when its hours aren't known yet. From today on the plan stands in */
-function weekShift(d) { var x = shiftDay(d) || (d >= todayKey() ? planDay(d) : null); if (x && x.a) x.h = Math.max(x.h, .01); return x; }
+function weekShift(d) { var x = shiftDay(d) || (d >= todayKey() ? (planOf(d) || {}).w ? { d: d, a: "08:00", h: 0 } : planDay(d) : null); if (x && x.a) x.h = Math.max(x.h, .01); return x; }
 /* every day with a check-in or a planned shift */
 function tracked() { return plans.reduce(function (l, o) { return l.concat(Object.keys(o.d)); }, shifts.map(function (o) { return o.id; })); }
 function firstShift() { return tracked().reduce(function (a, d) { return !a || d < a ? d : a; }, ""); }
@@ -3186,11 +3186,20 @@ function weekday(d) { return dow(d) < 5; }
 function payWin(m) { var f = otRules().from; return f > 1 ? [monAdd(m, -1) + "-" + pad(f), m + "-" + pad(f - 1)] : [m + "-01", monEnd(m)]; }
 /* the free day that a worked Friday stands in for, in the same calendar month: its part of the monthly pay is shown on the Friday */
 function freeFor(f) { var x = shiftDay(f); if (!x || !x.a || dow(f) !== 5 || sixth(f) !== false) return ""; var l = weekOf(f).filter(function (y) { return y[1] !== null && !dayCounts(y[1]) && y[0].slice(0, 7) === f.slice(0, 7); }); return l.length ? l[0][0] : ""; }
+/* the part of a sick day that is paid, 1 for any other day. The setting sick (pref) names the percents of the 1st, 2nd, 3rd... day in a row, and the last one goes on. The first choice, 0-50-50-100, is the owner's workplace and the least the law asks. Days without work in between belong to the same illness */
+var SICK = { "0-50-50-100": "Nothing, half, half, then all", "0-50-100": "Nothing, half, then all", "0-100": "Nothing, then all", "100": "All from the 1st day" };
+function sickRule() { return SICK[pref().sick] ? pref().sick : "0-50-50-100"; }
+function sickPct(n) { var l = sickRule().split("-"); return +l[Math.min(n, l.length) - 1]; }
+function isSick(d) { return (shiftOf(d) || {}).x === "sick"; }
+function sickPart(d) {
+  if (!isSick(d)) return 1; var a = d, p = dayAdd(d, -1), n = 0;
+  while (n++ < 60) { if (isSick(p)) a = p; else if (shiftOf(p) || weekday(p) && planOf(p) !== 0) break; p = dayAdd(p, -1); } return sickPct(dayRange(a, d).length) / 100;
+}
 /* the part of the day's monthly pay that is earned, 0 to 1. Today's grows while you are at work */
 function payPart(d) {
   var t = todayKey(), x = shiftDay(d), r = otRules(); if (d > t) return 0; if (dow(d) === 5) return freeFor(d) ? 1 : 0; if (!weekday(d)) return 0;
   if (x && !x.a && dow(d) < 5 && freeFor(dayAdd(d, 5 - dow(d))) === d) return 0;
-  return d < t ? 1 : !x ? 0 : x.live ? Math.min(1, x.h / fullDay(x, r)) : 1;
+  return d < t ? sickPart(d) : !x ? 0 : x.live ? Math.min(1, x.h / fullDay(x, r)) : sickPart(d);
 }
 /* overtime of a day in hours of ordinary pay: 125% and 150% are paid whole, on top of the monthly pay */
 function otHours(q) { return 1.25 * q[0] + 1.5 * (q[1] + q[2]); }
@@ -3200,7 +3209,7 @@ function madeOn(d) {
   var fix = payPart(d) * fixOf(m) / dayRange(m + "-01", monEnd(m)).filter(weekday).length, ot = n * hourOf(payM(d)); return { x: x, q: q, n: n, fix: fix, ot: ot, all: fix + ot };
 }
 /* workdays of the report's month until yesterday with nothing filled in, and shifts without a check-out */
-function toFill(m) { var W = payWin(m), t = todayKey(); return dayRange(W[0], W[1] < t ? W[1] : t).filter(function (d) { var x = shiftDay(d); return x ? x.bad : d < t && (weekday(d) || !!planOf(d)); }); }
+function toFill(m) { var W = payWin(m), t = todayKey(); return dayRange(W[0], W[1] < t ? W[1] : t).filter(function (d) { var x = shiftDay(d); return x ? x.bad : d < t && (weekday(d) || !!planOf(d) && !planOf(d).x); }); }
 /* overtime for each Sunday to Thursday in the last three reports, in hours of pay. null without a report */
 function usualOt(m) {
   var l = att.filter(function (a) { return a.id < m; }).sort(function (a, b) { return a.id < b.id ? 1 : -1; }).slice(0, 3).map(mend), r = otRules(), n = 0, k = 0;
@@ -3208,8 +3217,8 @@ function usualOt(m) {
 }
 /* a payslip's month: what is made so far, and a guess of the whole. The guess for the days that aren't known goes by your check-ins, and leans on the last reports while there are few of them (as if those were 5 days) */
 function estimate(m) {
-  var t = todayKey(), W = payWin(m), all = dayRange(W[0], W[1]), cal = dayRange(m + "-01", monEnd(m)), r = otRules(), w = hourOf(m), fix = fixOf(m), was = usualOt(m), e = { base: payBase(m), w: w, fix: fix, wd: cal.filter(weekday).length, q: [0, 0, 0], h: 0, n: 0, k: 0, gone: 0 }, left = 0, now = 0, pl = 0;
-  cal.forEach(function (d) { e.gone += payPart(d); });
+  var t = todayKey(), W = payWin(m), all = dayRange(W[0], W[1]), cal = dayRange(m + "-01", monEnd(m)), r = otRules(), w = hourOf(m), fix = fixOf(m), was = usualOt(m), e = { base: payBase(m), w: w, fix: fix, wd: cal.filter(weekday).length, q: [0, 0, 0], h: 0, n: 0, k: 0, gone: 0, cut: 0 }, left = 0, now = 0, pl = 0;
+  cal.forEach(function (d) { e.gone += payPart(d); if (weekday(d)) e.cut += 1 - sickPart(d); }); e.cut *= fix / e.wd;
   all.forEach(function (d) {
     var x = shiftDay(d), z; if (x && x.a) { z = madeOn(d); e.n += z.n; e.h += x.h; [0, 1, 2].forEach(function (i) { e.q[i] += z.q[i]; }); if (x.live && weekday(d)) now = z.n + 1e-9; }
     /* a planned shift says more than an average. Today's counts for what is left of it */
@@ -3218,7 +3227,7 @@ function estimate(m) {
   });
   e.rate = was != null ? (e.n + was * 5) / (e.k + 5) : e.k ? e.n / e.k : 0; e.left = left;
   e.more = (e.rate * left + (now ? Math.max(0, e.rate - now) : 0)) * w; e.ot = e.n * w; e.made = fix * e.gone / e.wd; e.soFar = e.made + e.ot;
-  e.owed = owedAll().reduce(function (s, o) { return s + (o.due === m && !o.done ? o.v : 0); }, 0); e.plan = pl * w; e.low = fix + e.ot + e.owed; e.all = e.low + e.more + e.plan; return e;
+  e.owed = owedAll().reduce(function (s, o) { return s + (o.due === m && !o.done ? o.v : 0); }, 0); e.plan = pl * w; e.low = fix - e.cut + e.ot + e.owed; e.all = e.low + e.more + e.plan; return e;
 }
 /* what may reach the bank, by the newest official rates and the last payslip's own deductions. null when that payslip lacks a number */
 function netGuess(m, gross) {
@@ -3230,10 +3239,10 @@ function netGuess(m, gross) {
 var punched = 0;
 function punchHtml() {
   var on = openShift(), t = todayKey(), o = shiftOf(t), z, go = "in", a = "Check in", b = "Tap when you get to work", bad = shifts.filter(function (q) { return q.id < t && q.id > dayAdd(t, -8) && !!noOut(q); })[0];
-  if (on) { z = madeOn(on.o.id); go = "out"; a = "Check out"; b = "In since " + on.p.a + (on.o.id < t ? " yesterday" : "") + ", " + hm(z.x.h) + (z.all >= 1 ? ", about " + fmt(z.all) : ""); if (planOf(on.o.id)) b = "Since " + on.p.a + ", until " + planOf(on.o.id).b + (z.all >= 1 ? ". " + fmt(z.all) : ""); }
+  if (on) { z = madeOn(on.o.id); go = "out"; a = "Check out"; b = "In since " + on.p.a + (on.o.id < t ? " yesterday" : "") + ", " + hm(z.x.h) + (z.all >= 1 ? ", about " + fmt(z.all) : ""); if ((planOf(on.o.id) || {}).b) b = "Since " + on.p.a + ", until " + planOf(on.o.id).b + (z.all >= 1 ? ". " + fmt(z.all) : ""); }
   else if (o) { z = madeOn(t); go = "day"; a = o.x ? "Today: " + KIND[o.x][0].toLowerCase() : "Today: " + hm(z.x.h); b = z.all >= 1 ? "About " + fmt(z.all) + ". Tap to change" : "Tap to change it"; if (z.x.bad) { a = "No check-out yet"; b = "Tap to type when you left"; } }
   else if (bad) b = DAYN[dow(bad.id)] + " has no check-out yet";
-  else if (planOf(t)) b = "Your shift today is " + planOf(t).a + " to " + planOf(t).b; else if (planOf(t) === 0) b = "No shift planned today";
+  else if ((planOf(t) || {}).x) b = KIND[planOf(t).x][0] + " today, by your plan"; else if ((planOf(t) || {}).w) b = "You work today, hours not set yet"; else if (planOf(t)) b = "Your shift today is " + planOf(t).a + " to " + planOf(t).b; else if (planOf(t) === 0) b = "No shift planned today";
   return "<button id='punch' data-punch='" + go + "'>" + gl(go === "in" ? "in" : go === "out" ? "out" : "ok") + "<span><b>" + a + "</b><small>" + b + "</small></span></button>";
 }
 function putBack(id, was) { if (was) put("shifts", was); else delMany("shifts", [id]); }
@@ -3256,20 +3265,20 @@ setInterval(function () { if (view === "slip" && !document.hidden && !dlg.open &
 
 /* one day: what it brought, and its times to type or correct */
 function openDay(d) {
-  var o = d ? shiftOf(d) : null, t = todayKey(), z = d && o ? madeOn(d) : null, pl = d && !o ? planOf(d) : null, P = o && o.s ? clean(o.s) : pl ? [clean(pl)] : [{ a: "" }], kind = o && o.x || (pl === 0 && d < t ? "free" : "work"), h, sp = d && specOf(d);
+  var o = d ? shiftOf(d) : null, t = todayKey(), z = d && o ? madeOn(d) : null, pl = d && !o ? planOf(d) : null, P = o && o.s ? clean(o.s) : pl && pl.a ? [clean(pl)] : [{ a: "" }], kind = o && o.x || pl && pl.x || (pl === 0 && d < t ? "free" : "work"), h, sp = d && specOf(d);
   var row = function (a, b) { return "<div class='row' style='padding:6px 0'><span>" + a + "</span><b>" + b + "</b></div>"; };
   h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>" + (d ? DAYN[dow(d)] : "Fill in") + "</div><h2>" + (d ? dayText(d) + " " + d.slice(0, 4) : "Another day") + "</h2></div>" + X + "</div>";
   if (z && z.all >= 1) h += "<div class='mf'><div class='row'><b>You made about</b><b style='font-size:22px'>" + fmt(z.all) + "</b></div>" + (z.fix ? row("The day's part of your monthly pay", fmt(z.fix)) : "") + [["125%", z.q[0], 1.25], [z.q[2] && z.q[1] ? "150%" : z.q[2] ? "150%, Shabbat" : "150%", z.q[1] + z.q[2], 1.5]].filter(function (q) { return q[1] > .001; }).map(function (q) { return row(hm(q[1]) + " at " + q[0], fmt(q[1] * q[2] * hourOf(payM(d)))); }).join("") + (sp && sp.got > 100 ? row(esc(sp.n) + " at " + sp.got + "%", fmt((z.n - otHours(z.q)) * hourOf(payM(d)))) : "") +
     "<p class='s mute'>Before tax." + (z.ot >= 1 && payM(d) !== d.slice(0, 7) ? " The overtime goes on " + monName(payM(d)) + "'s payslip." : "") + "</p></div>";
   if (z && z.x.a && dow(d) === 5) { var six = sixth(d), hole = weekOf(d).filter(function (y) { return y[1] === null; })[0]; h += "<p class='s mute' style='margin-top:10px'>" + (six ? "A 6th day this week, so it is overtime from the start." : six === false ? "You had a free day this week, so this counts as an ordinary day." : "Counted as an ordinary day for now. Fill in " + DAYN[dow(hole[0])] + ", " + dayText(hole[0]) + ", to know if it was a 6th day.") + "</p>"; }
-  if (pl) h += "<p class='s mute' style='margin-top:10px'>These are the times you had planned. Change what was different, then save.</p>";
+  if (pl && pl.a) h += "<p class='s mute' style='margin-top:10px'>These are the times you had planned. Change what was different, then save.</p>";
   h += "<form id='dayF' style='margin-top:8px'>" + (d ? "" : "<label class='fld'><span>Date</span><input type='date' id='dayD' max='" + t + "' style='font-size:14px;padding:0 8px'></label>") + "<label class='fld'><span>What it was</span><select id='dayK' style='font-size:16px'><option value='work'>Worked</option>" + Object.keys(KIND).map(function (k) { return "<option value='" + k + "'" + (k === kind ? " selected" : "") + ">" + KIND[k][0] + "</option>"; }).join("") + "</select></label><div id='dayT'></div><p id='dayN' class='s mute' style='margin-top:8px'></p><p id='dayS' role='alert' class='bad' style='min-height:22px;margin-top:8px'></p><button class='btn wide'>Save</button>" +
     (d === t && o && o.s && !noOut(o) ? "<button type='button' class='btn line wide' id='dayIn' style='margin-top:8px'>Check in again now</button>" : "") + (o ? "<button type='button' class='btn wide' id='dayX' style='background:none;color:var(--coralT);margin-top:6px'>Clear this day</button>" : "") + "</form>";
   openDlg(h);
   var read = function () { $("dayT").querySelectorAll("input").forEach(function (i) { var p = P[+i.dataset.i]; if (i.value) p[i.dataset.t] = i.value.slice(0, 5); else if (i.dataset.t === "a") p.a = ""; else delete p.b; }); };
   var draw = function () {
     var k = $("dayK").value; $("dayT").innerHTML = k !== "work" ? "" : P.map(function (p, i) { return ["a", "b"].map(function (q) { return "<label class='fld'><span>" + (q === "a" ? i ? "Came back at" : "Came at" : "Left at") + "</span><input type='time' data-i='" + i + "' data-t='" + q + "' value='" + (p[q] || "") + "'></label>"; }).join(""); }).join("") + "<button type='button' class='lk2' id='dayM'>I left and came back</button>";
-    $("dayN").textContent = k === "work" ? "Past midnight is fine: it stays with the day you came." : k === "sick" ? "Work may take pay off for sick days. Goldbox doesn't count that here." : k === "free" ? "A day off that isn't vacation. If you work that Friday, it takes this day's place." : "Paid as part of your monthly pay.";
+    $("dayN").textContent = k === "work" ? "Past midnight is fine: it stays with the day you came." : k === "sick" ? "Pay for sick days in a row: " + SICK[sickRule()].toLowerCase() + ". Change it under Not working?" : k === "free" ? "A day off that isn't vacation. If you work that Friday, it takes this day's place." : "Paid as part of your monthly pay.";
     if ($("dayM")) $("dayM").addEventListener("click", function () { read(); P.push({ a: "" }); draw(); });
   };
   draw(); $("dayK").addEventListener("change", function () { read(); draw(); }); $("dayF").addEventListener("input", function () { $("dayS").textContent = ""; });
@@ -3290,29 +3299,128 @@ function openDay(d) {
 
 /* work sends next week's shifts on Thursday: from then on the coming week is the one to fill in, before that this one, unless it is already in */
 function planWeek() { var t = todayKey(), w = sunOf(t), n = dayAdd(w, 7), has = function (k) { return plans.some(function (o) { return o.id === k; }); }; return dow(t) >= 4 || has(w) ? n : w; }
-function planSay() { var w = sunOf(todayKey()), o = plans.filter(function (q) { return q.id === w; })[0], n = plans.filter(function (q) { return q.id === dayAdd(w, 7); })[0]; return n ? count(Object.keys(n.d).length, "shift") + " next week" : o ? count(Object.keys(o.d).length, "shift") + " this week" : "None yet"; }
+function shiftsIn(D) { return Object.keys(D).filter(function (d) { return !D[d].x; }).length; }
+function planSay() { var w = sunOf(todayKey()), o = plans.filter(function (q) { return q.id === w; })[0], n = plans.filter(function (q) { return q.id === dayAdd(w, 7); })[0]; return n ? count(shiftsIn(n.d), "shift") + " next week" : o ? count(shiftsIn(o.d), "shift") + " this week" : "None yet"; }
+/* the way in before anything is tracked */
+function planTile() { return !tracked().length && "<button data-week='" + planWeek() + "'>" + gl("flag") + "<span>Planned shifts<small>Add your week, and see what it brings</small></span></button>" + awayTile(); }
 function planCard() {
   var t = todayKey(), n = dayAdd(sunOf(t), 7); if (dow(t) < 4 || !plans.length || plans.some(function (o) { return o.id === n; })) return "";
-  return "<div class='card'><h2 class='st'>Did next week's shifts arrive?</h2><p class='s mute'>Add them, and the estimate uses them.</p><button class='btn wide' data-week='" + n + "' style='margin-top:12px'>Add next week's shifts</button></div>";
+  return "<div class='card'><h2 class='st'>Did next week's shifts arrive?</h2><p class='s mute'>Share work's message to Goldbox, or paste its link here.</p><button class='btn wide' data-week='" + n + "' style='margin-top:12px'>Add next week's shifts</button></div>";
 }
+/* days you won't work, today and later: sick, vacation or other. Kept in shifts, so the plan and its link stay as they are. Only the kind of day is kept */
+function awayTile() { var n = shifts.filter(function (o) { return o.x && o.id >= todayKey(); }).length; return "<button data-away>" + gl("sun") + "<span>Not working?<small>" + (n ? count(n, "day") + " off from today" : "Sick, vacation or another day off") + "</small></span></button>"; }
+function openAway() {
+  var t = todayKey(), n = 14, K = "sick", M = {}, L; shifts.forEach(function (o) { if (o.x && o.id >= t) M[o.id] = o.x; }); var worked = function (d) { var o = shiftOf(d); return !!o && !o.x; }; if (!worked(t) && !M[t] && planOf(t) !== 0) M[t] = K;
+  openDlg("<div class='row' style='align-items:flex-start'><h2>Not working?</h2>" + X + "</div><p class='mute' style='margin-top:6px'>Choose why, tap the days, then save.</p><div class='seg' id='awK' style='flex-wrap:wrap;padding:4px 0 0'>" + ["sick", "vac", "hol", "free"].map(function (k) { return "<button type='button' data-k='" + k + "'>" + KIND[k][0] + "</button>"; }).join("") + "</div><div id='awSick'><label class='fld' style='grid-template-columns:1fr;padding:6px 0 10px'><span class='s'>Pay for sick days in a row</span><select id='awP' style='font-size:16px;text-align:left'>" + Object.keys(SICK).map(function (k) { return "<option value='" + k + "'" + (k === sickRule() ? " selected" : "") + ">" + SICK[k] + "</option>"; }).join("") + "</select></label></div><div id='awL' style='margin-top:8px'></div><button type='button' class='lk2' id='awM'>Later days</button><button type='button' class='btn wide' id='awS' style='margin-top:8px'>Save</button>");
+  var draw = function () {
+    L = dayRange(t, dayAdd(t, n - 1)); $("awK").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.k === K)); }); $("awSick").hidden = K !== "sick";
+    $("awL").innerHTML = L.map(function (d) { var p = planOf(d), w = worked(d); return "<button type='button' class='row ln' style='width:100%;min-height:58px;text-align:left' data-aw='" + d + "' aria-pressed='" + !!M[d] + "'" + (w ? " disabled" : "") + "><span><span style='display:block'>" + (d === t ? "Today" : DAYN[dow(d)]) + ", " + dayText(d) + "</span><span class='s mute'>" + (w ? "You checked in" : p === null ? "No plan yet" : p ? "Planned: " + planText(p) : "No shift") + "</span></span><b style='white-space:nowrap" + (M[d] ? ";background:var(--coral);color:#1b1b1b;border-radius:10px;padding:6px 10px" : "") + "'>" + (M[d] ? KIND[M[d]][0] : "") + "</b></button>"; }).join("");
+  };
+  draw(); $("awK").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; var first = !(shiftOf(t) || {}).x && M[t] === K && Object.keys(M).length; K = b.dataset.k; if (first) M[t] = K; draw(); });
+  $("awL").addEventListener("click", function (e) { var b = e.target.closest("[data-aw]"), d = b && b.dataset.aw; if (!d || b.disabled) return; if (M[d] === K) delete M[d]; else M[d] = K; var y = dlg.scrollTop; draw(); dlg.scrollTop = y; var f = $("awL").querySelector("[data-aw='" + d + "']"); if (f) f.focus({ preventScroll: true }); });
+  $("awM").addEventListener("click", function () { n += 14; draw(); }); $("awP").addEventListener("change", function () { setPref({ sick: this.value }); });
+  $("awS").addEventListener("click", function () {
+    var was = shifts.map(clean), add = [], gone = []; dayRange(t, dayAdd(t, 400)).forEach(function (d) { var o = shiftOf(d); if (o && !o.x) return; if (M[d]) { if (!o || o.x !== M[d]) add.push({ id: d, x: M[d] }); } else if (o) gone.push(d); });
+    closeDlg(); if (!add.length && !gone.length) return; if (gone.length) delMany("shifts", gone); if (add.length) putMany("shifts", add);
+    var k = add.map(function (o) { return o.x; }).filter(function (x, i, l) { return l.indexOf(x) === i; }); toast(!add.length ? "Cleared " + count(gone.length, "day") : k.length > 1 ? "Saved " + count(add.length, "day") + " off" : "Saved " + count(add.length, "day") + " as " + KIND[k[0]][0].toLowerCase(), function () {
+      var old = was.filter(function (o) { return add.concat(gone.map(function (d) { return { id: d }; })).some(function (q) { return q.id === o.id; }); }), nw = add.filter(function (q) { return !old.some(function (o) { return o.id === q.id; }); }).map(function (q) { return q.id; }); if (nw.length) delMany("shifts", nw); if (old.length) putMany("shifts", old);
+    });
+  });
+}
+document.addEventListener("click", function (e) { if (e.target.closest("[data-away]")) openAway(); });
 /* reads 8-17, 8:00 - 17:30, 0800-1730 and 22 to 6. null when it isn't a shift */
 function readSpan(s) {
   var z = /^\s*(\d{1,2})(?:[:.]?(\d\d))?\s*(?:-|–|—|to|עד|\s)\s*(\d{1,2})(?:[:.]?(\d\d))?\s*$/i.exec(s); if (!z) return null; var a = [+z[1], +(z[2] || 0)], b = [+z[3] % 24, +(z[4] || 0)];
   if (a[0] > 23 || +z[3] > 24 || a[1] > 59 || b[1] > 59) return null; var p = { a: pad(a[0]) + ":" + pad(a[1]), b: pad(b[0]) + ":" + pad(b[1]) }; return p.a === p.b || pairMin(p) > LONG ? null : p;
 }
-function openWeek(w) {
-  var o = plans.filter(function (q) { return q.id === w; })[0], L = dayRange(w, dayAdd(w, 6)), last = plans.filter(function (q) { return q.id < w; }).sort(function (a, b) { return a.id < b.id ? 1 : -1; })[0], text = function (p) { return p ? p.a + "-" + p.b : ""; };
-  openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>Planned shifts</div><h2>" + dayText(w) + " to " + dayText(L[6]) + "</h2></div>" + X + "</div><div class='row' style='margin-top:6px'><button class='lk2' data-to='" + dayAdd(w, -7) + "'>Week before</button><button class='lk2' data-to='" + dayAdd(w, 7) + "'>Week after</button></div><p class='mute'>Type them like 8-17 or 8:30-17:15. Leave a day off empty.</p><form id='weekF' style='margin-top:4px'>" +
-    L.map(function (d) { return "<label class='fld'><span>" + DAYN[dow(d)] + "<br><span class='s mute'>" + dayText(d) + "</span></span><input data-d='" + d + "' autocomplete='off' placeholder='Off' value='" + (o ? text(o.d[d]) : "") + "'></label>"; }).join("") +
+/* what is planned for a day, as it stands in its box, and back. undefined when it can't be read */
+var AWAY = { vac: "Vacation", sick: "Sick", hol: "Holiday" };
+function planText(p) { return !p ? "" : p.x ? AWAY[p.x] : p.w ? "Not set yet" : p.a + "-" + p.b; }
+function readPlan(v) { return !v || /^(off|free)$/i.test(v) ? 0 : /^(vac|חופש)/i.test(v) ? { x: "vac" } : /^(sick|מחלה)/i.test(v) ? { x: "sick" } : /^(hol|חג)/i.test(v) ? { x: "hol" } : /^(work|not set|עבודה)/i.test(v) ? { w: 1 } : readSpan(v) || undefined; }
+function planOk(D) { var T = /^([01]\d|2[0-3]):[0-5]\d$/; return !!D && typeof D === "object" && Object.keys(D).every(function (k) { var p = D[k]; return /^\d{4}-\d\d-\d\d$/.test(k) && p && (AWAY[p.x] || p.w === 1 || T.test(p.a) && T.test(p.b)); }); }
+
+/* ---------- Planned shifts from the link work sends ----------
+   The link has the person's code and the week's. Its page only sends the browser on, so the address with the shifts is put together here; the name of the program there is the host's own. Nothing about the workplace is in this code, and the link is kept only with the week's plan.
+   The page is read as text and never shown. Only days, times and the word for a day away are taken from it */
+function shiftLink(s) {
+  s = String(s).replace(/%2C/gi, ",").replace(/%3D/gi, "=");
+  var z = /https:\/\/([a-z0-9-]+)((?:\.[a-z0-9-]+)*\.co\.il(?::\d+)?)\/[^\s?]*\?(\S+)/i.exec(s), q = z && (/(?:^|&)A=([\w-]+),([\w-]+)/.exec(z[3]) || /(?:^|&)arguments=-N([\w-]+),-A([\w-]+)/i.exec(z[3])); if (!q) return "";
+  var h = z[1].toLowerCase(); return "https://" + h + z[2].toLowerCase() + "/magicscripts/mgrqispi.dll?appname=" + h + "web&prgname=ShowEmp3&arguments=-N" + q[1] + ",-A" + q[2];
+}
+/* the page of a week as {id, d}, null when it isn't one. Several jobs on one day become one shift, from the first start to the last end. Work shows 00:00-23:59 or the like while the hours aren't set, so a span over 16 hours means that */
+function readWeek(html) {
+  var doc = new DOMParser().parseFromString(html, "text/html"), H = doc.querySelectorAll(".calendar-header > div"), B = doc.querySelector(".calendar-body"), C = B ? B.children : [], D = {}, id = ""; if (H.length !== 7 || C.length !== 7) return null;
+  for (var i = 0; i < 7; i++) {
+    var z = /(\d\d)\/(\d\d)\/(20\d\d)/.exec(H[i].textContent), d = z && z[3] + "-" + z[2] + "-" + z[1]; if (!d) return null; if (!i) id = d; if (d !== dayAdd(id, i) || dow(id) !== 0) return null;
+    var t = C[i].textContent.trim(), a = 1e9, b = -1, re = /([01]\d|2[0-3]):([0-5]\d)\s*-\s*([01]\d|2[0-3]):([0-5]\d)/g, m; if (!t) continue;
+    while ((m = re.exec(t))) { var f = +m[1] * 60 + +m[2], n = pairMin({ a: m[1] + ":" + m[2], b: m[3] + ":" + m[4] }); if (n && n <= LONG) { a = Math.min(a, f); b = Math.max(b, f + n); } }
+    var hm2 = function (k) { return pad(Math.floor(k / 60) % 24) + ":" + pad(k % 60); };
+    if (b > 0 && b - a <= LONG) D[d] = { a: hm2(a), b: hm2(b) }; else if (/\d:\d/.test(t)) D[d] = { w: 1 }; else if (/חופש(?!י)/.test(t)) D[d] = { x: "vac" }; else if (/מחלה/.test(t)) D[d] = { x: "sick" }; else if (/חג/.test(t)) D[d] = { x: "hol" }; else if (!/חופשי|פנוי/.test(t)) D[d] = { w: 1 };
+  }
+  return { id: id, d: D };
+}
+function fetchWeek(u) {
+  return fetch(u, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", signal: AbortSignal.timeout(20000) }).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(readWeek);
+}
+function planTold(D) { var n = shiftsIn(D), k = Object.keys(D).length - n; return [n || !k ? count(n, "shift") : "", k ? count(k, "day") + " away" : ""].filter(Boolean).join(" and "); }
+function putPlan(id, was) { if (was) put("plans", was); else delMany("plans", [id]); }
+/* takes a pasted link, saves its week and shows it. say gets what went wrong */
+function takeLink(s, say) {
+  var u = shiftLink(s); if (!u) { say("This isn't a link with shifts. Copy the whole link from the message."); return; } say("Reading the shifts…", 1);
+  fetchWeek(u).then(function (g) {
+    if (!g) return say("The link opened, but there is no week in it. Type the shifts below."); if (!Object.keys(g.d).length) return say("There are no shifts in this link yet for the week of " + dayText(g.id) + ".");
+    var was = plans.filter(function (o) { return o.id === g.id; })[0]; was = was && clean(was); put("plans", { id: g.id, d: g.d, u: u, r: clean(g.d) }); if (dlg.open && $("weekF")) openWeek(g.id, 1); toast("Saved " + planTold(g.d), function () { putPlan(g.id, was); if (dlg.open && $("weekF")) closeDlg(); });
+  }).catch(function () { say(navigator.onLine ? "The link didn't answer. Try again later, or type the shifts below." : "You are offline. Try again when you are connected."); });
+}
+/* weeks that aren't over are read again every half a day, because work sets the hours later in the same link, and every 3 hours while today's or tomorrow's aren't set. Only days that changed there since the last time are changed here, and never one you typed yourself. c keeps what a changed day said before, for the card */
+function againWeeks() {
+  var t = todayKey(), at = lsGet("gb-planat", {}); if (document.hidden || dlg.open || !navigator.onLine) return;
+  plans.filter(function (o) { var soon = [t, dayAdd(t, 1)].some(function (d) { return (o.d[d] || {}).w; }); return o.u && dayAdd(o.id, 6) >= t && !(Date.now() - at[o.id] < (soon ? 108e5 : 432e5)); }).forEach(function (o) {
+    at[o.id] = Date.now(); Object.keys(at).forEach(function (k) { if (k < dayAdd(t, -14)) delete at[k]; }); lsSet("gb-planat", at);
+    fetchWeek(o.u).then(function (g) {
+      var now = plans.filter(function (q) { return q.id === o.id; })[0]; if (!g || g.id !== o.id || !Object.keys(g.d).length || !now || now.u !== o.u) return;
+      var n = clean(now), R = n.r || {}, own = [], l = dayRange(t > o.id ? t : o.id, dayAdd(o.id, 6)).filter(function (d) { return planText(g.d[d]) !== planText(R[d]) && planText(g.d[d]) !== planText(n.d[d]); }).filter(function (d) { if (planText(n.d[d]) === planText(R[d])) return true; own.push(d); return false; });
+      if (JSON.stringify(dayRange(o.id, dayAdd(o.id, 6)).map(function (d) { return planText(g.d[d]); })) === JSON.stringify(dayRange(o.id, dayAdd(o.id, 6)).map(function (d) { return planText(R[d]); }))) return;
+      n.r = clean(g.d); var old = clean(n); l.forEach(function (d) { n.c = n.c || {}; n.c[d] = planText(n.d[d]) || "Off"; if (g.d[d]) n.d[d] = clean(g.d[d]); else delete n.d[d]; }); put("plans", n);
+      l = l.filter(function (d) { return !(shiftOf(d) || {}).x; }); own = own.filter(function (d) { return !(shiftOf(d) || {}).x; }); var say = function (d, D) { return DAYN[dow(d)] + ": " + (planText(D[d]) || "Off"); };
+      if (l.length) toast(l.length > 1 ? "Work changed " + count(l.length, "planned day") : "Work changed " + say(l[0], n.d), function () { put("plans", old); }); else if (own.length) toast("Work now says " + say(own[0], g.d) + ". What you typed stays.");
+    }).catch(function () {});
+  });
+}
+/* what work changed since you last looked, until you tap OK */
+function newsCard() {
+  var t = todayKey(), l = []; plans.forEach(function (o) { Object.keys(o.c || {}).sort().forEach(function (d) { if (d >= t && !(shiftOf(d) || {}).x) l.push([d, planText(o.d[d]) || "Off", o.c[d]]); }); }); if (!l.length) return "";
+  return "<div class='card' id='planNews'><h2 class='st'>Work changed your shifts</h2>" + l.map(function (x) { return "<div class='row ln' style='min-height:58px'><span><span style='display:block'>" + DAYN[dow(x[0])] + ", " + dayText(x[0]) + "</span><span class='s mute'>It was: " + esc(x[2]) + "</span></span><b style='white-space:nowrap'>" + x[1] + "</b></div>"; }).join("") + "<button class='btn wide' id='newsOk' style='margin-top:12px'>OK</button></div>";
+}
+document.addEventListener("click", function (e) { if (e.target.closest("#newsOk")) putMany("plans", plans.filter(function (o) { return o.c; }).map(function (o) { o = clean(o); delete o.c; return o; })); });
+/* a message shared to Goldbox from the phone's Share menu. sw.js keeps it on the device and opens #shared, so it is in no address. It is read once and deleted. A link from a site you haven't used before waits for a tap, because any page can send something here */
+function takeShared() {
+  if (location.hash !== "#shared" || !window.caches) return; history.replaceState(null, "", location.pathname);
+  caches.open("shared").then(function (c) { return c.match("./shared").then(function (r) { return r ? r.text() : ""; }).then(function (x) { caches.delete("shared"); return x; }); }).then(function (x) {
+    if (!x) return; var u = shiftLink(x); setView("slip"); openWeek(planWeek()); $("weekL").value = u ? (/https:\S+/.exec(x) || [""])[0] : ""; if (!u) { $("weekA").className = "s bad"; $("weekA").textContent = "There is no link with shifts in what you shared."; return; }
+    var host = new URL(u).host, go = function () { $("weekF").dispatchEvent(new CustomEvent("link", { detail: x })); }; if (plans.some(function (o) { return o.u && new URL(o.u).host === host; })) return go();
+    $("weekA").innerHTML = "<span class='mute'>First link from " + esc(host) + ". Is it your work's?</span><button type='button' class='btn wide' id='weekY' style='margin-top:8px'>Yes, read the shifts</button>"; $("weekY").addEventListener("click", go);
+  }).catch(function () {});
+}
+setTimeout(againWeeks, 5000); setInterval(againWeeks, 9e5); document.addEventListener("visibilitychange", function () { setTimeout(againWeeks, 2000); });
+
+function openWeek(w, read) {
+  var o = plans.filter(function (q) { return q.id === w; })[0], L = dayRange(w, dayAdd(w, 6)), last = plans.filter(function (q) { return q.id < w; }).sort(function (a, b) { return a.id < b.id ? 1 : -1; })[0], text = planText;
+  openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>Planned shifts</div><h2>" + dayText(w) + " to " + dayText(L[6]) + "</h2></div>" + X + "</div><div class='row' style='margin-top:6px'><button class='lk2' data-to='" + dayAdd(w, -7) + "'>Week before</button><button class='lk2' data-to='" + dayAdd(w, 7) + "'>Week after</button></div>" + (read ? "<div class='mf'><b>Read from the link and saved</b><p class='s mute'>Goldbox looks at the link again until the week is over, and tells you if work changes a shift.</p></div>" : "<label class='fld' style='display:block;border:0;margin-top:8px'><span>Paste the link from work</span><input id='weekL' inputmode='url' autocomplete='off' placeholder='https://…' style='width:100%;margin-top:6px;text-align:left;font-size:16px'></label><p id='weekA' role='status' class='s' style='min-height:20px'></p>") + "<p class='mute' style='margin-top:12px'>" + (read ? "Something different? Change it and save." : "Or type them, like 8-17 or 8:30-17:15.") + " A day can also say Vacation, or Not set yet for a workday without hours. Leave a day off empty.</p><form id='weekF' style='margin-top:4px'>" +
+    L.map(function (d) { return "<label class='fld'><span>" + DAYN[dow(d)] + "<br><span class='s mute'>" + dayText(d) + (shiftOf(d) && shiftOf(d).x ? ", " + KIND[shiftOf(d).x][0].toLowerCase() : "") + "</span></span><input data-d='" + d + "' autocomplete='off' placeholder='Off' value='" + (o ? text(o.d[d]) : "") + "'></label>"; }).join("") +
     "<p id='weekS' role='alert' class='bad' style='min-height:22px;margin-top:8px'></p><button class='btn wide'>Save the week</button>" + (last ? "<button type='button' class='btn line wide' id='weekC' style='margin-top:8px'>Fill in the same as " + dayText(last.id) + "</button>" : "") + (o ? "<button type='button' class='btn wide' id='weekX' style='background:none;color:var(--coralT);margin-top:6px'>Remove this week</button>" : "") + "</form>");
-  var back = function () { if (o) put("plans", clean(o)); else delMany("plans", [w]); }, boxes = [].slice.call($("weekF").querySelectorAll("[data-d]"));
+  /* a whole message can be pasted too: the link is found in it */
+  var take = function (v) { takeLink(v, function (m, ok) { var a = $("weekA"); if (a) { a.textContent = m; a.className = ok ? "s mute" : "s bad"; } }); };
+  $("weekF").addEventListener("link", function (e) { take(e.detail); });
+  if (!read) { $("weekL").addEventListener("paste", function (e) { var v = e.clipboardData && e.clipboardData.getData("text"); if (!v) return; e.preventDefault(); this.value = v.trim(); take(v); }); $("weekL").addEventListener("input", function () { if (this.value.length > 11) take(this.value); }); }
+  var was = o && clean(o), back = function () { putPlan(w, was); }, boxes = [].slice.call($("weekF").querySelectorAll("[data-d]"));
   $("dlgIn").querySelectorAll("[data-to]").forEach(function (b) { b.addEventListener("click", function () { openWeek(b.dataset.to); }); });
   if (last) $("weekC").addEventListener("click", function () { boxes.forEach(function (i, k) { i.value = text(last.d[dayAdd(last.id, k)]); }); });
   if (o) $("weekX").addEventListener("click", function () { closeDlg(); delMany("plans", [w]); toast("Removed the week", back); });
   $("weekF").addEventListener("submit", function (e) {
-    e.preventDefault(); var D = {}, bad = ""; boxes.forEach(function (i) { var v = i.value.trim(); if (!v || /^off$/i.test(v)) return; var p = readSpan(v); if (p) D[i.dataset.d] = p; else bad = bad || i.dataset.d; });
+    e.preventDefault(); var D = {}, bad = ""; boxes.forEach(function (i) { var v = i.value.trim(); var p = readPlan(v); if (p) D[i.dataset.d] = p; else if (p === undefined) bad = bad || i.dataset.d; });
     if (bad) { $("weekS").textContent = DAYN[dow(bad)] + " can't be read. Type it like 8-17."; return; } if (!Object.keys(D).length) { $("weekS").textContent = "Type at least one shift."; return; }
-    closeDlg(); put("plans", { id: w, d: D }); toast("Saved " + count(Object.keys(D).length, "planned shift"), back);
+    var doc = { id: w, d: D }; if (o && o.u) { doc.u = o.u; doc.r = clean(o.r || {}); } closeDlg(); put("plans", doc); toast("Saved " + planTold(D), back);
   });
 }
 
@@ -3336,9 +3444,9 @@ function liveFace(m) {
 }
 function livePanes(m, add) {
   var fill = toFill(m), last = shifts.filter(function (o) { return o.id <= todayKey() && fill.indexOf(o.id) < 0 && (payM(o.id) === m || o.id.slice(0, 7) === m); }).map(function (o) { return o.id; }).sort().reverse(), prev = monAdd(m, -1);
-  return pane("look", planCard() + (fill.length ? "<div class='card' id='toFill'><h2 class='st'>" + count(fill.length, "day") + " to fill in</h2><p class='s mute'>Overtime on " + (fill.length > 1 ? "them" : "it") + " isn't counted until you do.</p>" + fill.slice(0, 6).map(function (d) { return shiftRow(d, madeOn(d), "Fill in"); }).join("") + (fill.length > 6 ? "<p class='s mute'>And " + (fill.length - 6) + " more after these.</p>" : "") + "</div>" : "") +
+  return pane("look", newsCard() + planCard() + (fill.length ? "<div class='card' id='toFill'><h2 class='st'>" + count(fill.length, "day") + " to fill in</h2><p class='s mute'>Overtime on " + (fill.length > 1 ? "them" : "it") + " isn't counted until you do.</p>" + fill.slice(0, 6).map(function (d) { return shiftRow(d, madeOn(d), "Fill in"); }).join("") + (fill.length > 6 ? "<p class='s mute'>And " + (fill.length - 6) + " more after these.</p>" : "") + "</div>" : "") +
       (last.length ? "<div class='card'><b>Your last days</b><p class='s mute'>What each day brought, before tax</p>" + last.slice(0, 5).map(function (d) { var z = madeOn(d); return shiftRow(d, z, fmt(z.all)); }).join("") + "</div>" : "") +
-      "<div class='tiles'><button data-go='mine'>" + gl("days") + "<span>" + PNAME.mine + "<small>What adds up to " + monName(m) + "</small></span></button><button data-day=''>" + gl("job") + "<span>Another day<small>A Friday, Shabbat or a day you missed</small></span></button><button data-week='" + planWeek() + "'>" + gl("flag") + "<span>Planned shifts<small>" + planSay() + "</small></span></button>" + (slipOf(prev) || prev > monAdd(todayKey().slice(0, 7), -1) ? "" : "<button data-prev='" + prev + "'>" + gl("slip") + "<span>" + monName(prev) + "'s payslip<small>Not added yet</small></span></button>") + "</div>" + add) +
+      "<div class='tiles'><button data-go='mine'>" + gl("days") + "<span>" + PNAME.mine + "<small>What adds up to " + monName(m) + "</small></span></button><button data-day=''>" + gl("job") + "<span>Another day<small>A Friday, Shabbat or a day you missed</small></span></button><button data-week='" + planWeek() + "'>" + gl("flag") + "<span>Planned shifts<small>" + planSay() + "</small></span></button>" + awayTile() + (slipOf(prev) || prev > monAdd(todayKey().slice(0, 7), -1) ? "" : "<button data-prev='" + prev + "'>" + gl("slip") + "<span>" + monName(prev) + "'s payslip<small>Not added yet</small></span></button>") + "</div>" + add) +
     pane("mine", shiftList(m)) + pane("cuts", livePay(m));
 }
 function livePay(m) {
@@ -3346,9 +3454,9 @@ function livePay(m) {
   if (!e.base) return "<div class='card'><h2 class='st'>Your base salary is missing</h2><p class='mute' style='margin-top:6px'>Your hours are kept. Add a payslip with your base salary, or type it there, and Goldbox turns them into money.</p></div>";
   var v = e.base.v, W = payWin(m), ot = (e.q[0] > .001 ? ln(hm(e.q[0]) + " at 125%", e.q[0] * 1.25 * e.w) : "") + (e.q[1] + e.q[2] > .001 ? ln(hm(e.q[1] + e.q[2]) + " at 150%", (e.q[1] + e.q[2]) * 1.5 * e.w, e.q[2] > .001 ? hm(e.q[2]) + " of it on Shabbat" : "") : ""), sp = e.n - otHours(e.q); if (sp > .001) ot += ln("Special days", sp * e.w);
   return top("Made so far", e.soFar, "Before tax") + ln("Monthly pay", e.made, "For " + Math.floor(e.gone + .001) + " of the " + e.wd + " workdays in " + mon) + (ot || line("No overtime yet", "")) + "</div>" +
-    top("The whole of " + mon, e.all, "An estimate, before tax") + ln("Monthly pay", e.fix, "Base salary" + (v.travel ? ", travel" : "") + (v.phone ? ", phone" : "") + ", from " + monName(e.base.id, true) + "'s payslip") + ln("Overtime you already have", e.ot) + (e.more >= 1 ? ln("More overtime, a guess", e.more, "For " + count(Math.max(1, e.left), "workday") + (e.k < 5 && usualOt(m) != null ? ", going by your last attendance reports and check-ins" : ", going by your check-ins")) : "") + (e.plan >= 1 ? ln("Overtime in your planned shifts", e.plan) : "") + (e.owed ? ln("Money owed to you", e.owed, "Promised for this payslip") : "") + (e.more + e.plan >= 1 ? "<p style='margin-top:10px'>With no more overtime it would be " + fmt(e.low) + ".</p>" : "") + "</div>" +
+    top("The whole of " + mon, e.all, "An estimate, before tax") + ln("Monthly pay", e.fix, "Base salary" + (v.travel ? ", travel" : "") + (v.phone ? ", phone" : "") + ", from " + monName(e.base.id, true) + "'s payslip") + (e.cut >= 1 ? ln("Taken off for sick days", -e.cut, "A guess") : "") + ln("Overtime you already have", e.ot) + (e.more >= 1 ? ln("More overtime, a guess", e.more, "For " + count(Math.max(1, e.left), "workday") + (e.k < 5 && usualOt(m) != null ? ", going by your last attendance reports and check-ins" : ", going by your check-ins")) : "") + (e.plan >= 1 ? ln("Overtime in your planned shifts", e.plan) : "") + (e.owed ? ln("Money owed to you", e.owed, "Promised for this payslip") : "") + (e.more + e.plan >= 1 ? "<p style='margin-top:10px'>With no more overtime it would be " + fmt(e.low) + ".</p>" : "") + "</div>" +
     (g ? top("Into your bank", g.v, "A rough guess, after tax, insurance, pension and study fund") + "<p class='s' style='margin-top:8px'>" + (g.y ? "It uses the " + g.y + " tax rates, because Goldbox doesn't have " + m.slice(0, 4) + "'s yet. " : "") + "Your pension part is taken as on the last payslip.</p></div>" : "") +
-    "<div class='card'><p class='s mute'>Monthly pay is for the whole of " + mon + ", spread over its Sundays to Thursdays. Overtime counts from " + dayText(W[0]) + " to " + dayText(W[1]) + ", by your overtime rules. A bonus, recreation pay or pay taken off for being late or sick isn't in it.</p></div>";
+    "<div class='card'><p class='s mute'>Monthly pay is for the whole of " + mon + ", spread over its Sundays to Thursdays. Overtime counts from " + dayText(W[0]) + " to " + dayText(W[1]) + ", by your overtime rules. A bonus, recreation pay or pay taken off for being late isn't in it.</p></div>";
 }
 /* check-ins next to the report and the payslip, once either is here. n: how many numbers differ */
 function testOf(m) {
@@ -3576,7 +3684,7 @@ $("bkFile").addEventListener("change", function () {
     putMany("att", (j.att || []).filter(function (o) { return o && /^\d{4}-\d\d$/.test(o.id) && Array.isArray(o.days) && o.days.length && o.days.every(function (x) { return x && /^\d{4}-\d\d-\d\d$/.test(x.d) && typeof x.h === "number" && [x.a, x.b].every(function (t) { return t == null || /^\d\d?:\d\d$/.test(t); }); }); }));
     var T = /^([01]\d|2[0-3]):[0-5]\d$/;
     putMany("shifts", (j.shifts || []).filter(function (o) { return o && /^\d{4}-\d\d-\d\d$/.test(o.id) && (KIND[o.x] || Array.isArray(o.s) && o.s.length && o.s.every(function (p) { return p && T.test(p.a) && (p.b == null || T.test(p.b)); })); }).map(function (o) { if (!(o.g && typeof o.g.v === "number" && /^\d{4}-\d\d$/.test(o.g.m))) delete o.g; return o; }));
-    putMany("plans", (j.plans || []).filter(function (o) { return o && /^\d{4}-\d\d-\d\d$/.test(o.id) && dow(o.id) === 0 && o.d && typeof o.d === "object" && Object.keys(o.d).every(function (k) { var p = o.d[k]; return /^\d{4}-\d\d-\d\d$/.test(k) && p && T.test(p.a) && T.test(p.b); }); }));
+    putMany("plans", (j.plans || []).filter(function (o) { return o && /^\d{4}-\d\d-\d\d$/.test(o.id) && dow(o.id) === 0 && planOk(o.d); }).map(function (o) { delete o.c; if (!o.u || shiftLink(o.u) !== o.u || !planOk(o.r)) { delete o.u; delete o.r; } return o; }));
     putMany("slips", y); $("bkMsg").textContent = "Restored " + count(n.length, "number") + ", " + count(x.length, "month") + " of spending and " + count(y.length, "payslip") + ". Anything not in the backup was left as it is.";
   }).catch(function () { $("bkMsg").textContent = "Couldn't restore that file."; });
 });
@@ -3625,7 +3733,7 @@ function newer(reg) {
 (function start() {
   backToPlace(); paintTheme();
   try { if (sessionStorage.getItem("gb-signedout")) { sessionStorage.removeItem("gb-signedout"); toast("Signed out. Your numbers are safe in your account."); } } catch (e) {}
-  startSync();
+  startSync(); takeShared();
   if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").then(newer).catch(function () {});
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { renderAll(); paintSync(); } });
 })();

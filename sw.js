@@ -1,5 +1,5 @@
 /* Goldbox offline support. The app itself is cached so it opens without signal; your numbers are kept offline by the page and Firebase, never here. */
-const VERSION = "goldbox-v99";
+const VERSION = "goldbox-v100";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./market.json", "./icon-32.png", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/"; /* same version as FB_VER in index.html */
@@ -25,9 +25,15 @@ async function cacheFirst(req) {
   const c = await caches.open(ASSETS), hit = await c.match(req); if (hit) return hit;
   try { const res = await fetch(req); if (res && (res.ok || res.type === "opaque")) await c.put(req, res.clone()); return res; } catch (e) { return Response.error(); }
 }
+/* a message from the phone's Share menu: it waits on the device until the page has read it, and never goes to a server */
+async function shared(req) {
+  try { const f = await req.formData(), c = await caches.open("shared"); await c.put("./shared", new Response(["title", "text", "url"].map(k => f.get(k) || "").join("\n").slice(0, 20000))); } catch (e) {}
+  return Response.redirect("./#shared", 303);
+}
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
+  if (e.request.method === "POST" && url.origin === self.location.origin && url.pathname.endsWith("/share")) return e.respondWith(shared(e.request));
+  if (e.request.method !== "GET") return;
   if (url.origin === self.location.origin) e.respondWith(url.pathname.startsWith("/pdf/") ? cacheFirst(e.request) : networkFirst(e.request));
   else if (["fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname) || (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/"))) e.respondWith(cacheFirst(e.request));
 });
