@@ -293,12 +293,12 @@ function parseAmt(s) {
 }
 
 /* ---------- Data ----------
-   nums: one row of one pot, named like the row in the sheet {id: "2026-12-bank", m, pot, val?, paid?, parts?}.
+   nums: one row of one pot, named like the row in the sheet {id: "2026-12-bank", m, pot, val?, paid?, parts?, auto?}. auto = 1: Goldbox filled in val itself, see autoCrypto.
          val  = what was in it when it was counted on the 1st of m, so it says how the month BEFORE m ended;
          paid = what was put in during m itself; parts = {fund, checking}, the two halves of the bank's val.
          Everywhere else the app speaks of the month a number is about: see rowOf.
    tx:   one month of MoneyManager {id: "2026-12", rows: [{d, t, a, c, s, n, v, k}]}. k = e spent, i earned, t moved between own accounts.
-   sets: one document "main" {goal, leaf (not used since v15), askDay, pays, mmAt, inv, invH, penIs, penH, buys, vs, also, coin, coins, fundName, fundMoved, feeB, feeD (the pension's fees in %, a year on the balance and on each deposit), bills (what you said about regular bills, see there)}. pays = what leaves the bank by itself [{id, n name, d day, v? amount}]. */
+   sets: one document "main" {goal, leaf (not used since v15), askDay, pays, mmAt, inv, invH, penIs, penH, buys, vs, also, coin, coins, coinN and coinAt (how many coins there are, counted on that day), fundName, fundMoved, feeB, feeD (the pension's fees in %, a year on the balance and on each deposit), bills (what you said about regular bills, see there)}. pays = what leaves the bank by itself [{id, n name, d day, v? amount}]. */
 var POTS = [
   { id: "investments", name: "Investments", long: true, paid: true },
   { id: "pension", name: "Pension", long: true, paid: true },
@@ -609,11 +609,11 @@ function dueNow() {
   var t = todayKey(), m = t.slice(0, 7), late = [], first = (series()[0] || {}).m;
   [monAdd(m, -1), m].forEach(function (mm) {
     if (mm < m && (!first || mm < first)) return;
-    ASKS.forEach(function (a) { if (cellVal(a, mm) == null && dueDate(a, mm) <= t) late.push({ a: a, m: mm, on: dueDate(a, mm) }); });
+    ASKS.forEach(function (a) { if (cellVal(a, mm) == null && dueDate(a, mm) <= t && !byItself(a, mm)) late.push({ a: a, m: mm, on: dueDate(a, mm) }); });
   });
   if (mmDue()) late.push({ a: MM, m: monAdd(m, -1), on: dueDate(MM, monAdd(m, -1)) });
   if (late.length) return { late: late };
-  var next = []; [m, monAdd(m, 1)].forEach(function (mm) { ASKS.forEach(function (a) { if (cellVal(a, mm) == null) next.push({ a: a, m: mm, on: dueDate(a, mm) }); }); });
+  var next = []; [m, monAdd(m, 1)].forEach(function (mm) { ASKS.forEach(function (a) { if (cellVal(a, mm) == null && !byItself(a, mm)) next.push({ a: a, m: mm, on: dueDate(a, mm) }); }); });
   next.sort(function (x, y) { return x.on < y.on ? -1 : x.on > y.on ? 1 : 0; });
   return { late: [], next: next.filter(function (x) { return x.on === next[0].on; }) };
 }
@@ -639,6 +639,7 @@ function renderAll() {
   $("eye").innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' + (hidden ? '<path d="M4 4l16 16"/>' : "") + "</svg>";
   $("eye").setAttribute("aria-label", hidden ? "Show amounts" : "Hide amounts");
   if (view === "days") { renderCal(); renderSpending(); } if (view === "months") renderMonths(); if (view === "slip") renderSlip(); if (view === "settings") renderSettings();
+  setTimeout(autoCrypto, 0);
 }
 
 /* ---------- Folding sections ----------
@@ -848,7 +849,7 @@ function saveCells(list) {
   var was = {}, now = {}, set = [], del = [];
   list.forEach(function (c) {
     var m = rowOf(c.a.f, c.x), id = m + "-" + c.a.pot, n = numAt(m, c.a.pot); if (!(id in was)) { was[id] = n ? clean(n) : null; now[id] = n ? clean(n) : { id: id, m: m, pot: c.a.pot }; }
-    var o = now[id]; if (c.v == null) delete o[c.a.f]; else o[c.a.f] = c.v;
+    var o = now[id]; if (c.v == null) delete o[c.a.f]; else o[c.a.f] = c.v; if (c.a.f === "val") delete o.auto;
     if (c.a.parts) { if (c.parts) o.parts = c.parts; else if (c.v == null || !was[id] || was[id].val !== c.v) delete o.parts; }
   });
   Object.keys(now).forEach(function (id) { var o = now[id]; if (o.val != null || o.paid != null) set.push(o); else if (was[id]) del.push(id); });
@@ -1048,8 +1049,8 @@ $("dlgIn").addEventListener("click", function (e) {
    fx = shekels for a dollar; ils = counted in shekels, of = the index a fund
    follows, hg = currency hedged, ab = listed abroad, us = moves with the dollar though no index is named, p = one unit's price at 100, c = a coin, p in dollars. An index starts at 100, with dividends where the source has them. end = the last close of the month (what a
    count on the 1st sees), on21 = the 21st, when deposits are taken to go in (an assumption from the old sheet: the real day isn't known, and a few days change little). What you invest in (sets.main.inv, penIs) stays in your own data. */
-var market = null, growP = "12", FALL = -.04;
-function loadMarket() { fetch("market.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.i && j.fx) { market = j; renderAll(); } }).catch(function () {}); }
+var market = null, marketAt = 0, growP = "12", FALL = -.04;
+function loadMarket() { marketAt = Date.now(); fetch("market.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.i && j.fx && !(market && market.at === j.at)) { market = j; renderAll(); } }).catch(function () {}); }
 function monDiff(a, b) { return (b.slice(0, 4) - a.slice(0, 4)) * 12 + (b.slice(5) - a.slice(5)); }
 /* which index a pot is held against; "" = none. A * at the end = a currency-hedged fund: it is held against the index in dollars, and the
    dollar rate plays no part. Kept in sets.main: inv, invH for investments (hedged when missing), penIs, penH for the pension (not hedged when missing), coin for crypto (not compared until one is chosen) */
@@ -1279,18 +1280,22 @@ function invForm() {
   var wait = "<p class='s mute' style='padding:8px 0'>The list loads when you're online.</p>";
   return part("Investments", (market ? pick("inv", P.inv || "", follows("investments"), "Your fund", !P.inv) : wait) + log("investments")) +
     part("Pension", (market ? pick("penIs", P.penIs || "sp500", follows("pension"), "It follows") : wait) + feeBox("feeD", "Fee on deposits") + feeBox("feeB", "Fee on the balance, a year")) +
-    part("Crypto", (market ? coinPick() : wait) + log("crypto")) +
+    part("Crypto", (market ? coinPick() + coinBox() : wait) + log("crypto")) +
     part("Emergency money", "<label style='display:block'><span class='s mute'>Name of your money market fund, seen only by you</span><input id='safeN' dir='auto' maxlength='60' autocomplete='off' style='display:block;width:100%;height:46px;margin-top:6px' value='" + esc(P.fundName || "") + "'></label>");
 }
 /* what the closed row says: what is missing, or nothing */
-function invState() { var P = pref(), l = []; if (!P.inv) l.push("fund"); if (!P.coin && nums.some(function (n) { return n.pot === "crypto" && n.val; })) l.push("coin"); return l.length ? "Choose " + l.join(" and ") : "Fund, pension, coin"; }
+function invState() { var P = pref(), l = []; if (!P.inv) l.push("fund"); if (!P.coin && nums.some(function (n) { return n.pot === "crypto" && n.val; })) l.push("coin"); if (!l.length && coin(P.coin || "") && !autoOn(P)) return "Fill in your coins"; return l.length ? "Choose " + l.join(" and ") : "Fund, pension, coin"; }
 $("invForm").addEventListener("click", function (e) { var b = e.target.closest("[data-buys]"); if (b) openBuys(b.dataset.buys); });
 $("invForm").addEventListener("change", function (e) {
   var d = e.target.dataset, o = {}, t = e.target.value.trim(), max = d.fee === "feeB" ? 3 : 10;
   if (d.fee) {
     t = t.replace(",", ".").replace("%", ""); if (t && !(/^\d*\.?\d+$/.test(t) && +t <= max)) { toast("A fee is a number from 0% to " + max + "%, like 0.5"); e.target.value = pref()[d.fee] == null ? "" : pref()[d.fee]; return; }
     o[d.fee] = t ? +t : null;
-  } else if (d.hedge) o[d.hedge] = e.target.checked; else if (d.set) { if (!t) return; o[d.set] = t; } else if (e.target.id === "safeN") o.fundName = t; else return;
+  } else if (d.hedge) o[d.hedge] = e.target.checked; else if (d.set) { if (!t) return; o[d.set] = t; if (d.set === "coin") o.coinN = o.coinAt = null; /* the count was of the other coin */ }
+  else if (e.target.id === "coinN") {
+    t = t.replace(/[,\s]/g, ""); if (t && !(/^(\d+\.?\d*|\.\d+)$/.test(t) && +t > 0)) { toast("Type how many coins you have, like 1500 or 0.25"); renderSettings(); return; }
+    o.coinN = t ? +t : null; o.coinAt = t ? todayKey() : null; if (t) toast("Saved. Your crypto is filled in by itself on the 1st");
+  } else if (e.target.id === "safeN") o.fundName = t; else return;
   setTimeout(function () { setPref(o); }, 0); /* after the next box has been reached, so drawing again doesn't lose it */
 });
 
@@ -1339,6 +1344,12 @@ function vsHtml(c) {
   return "<div>" + fold("vs", "<span>Your fund and another one</span><span class='v'>" + pts(d) + "</span>", h + "<p class='s mute'>What was, not what will be. Changing funds can cost tax and fees that aren't counted here.</p>", { cls: "in" }) + "</div>";
 }
 
+/* how many coins there are: all it takes for crypto to fill itself in */
+function coinBox() {
+  var P = pref(); if (!coin(P.coin || "")) return "";
+  return "<label class='row' style='min-height:62px;margin:8px 0'><span>How many you have<span class='s mute' style='display:block'>Goldbox fills in their value in shekels on the 1st</span></span><input id='coinN' inputmode='decimal' autocomplete='off' placeholder='Not yet' value='" + (P.coinN > 0 ? coinsAt(todayKey().slice(0, 7)).toLocaleString("en-US", { maximumFractionDigits: 8 }) : "") + "' style='width:130px;flex:none;height:46px;text-align:right;font-weight:800'></label>";
+}
+
 /* ---------- Purchases ----------
    Written down one by one in the investments window. With the units, the fund's price says what they are worth, next to the number you typed */
 function unitCheck(r) {
@@ -1356,21 +1367,57 @@ function buysHtml(pot, r) {
   return h + "<button class='btn line wide' data-buy='' data-bpot='" + pot + "' style='margin-top:12px'>Add a purchase</button>";
 }
 function openBuys(pot) {
-  var s = series(); openDlg("<div class='row' style='align-items:flex-start'><h2>What you bought</h2>" + X + "</div><p class='mute' style='margin:4px 0 8px'>" + potOf(pot).name + ". Write purchases down only if you want Goldbox to check your total against the " + (pot === "crypto" ? "coin's price, and to tell your profit or loss" : "fund's price") + ".</p>" + buysHtml(pot, s[s.length - 1]));
+  var s = series(); openDlg("<div class='row' style='align-items:flex-start'><h2>What you bought</h2>" + X + "</div><p class='mute' style='margin:4px 0 8px'>" + potOf(pot).name + ". Write purchases down only if you want Goldbox to check your total against the " + (pot === "crypto" ? "coin's price, and to tell your profit or loss" : "fund's price") + "." + (pot === "crypto" && autoOn() ? " What you buy after " + dayText(pref().coinAt) + " is added to the coins you have." : "") + "</p>" + buysHtml(pot, s[s.length - 1]));
 }
 function unitText(u) { return hidden ? "•••" : u.toLocaleString("en-US", { maximumFractionDigits: 8 }); }
+/* ---------- Crypto that fills itself in ----------
+   With the coin and how many there are (Settings), the value of a month that ended is the number of coins, times the coin's last price of the month, in shekels at the
+   Bank of Israel's last rate. market.json gets both on the 1st. A month without a price yet stays empty, an older price is never used.
+   Only empty months are filled, from the month before the count on. What was typed is never touched; what was filled in follows a corrected price or count until the 5th. */
+function autoOn(P) { P = P || pref(); return !!(P.coinN > 0 && P.coinAt && P.coin && P.coin !== "other"); }
+/* the count, and what was bought after the day it was counted */
+function coinsAt(m, P) { P = P || pref(); return Math.round((P.coins || []).reduce(function (a, b) { return a + (!b.o && b.d > P.coinAt && b.d.slice(0, 7) <= m ? b.u || 0 : 0); }, P.coinN) * 1e8) / 1e8; }
+/* not asked for while its price is on the way. The prices are looked for until the 4th, after that it's asked for like the rest */
+function byItself(a, x) { return a.id === "crypto" && autoOn() && todayKey() < monAdd(x, 1) + "-05"; }
+function autoNeed(P) {
+  var t = todayKey(), end = monAdd(t.slice(0, 7), -1), out = []; if (!market || !autoOn(P) || !coin(P.coin)) return out;
+  for (var x = monAdd(P.coinAt.slice(0, 7), -1); x <= end; x = monAdd(x, 1)) {
+    var p = unitPrice(P.coin, x), n = numAt(monAdd(x, 1), "crypto"), v = p && Math.round(coinsAt(x, P) * p * 100) / 100;
+    if (v && (!n || n.val == null || n.auto && x === end && t.slice(8) <= "05" && Math.abs(n.val - v) >= .01)) out.push({ x: x, v: v });
+  }
+  return out;
+}
+var autoBusy = false, autoWait = 0;
+function autoSave(l) {
+  if (!l.length) return; putMany("nums", l.map(function (q) { var m = monAdd(q.x, 1); return Object.assign(clean(numAt(m, "crypto") || { id: m + "-crypto", m: m, pot: "crypto" }), { val: q.v, auto: 1 }); }));
+  toast(l.length > 1 ? "Crypto is filled in for " + l.length + " months" : "Crypto for " + monName(l[0].x) + " is filled in: " + fmt(l[0].v));
+}
+/* signed in, the account is asked first: another device may have typed this month's number, or changed the count, and this one not know it yet */
+function autoCrypto() {
+  if (autoBusy || Date.now() < autoWait) return; var l = autoNeed(pref()), c = cloud; if (!l.length) return;
+  if (!c) { if (!lsRaw("gb-owner")) autoSave(l); return; }
+  var ask = function (d) { return d.get({ source: "server" }).then(function (s) { return s.exists ? s.data() : null; }); }; autoBusy = true;
+  Promise.all([ask(c.cols.sets.doc("main"))].concat(l.map(function (q) { return ask(c.cols.nums.doc(monAdd(q.x, 1) + "-crypto")); }))).then(function (r) {
+    autoBusy = false; if (cloud !== c || !r[0]) return; var free = l.filter(function (q, i) { var n = r[i + 1]; return !n || n.val == null || n.auto; }).map(function (q) { return q.x; });
+    autoSave(autoNeed(r[0]).filter(function (q) { return free.indexOf(q.x) >= 0; }));
+  }).catch(function () { autoBusy = false; autoWait = Date.now() + 6e4; });
+}
 /* crypto: the coin, and what the coins that were written down cost and are worth at the last whole month with a price */
 function coinHtml(s) {
   if (!market) return ""; var k = follows("crypto"), l = bought("crypto"), h = "", q = coin(k); if (!q) return pref().coin === "other" ? "" : toSet("Choose your coin", "To see its price here");
-  var x = Object.keys(q.m).sort().filter(function (m) { return unitPrice(k, m); }).pop(), p = x && unitPrice(k, x), a = l.filter(function (b) { return b.d.slice(0, 7) <= x; }), u = unitsAt("crypto", x), at = " at the end of " + monName(x, true);
+  var x = Object.keys(q.m).sort().filter(function (m) { return unitPrice(k, m); }).pop(), p = x && unitPrice(k, x), a = l.filter(function (b) { return b.d.slice(0, 7) <= x; }), on = autoOn(), w = unitsAt("crypto", x), u = on ? coinsAt(x) : w, at = " at the end of " + monName(x, true);
   if (p && !u) h += line("One " + idxName(k), "<b>" + priceText(p) + " ₪</b>", "At the end of " + monName(x, true));
   if (p && u) {
-    var v = u * p, whole = a.every(function (b) { return b.u; }), cost = a.reduce(function (t, b) { return t + (b.v || 0); }, 0), mine = s.filter(function (y) { return y.m === x && y.has.crypto; })[0];
-    h += line("Your coins are worth", "<b>" + fmt(v) + "</b>", unitText(u) + " " + idxName(k) + ", " + priceText(p) + " ₪ each" + at);
-    if (mine && whole) h += line("You wrote", "<b>" + fmt(mine.v.crypto) + "</b>", Math.abs(mine.v.crypto - v) <= Math.max(5, v * .03) ? "They match" : sgn(mine.v.crypto - v) + ". Coins that are missing here, or a price from another day or hour");
-    if (whole && a.every(function (b) { return b.v; })) h += line("You paid", "<b>" + fmt(cost) + "</b>", priceText(cost / u) + " ₪ for a coin on average") + line(v >= cost ? "Profit" : "Loss", "<b class='" + (hidden ? "" : v >= cost ? "up" : "down") + "'>" + sgn(v - cost) + (hidden ? "" : " (" + pc(v / cost - 1) + ")") + "</b>", "If you had sold" + at + ", before fees and tax");
+    var v = u * p, whole = a.every(function (b) { return b.u; }), cost = a.reduce(function (t, b) { return t + (b.v || 0); }, 0), mine = s.filter(function (y) { return y.m === x && y.has.crypto; })[0], self = mine && (numAt(monAdd(x, 1), "crypto") || {}).auto;
+    if (self) h += line(unitText(u) + " " + idxName(k), "<b>" + priceText(p) + " ₪ each</b>", "At the end of " + monName(x, true) + ". Goldbox filled this month in by itself");
+    else h += line("Your coins are worth", "<b>" + fmt(v) + "</b>", unitText(u) + " " + idxName(k) + ", " + priceText(p) + " ₪ each" + at);
+    if (mine && !self && (on || whole)) h += line("You wrote", "<b>" + fmt(mine.v.crypto) + "</b>", Math.abs(mine.v.crypto - v) <= Math.max(5, v * .03) ? "They match" : sgn(mine.v.crypto - v) + ". Coins that are missing here, or a price from another day or hour");
+    if (!a.length) h += "<p class='s mute' style='padding:6px 0'>To see your real profit or loss, write down what you paid for your coins.</p>" + toSet("Add what you paid");
+    else if (whole && Math.abs(w - u) > 1e-6) h += "<p class='s mute' style='padding:6px 0'>What you bought adds up to " + unitText(w) + " coins, not " + unitText(u) + ", so your profit or loss can't be told yet.</p>";
+    else if (whole && a.every(function (b) { return b.v; })) h += line("You paid", "<b>" + fmt(cost) + "</b>", priceText(cost / u) + " ₪ for a coin on average") + line(v >= cost ? "Profit" : "Loss", "<b class='" + (hidden ? "" : v >= cost ? "up" : "down") + "'>" + sgn(v - cost) + (hidden ? "" : " (" + pc(v / cost - 1) + ")") + "</b>", "If you had sold" + at + ", before fees and tax");
     else h += "<p class='s mute' style='padding:6px 0'>Fill in the coins and the amount on every line, and Goldbox can tell your profit or loss.</p>";
-  } else if (!l.length) h += "<p class='s mute' style='padding:6px 0'>To see your real profit or loss, add the coins you have and what you paid for them.</p>" + toSet("Add your coins");
+  }
+  if (!on) h += toSet("Fill in how many coins you have", "Then Goldbox fills in what they're worth every month");
   return "<div style='border-top:1px solid var(--line);margin-top:10px'>" + h + "</div>";
 }
 function openBuy(id, pot) {
@@ -1414,6 +1461,8 @@ function fallOf(pot, m) { var f = pot !== "bank" && spans(pot).filter(function (
 function fallLine(m) { var f = falls("investments").filter(function (q) { return q.b === m; })[0]; return f ? line("Investments: " + pc(f.r), "<button class='btn line' style='height:44px;flex:none' data-fall='investments' data-fm='" + m + "'>See why</button>", "Without what you put in") : ""; }
 document.addEventListener("click", function (e) { var b = e.target.closest("[data-fall]"); if (b) openFall(b.dataset.fall, b.dataset.fm); });
 loadMarket();
+/* an app left open for days would miss the prices of a new month */
+document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - marketAt > 36e5) loadMarket(); });
 
 /* ---------- Months ---------- */
 function flow(m) {
@@ -3185,7 +3234,7 @@ $("bkFile").addEventListener("change", function () {
     var x = (j.tx || []).filter(function (o) { return o && /^\d{4}-\d\d$/.test(o.id) && Array.isArray(o.rows) && o.rows.every(function (r) { return r && /^\d{4}-\d\d-\d\d$/.test(r.d) && typeof r.v === "number" && /^[eit]$/.test(r.k); }); });
     var s = (j.sets || []).filter(function (o) { return o && o.id === "main" && isN(o.goal) && typeof o.leaf === "number" && o.leaf >= 100; });
     n.forEach(function (o) { var q = o.parts; if (q && !(typeof q.fund === "number" && typeof q.checking === "number" && sumParts(q) === o.val)) delete o.parts; });
-    s.forEach(function (o) { if (!/^\d{4}-\d\d-\d\d$/.test(o.mmAt)) delete o.mmAt; if (!(o.askDay >= 1 && o.askDay <= 28)) delete o.askDay; ["feeB", "feeD"].forEach(function (K) { if (!(o[K] >= 0 && o[K] <= 10 && typeof o[K] === "number")) delete o[K]; }); if (o.coin != null && !/^\w{1,12}$/.test(o.coin)) delete o.coin; if (o.bills != null) o.bills = (Array.isArray(o.bills) ? o.bills : []).filter(function (b) { return b && typeof b.k === "string" && typeof b.on === "boolean" && (b.e == null || [0, 1, 2].indexOf(b.e) >= 0) && (b.end == null || /^\d{4}-\d\d-\d\d$/.test(b.end)); }); if (o.fundName != null && !(typeof o.fundName === "string" && o.fundName.length <= 60)) delete o.fundName; if (o.fundMoved != null && !(typeof o.fundMoved === "object" && Object.keys(o.fundMoved).every(function (k) { return /^\d{4}-\d\d$/.test(k) && typeof o.fundMoved[k] === "boolean"; }))) delete o.fundMoved; ["buys", "coins"].forEach(function (K) { if (o[K]) o[K] = (Array.isArray(o[K]) ? o[K] : []).filter(function (b) { return b && /^[\w-]+$/.test(b.id) && /^\d{4}-\d\d-\d\d$/.test(b.d) && (b.v == null || b.v >= 0) && (b.u == null || b.u >= 0); }).map(function (b) { var q = { id: b.id, d: b.d }; if (+b.v) q.v = +b.v; if (+b.u) q.u = +b.u; if (b.o) q.o = 1; return q; }); }); o.pays = (Array.isArray(o.pays) ? o.pays : []).filter(function (p) { return p && typeof p.id === "string" && typeof p.n === "string" && p.d >= 1 && p.d <= 31 && isN(p.v); }); });
+    s.forEach(function (o) { if (!/^\d{4}-\d\d-\d\d$/.test(o.mmAt)) delete o.mmAt; if (!(o.askDay >= 1 && o.askDay <= 28)) delete o.askDay; ["feeB", "feeD"].forEach(function (K) { if (!(o[K] >= 0 && o[K] <= 10 && typeof o[K] === "number")) delete o[K]; }); if (o.coin != null && !/^\w{1,12}$/.test(o.coin)) delete o.coin; if (!(typeof o.coinN === "number" && o.coinN > 0 && /^\d{4}-\d\d-\d\d$/.test(o.coinAt))) { delete o.coinN; delete o.coinAt; } if (o.bills != null) o.bills = (Array.isArray(o.bills) ? o.bills : []).filter(function (b) { return b && typeof b.k === "string" && typeof b.on === "boolean" && (b.e == null || [0, 1, 2].indexOf(b.e) >= 0) && (b.end == null || /^\d{4}-\d\d-\d\d$/.test(b.end)); }); if (o.fundName != null && !(typeof o.fundName === "string" && o.fundName.length <= 60)) delete o.fundName; if (o.fundMoved != null && !(typeof o.fundMoved === "object" && Object.keys(o.fundMoved).every(function (k) { return /^\d{4}-\d\d$/.test(k) && typeof o.fundMoved[k] === "boolean"; }))) delete o.fundMoved; ["buys", "coins"].forEach(function (K) { if (o[K]) o[K] = (Array.isArray(o[K]) ? o[K] : []).filter(function (b) { return b && /^[\w-]+$/.test(b.id) && /^\d{4}-\d\d-\d\d$/.test(b.d) && (b.v == null || b.v >= 0) && (b.u == null || b.u >= 0); }).map(function (b) { var q = { id: b.id, d: b.d }; if (+b.v) q.v = +b.v; if (+b.u) q.u = +b.u; if (b.o) q.o = 1; return q; }); }); o.pays = (Array.isArray(o.pays) ? o.pays : []).filter(function (p) { return p && typeof p.id === "string" && typeof p.n === "string" && p.d >= 1 && p.d <= 31 && isN(p.v); }); });
     putMany("nums", n); putMany("tx", x); putMany("sets", s);
     var y = (j.slips || []).filter(function (o) { return o && /^\d{4}-\d\d$/.test(o.id) && o.v && typeof o.v.gross === "number" && typeof o.v.net === "number" && Object.keys(o.v).every(function (k) { return typeof o.v[k] === "number" && SLIPF.some(function (f) { return f[0] === k; }); }) && [o.lines, o.cuts].every(function (l) { return l == null || (Array.isArray(l) && l.every(function (q) { return q && typeof q.n === "string" && typeof q.v === "number"; })); }); });
     putMany("att", (j.att || []).filter(function (o) { return o && /^\d{4}-\d\d$/.test(o.id) && Array.isArray(o.days) && o.days.length && o.days.every(function (x) { return x && /^\d{4}-\d\d-\d\d$/.test(x.d) && typeof x.h === "number" && [x.a, x.b].every(function (t) { return t == null || /^\d\d?:\d\d$/.test(t); }); }); }));
