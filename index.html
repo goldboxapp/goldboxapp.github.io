@@ -192,7 +192,7 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .keys button span{display:block;white-space:nowrap}.keys b{display:block;font-size:15px;font-weight:600;white-space:nowrap}.keys .gl{position:absolute;right:11px;top:8px}
 .keys button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}.keys button:disabled{opacity:.55}
 #knob{touch-action:none;cursor:grab;border-radius:24px;user-select:none;-webkit-user-select:none;max-width:236px;width:100%;margin:0 auto;text-align:center}#knob:active{cursor:grabbing}#knob svg{display:block;width:100%;overflow:visible}
-#knob p{font-size:14px;font-weight:600;margin-top:2px}#knob text{font:600 14px Barlow,system-ui,sans-serif;fill:var(--ink);text-anchor:middle}#knob .yr{font-size:22px;font-weight:700}#knob .on{font-weight:800;fill:var(--accent)}
+#mach.turning .face,#mach.turning .keys{opacity:.4}#knob p{font-size:14px;font-weight:600;margin-top:2px}#knob text{font:600 14px Barlow,system-ui,sans-serif;fill:var(--ink);text-anchor:middle}#knob .yr{font-size:22px;font-weight:700}#knob .on{font-weight:800;fill:var(--accent)}
 nav{position:fixed;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:3}
 nav div{max-width:536px;margin:0 auto;display:flex;gap:6px;background:#24272B;border-radius:18px;padding:7px;box-shadow:0 0 0 1px #0002,0 6px 18px #0004}
 nav button{flex:1;height:50px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:12px;background:#3A3E44;color:#fff;font-size:16px;font-weight:700}
@@ -343,7 +343,8 @@ function toast(msg, undo) {
 
 /* ---------- Writes: local first, then the account ---------- */
 var full = false;
-function persist(name) { if (!lsSet(COL[name].key, COL[name].get()) && !full) { full = true; toast("This device has no room left to keep a copy. Sign in so nothing is lost."); } }
+var changes = 0; /* goes up with every change to what is saved */
+function persist(name) { changes++; if (!lsSet(COL[name].key, COL[name].get()) && !full) { full = true; toast("This device has no room left to keep a copy. Sign in so nothing is lost."); } }
 function putMany(name, objs) {
   if (!objs.length) return;
   var list = COL[name].get(), idx = {}; list.forEach(function (x, i) { idx[x.id] = i; });
@@ -717,42 +718,62 @@ if (window.ResizeObserver) new ResizeObserver(function () { $("mach").style.setP
 /* goes to a part under the machine, and opens it if it was folded */
 function jump(el) { if (!el) return; if (el.tagName === "DETAILS") el.open = true; el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
 
-/* The knob. ticks: [{t label or "", v what it leads to, or ""}], at: the one it points at, step(n): one further or back, also past the last tick, false when there is nothing there.
-   Turn it by dragging, tap a mark to go straight to it, or use the arrow keys. mid: what stands in the middle, the year, or the month when it turns days; a tap on it opens the window with all years and months */
-var knob = { ticks: [], at: 0 };
+/* The knob. v: what it points at, a month or a day. face(v): { ticks [{t label or "", v what it leads to, or ""}], at the tick it points at, mid what stands in the middle, text }. next(v, n): one further or back, also past the last tick, "" when there is nothing there.
+   peek(v): writes only the big number and the line under it. go(v): draws the whole tab for it.
+   Turn it by dragging, tap a mark to go straight to it, or use the arrow keys. A tap on the middle opens the window with all years and months.
+   Drawing a whole tab takes too long to do at every tick, so while it turns only the pointer, the marks, the month and the big number change. The rest follows once it rests or is let go */
+var knob = { ticks: [], at: 0 }, turn = null;
 function kAng(i) { return -225 + 270 * i / Math.max(1, knob.ticks.length - 1); }
 function setKnob(o) {
-  knob = o; var P = function (r, a) { return (118 + r * Math.cos(a * Math.PI / 180)).toFixed(1) + " " + (112 + r * Math.sin(a * Math.PI / 180)).toFixed(1); }, h = "", a = kAng(o.at);
+  knob = o; o.step = function (n) { var to = o.next(o.v, n); if (!to) return false; o.go(to); return true; };
+  if (turn && turn.view !== view) endTurn(); paintKnob(turn ? turn.v : o.v);
+}
+function paintKnob(v) {
+  var o = Object.assign(knob, knob.face(v)), P = function (r, a) { return (118 + r * Math.cos(a * Math.PI / 180)).toFixed(1) + " " + (112 + r * Math.sin(a * Math.PI / 180)).toFixed(1); }, h = "", a = kAng(o.at);
   o.ticks.forEach(function (t, i) {
     var on = i === o.at, b = kAng(i), q = P(102, b).split(" ");
     h += "<path d='M" + P(82, b) + "L" + P(on ? 91 : 87, b) + "' stroke='" + (on ? "#FF5A1F" : "var(--ink)") + "' stroke-width='" + (on ? 5 : 2.5) + "' stroke-linecap='round'" + (t.v ? "" : " opacity='.3'") + "/>" + (t.t || on && t.n ? "<text x='" + q[0] + "' y='" + (+q[1] + 5) + "'" + (on ? " class='on'" : "") + (t.v ? "" : " opacity='.6'") + ">" + (t.t || t.n) + "</text>" : "");
   });
-  h += "<circle cx='121' cy='120' r='73' fill='var(--edge)'/><circle cx='118' cy='112' r='73' fill='var(--key)'/><circle cx='118' cy='112' r='64' fill='var(--dial)'/>" + (o.at >= 0 ? "<path d='M" + P(38, a) + "L" + P(56, a) + "' stroke='#FF5A1F' stroke-width='9' stroke-linecap='round'/>" : "") + "<text class='yr' x='118' y='120'>" + o.mid + "</text>";
-  $("knobIn").innerHTML = "<svg viewBox='0 0 236 206' aria-hidden='true'>" + h + "</svg><p>" + o.say + "</p>";
+  h += "<circle cx='121' cy='120' r='73' fill='var(--edge)'/><circle cx='118' cy='112' r='73' fill='var(--key)'/><circle cx='118' cy='112' r='64' fill='var(--dial)'/><path id='kPtr' d='M" + P(38, a) + "L" + P(56, a) + "' stroke='#FF5A1F' stroke-width='9' stroke-linecap='round'/><text class='yr' x='118' y='120'>" + o.mid + "</text>";
+  $("knobIn").innerHTML = "<svg viewBox='0 0 236 206' aria-hidden='true'>" + h + "</svg><p>" + o.say + "</p>"; if (turn) aimKnob();
   var K = $("knob"); K.setAttribute("aria-label", o.say); K.setAttribute("aria-valuemin", 1); K.setAttribute("aria-valuemax", o.ticks.length); K.setAttribute("aria-valuenow", o.at + 1); K.setAttribute("aria-valuetext", o.text || "");
 }
+/* the pointer stays under the finger, also between two marks */
+function aimKnob() { $("kPtr").setAttribute("transform", "rotate(" + turn.sum.toFixed(1) + " 118 112)"); }
+function endTurn() { if (!turn) return; clearTimeout(turn.rest); cancelAnimationFrame(turn.wait); turn = null; $("mach").classList.remove("turning"); }
+/* draws the whole tab for where the knob is now */
+function settle() { if (!turn) return; $("mach").classList.remove("turning"); if (turn.v !== knob.v) knob.go(turn.v); }
 /* twelve ticks for the months of the chosen one's year */
-function monKnob(m, list, go, say) {
-  var y = m.slice(0, 4), i = list.indexOf(m);
-  setKnob({ ticks: MN.map(function (n, j) { var k = y + "-" + pad(j + 1); return { t: n[0], v: list.indexOf(k) >= 0 ? k : "" }; }), at: +m.slice(5) - 1, mid: y, go: go, say: say, text: monName(m, true), step: function (n) { var to = list[i + n]; if (!to) return false; go(to); return true; } });
+function monKnob(m, list, go, say, peek) {
+  setKnob({ v: m, go: go, say: say, peek: peek, next: function (v, n) { var i = list.indexOf(v); return i >= 0 && list[i + n] || ""; }, face: function (v) {
+    var y = v.slice(0, 4); return { ticks: MN.map(function (n, j) { var k = y + "-" + pad(j + 1); return { t: n[0], v: list.indexOf(k) >= 0 ? k : "" }; }), at: +v.slice(5) - 1, mid: y, text: monName(v, true) };
+  } });
 }
 (function () {
-  var K = $("knob"), from = null, was = 0, sum = 0, moved = false, wait = 0, box = null;
+  var K = $("knob"), from = null, was = 0, moved = false, box = null;
   /* box: where the knob was when it was grabbed. A month with more weeks makes the display taller and would throw the angle off */
   var ang = function (e) { var b = box, s = b.width / 236; return { a: Math.atan2(e.clientY - b.top - 112 * s, e.clientX - b.left - 118 * s) * 180 / Math.PI, r: Math.hypot(e.clientY - b.top - 112 * s, e.clientX - b.left - 118 * s) / s }; };
-  /* one drawing a frame, however fast it is turned */
-  var run = function () { wait = 0; var gap = 270 / Math.max(1, knob.ticks.length - 1), n = sum > 0 ? 1 : -1; if (Math.abs(sum) < gap) return; sum -= n * gap; if (!knob.step || !knob.step(n)) { sum = 0; return; } if (Math.abs(sum) >= gap) wait = requestAnimationFrame(run); };
-  K.addEventListener("pointerdown", function (e) { if (e.button) return; from = [e.clientX, e.clientY]; box = K.querySelector("svg").getBoundingClientRect(); was = ang(e).a; sum = 0; moved = false; try { K.setPointerCapture(e.pointerId); } catch (x) {} });
+  /* once a frame, however fast it is turned: goes over every mark passed, and shows the last one */
+  var run = function () {
+    if (!turn) return; turn.wait = 0; var v = turn.v, gap, n, to;
+    while (Math.abs(turn.sum) > (gap = 270 / Math.max(1, knob.ticks.length - 1)) * .6) { n = turn.sum > 0 ? 1 : -1; to = knob.next(turn.v, n); if (!to) { turn.sum = 0; break; } turn.v = to; turn.sum -= n * gap; }
+    if (turn.v === v) { aimKnob(); return; }
+    paintKnob(turn.v); knob.peek(turn.v); $("mach").classList.add("turning"); var p = $("lnav").querySelector(".pick"); if (p) p.textContent = monName(turn.v.slice(0, 7), true);
+    clearTimeout(turn.rest); turn.rest = setTimeout(settle, 160);
+  };
+  K.addEventListener("pointerdown", function (e) { if (e.button) return; from = [e.clientX, e.clientY]; box = K.querySelector("svg").getBoundingClientRect(); was = ang(e).a; moved = false; try { K.setPointerCapture(e.pointerId); } catch (x) {} });
   K.addEventListener("pointermove", function (e) {
-    if (!from) return; if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 6) return; moved = true;
-    var a = ang(e).a, d = a - was; if (d > 180) d -= 360; if (d < -180) d += 360; was = a; sum += d; if (!wait) wait = requestAnimationFrame(run);
+    if (!from) return; if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 6) return; if (!moved) turn = { v: knob.v, sum: 0, view: view, wait: 0, rest: 0 }; moved = true; if (!turn) return;
+    var a = ang(e).a, d = a - was; if (d > 180) d -= 360; if (d < -180) d += 360; was = a; turn.sum += d; if (!turn.wait) turn.wait = requestAnimationFrame(run);
   });
+  /* let go: the last movement counts too, and the pointer goes onto its mark */
+  var done = function () { from = null; if (!turn) return; run(); var v = turn.v; endTurn(); if (v !== knob.v) knob.go(v); else { paintKnob(v); } };
   K.addEventListener("pointerup", function (e) {
-    if (!from) return; from = null; if (moved) return; var p = ang(e), n = navNow; if (p.r < 30 && n.list.length) { pickMon(n.m, n.list, +n.m.slice(0, 4), n.go); return; } if (p.r < 64 || p.r > 125) return;
+    if (!from) return; if (moved) { done(); return; } from = null; var p = ang(e), n = navNow; if (p.r < 30 && n.list.length) { pickMon(n.m, n.list, +n.m.slice(0, 4), n.go); return; } if (p.r < 64 || p.r > 125) return;
     var best = -1, gap = 999; knob.ticks.forEach(function (t, i) { var d = Math.abs(((p.a - kAng(i)) % 360 + 540) % 360 - 180); if (d < gap) { gap = d; best = i; } });
     if (best >= 0 && gap < 20 && knob.ticks[best].v && best !== knob.at) knob.go(knob.ticks[best].v);
   });
-  K.addEventListener("pointercancel", function () { from = null; });
+  K.addEventListener("pointercancel", done);
   K.addEventListener("keydown", function (e) { var n = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!n || !knob.step) return; e.preventDefault(); knob.step(n); });
 })();
 
@@ -1302,10 +1323,10 @@ function renderMonths() {
   renderTop(x, z);
   if (x) {
     var y = x.m.slice(0, 4), ys = s.filter(function (q) { return q.m.slice(0, 4) === y; }), a = ys[0], e = ys[ys.length - 1], list = s.map(function (q) { return q.m; });
-    lcdNav(x.m, list, go, function () { go(""); }, x === z ? "" : "Latest"); monKnob(x.m, list, go, "Turn for another month");
+    lcdNav(x.m, list, go, function () { go(""); }, x === z ? "" : "Latest"); monKnob(x.m, list, go, "Turn for another month", function (k) { head(fmt(s[list.indexOf(k)][lens]), "At the end of " + monName(k)); });
     $("bars").innerHTML = "<p class='s'>" + (e.d ? "In " + y + ": " + diff(e.all - (a.d ? a.all - a.dAll : a.all)) + (a.d ? "" : " since " + monName(a.m).split(" ")[0]) : "What you started with") + "</p>" + yearBars(ys, y, x.m);
     h += "<div class='card' id='monCard'><b style='font-size:20px'>" + (x.d ? "What changed in " : "Your first month, ") + monName(x.m) + "</b><div style='margin-top:8px'>" + potLines(x) + "</div><button class='btn wide' data-steps='" + x.m + "' style='margin-top:8px'>" + (x.d ? "See what moved it" : "Open " + monName(x.m)) + "</button></div>";
-  } else { var t = todayKey().slice(0, 7); lcdNav(t, [], go, null, ""); $("bars").innerHTML = ""; monKnob(t, [], go, "Turns once there are two months"); }
+  } else { var t = todayKey().slice(0, 7); lcdNav(t, [], go, null, ""); $("bars").innerHTML = ""; monKnob(t, [], go, "Turns once there are two months", function () {}); }
   $("months").innerHTML = h + growSection() + growthChart(s); var gc = compare("investments"); if (gc) { also(gc); growChartOn(gc); } gc = versus(); if (gc) growChartOn(gc);
 }
 /* the total over time, split by pot. A small pot is a thin strip there, true to its share, so tapping its name shows it alone on its own scale, from 0 */
@@ -1391,12 +1412,14 @@ function asksOn(d) {
 var DN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 /* what leaves the bank by itself on a day, from this month on */
 function paysOn(d) { var m = d.slice(0, 7), p = m.split("-"), end = new Date(+p[0], +p[1], 0).getDate(); return m < todayKey().slice(0, 7) ? [] : pref().pays.filter(function (x) { return Math.min(x.d, end) === +d.slice(8); }); }
+function dayHead(d, v) { var t = todayKey(), when = DN[dow(d)] + " " + dayText(d); head(fmt(v), d > t ? when + " is still to come" : "Spent " + (d === t ? "today, " : "on ") + when); }
+function spentOn(d) { var x = tx.filter(function (q) { return q.id === d.slice(0, 7); })[0]; return x ? x.rows.reduce(function (t, r) { return t + (r.d === d && r.k === "e" ? r.v : 0); }, 0) : 0; }
 function renderCal() {
   var t = todayKey(), list = calMonths(), m = list.indexOf(selM) >= 0 ? selM : t.slice(0, 7), days = {}, doc = tx.filter(function (x) { return x.id === m; })[0], f = flow(m);
   if (selD.slice(0, 7) !== m) selD = m === t.slice(0, 7) ? t : m + "-01";
   (doc ? doc.rows : []).forEach(function (r) { var d = days[r.d] = days[r.d] || { e: 0, i: 0, rows: [] }; d.rows.push(r); if (r.k !== "t") d[r.k] += r.v; });
-  var sel = days[selD], big = sel && sel.rows.filter(function (r) { return r.k === "e"; }).sort(function (a, b) { return b.v - a.v; })[0], when = DN[dow(selD)] + " " + dayText(selD);
-  head(fmt(sel ? sel.e : 0), selD > t ? when + " is still to come" : "Spent " + (selD === t ? "today, " : "on ") + when);
+  var sel = days[selD], big = sel && sel.rows.filter(function (r) { return r.k === "e"; }).sort(function (a, b) { return b.v - a.v; })[0];
+  dayHead(selD, sel ? sel.e : 0);
   $("side").innerHTML = (big ? "<b>" + gl(catGl(big.c)) + "<span dir='auto' style='overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>" + esc(big.c) + "</span></b>" : "") + (sel && sel.i ? "<span class='up'>" + fmt(sel.i) + " earned</span>" : "");
   var home = function () { selM = selD = ""; renderAll(); }, toDay = function (d) { var same = d.slice(0, 7) === m; selD = d; selM = d.slice(0, 7); if (same) renderCal(); else renderAll(); };
   lcdNav(m, list, goMon, home, selD === t ? "" : "Today");
@@ -1408,8 +1431,10 @@ function renderCal() {
   }
   h += "</div><div class='key'><span><i></i>Spent</span><span><i class='got'></i>Earned</span></div>";
   $("calBox").innerHTML = h; h = "";
-  var tk = []; for (i = 1; i <= end; i++) tk.push({ t: i === 1 || i % 5 === 0 && i < 30 || i === end ? String(i) : "", n: String(i), v: m + "-" + pad(i) });
-  setKnob({ ticks: tk, at: +selD.slice(8) - 1, mid: MN[p[1] - 1].slice(0, 3), go: toDay, say: "Turn for another day", text: dayText(selD), step: function (n) { var q = selD.split("-"), d = ymd(new Date(+q[0], q[1] - 1, +q[2] + n)); if (list.indexOf(d.slice(0, 7)) < 0) return false; toDay(d); return true; } });
+  setKnob({ v: selD, go: toDay, say: "Turn for another day", next: function (v, n) { var q = v.split("-"), d = ymd(new Date(+q[0], q[1] - 1, +q[2] + n)); return list.indexOf(d.slice(0, 7)) < 0 ? "" : d; }, peek: function (v) { dayHead(v, spentOn(v)); }, face: function (v) {
+    var q = v.split("-"), z = new Date(+q[0], +q[1], 0).getDate(), tk = []; for (var i = 1; i <= z; i++) tk.push({ t: i === 1 || i % 5 === 0 && i < 30 || i === z ? String(i) : "", n: String(i), v: v.slice(0, 8) + pad(i) });
+    return { ticks: tk, at: +q[2] - 1, mid: MN[q[1] - 1].slice(0, 3), text: dayText(v) };
+  } });
   var day = days[selD], b = "", kind = function (n, sum, body) { return body ? "<div class='kind'><h3><span>" + n + "</span>" + sum + "</h3>" + body + "</div>" : ""; };
   var rows = function (k) { return (day ? day.rows : []).filter(function (r) { return r.k === k; }).map(function (r) { return entryLine(r, (k === "t" ? "" : "<bdi>" + esc(r.c) + "</bdi>" + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "")) + (r.d > t ? (k === "t" ? "Not" : ", not") + " counted yet" : "")); }).join(""); };
   var payLine = function (q, small) { return line(esc(q.n), "<b>" + (q.v ? fmt(q.v) : "") + "</b>", small); };
@@ -1756,8 +1781,10 @@ function payFold() {
 }
 /* mistakes worth more than BIG shekels, over every saved payslip. Only checks that rest on numbers which prove each other: the payslip has to add up, so a box that was misread doesn't raise one.
    Everything else that stands against the owner goes to maybe, once a month has more than BIG of it in all, with the reason it may still be right. Not counted: vacation and sick days. w is in shekels, minus = against the owner */
-var BIG = 150;
-function bigOnes() {
+var BIG = 150, bigWas = { k: "" };
+/* going over every payslip is slow, so the answer is kept until something saved, the day or the hiding of amounts changes */
+function bigOnes() { var k = [changes, todayKey(), hidden].join(); if (bigWas.k !== k) bigWas = { k: k, v: findBig() }; return bigWas.v; }
+function findBig() {
   var out = { bad: [], good: [], maybe: [], open: [], n: 0 }, all = slips.map(function (s) { return s.id; }).sort();
   all.forEach(function (m) {
     var c = checkSlip(m), S = {}, a = attOf(m), own = a && a.days.some(function (x) { return x.q; }), why = "", v = slipOf(m).v; c.forEach(function (x) { S[x.id] = x.s; }); out.n++;
@@ -1816,21 +1843,22 @@ function openCheck(m, id) {
 /* what a check found, in your favor or not. Only what isn't in your favor counts as something to look at */
 function favor(x) { return x.w > 0 || /In your favor/.test(x.g); }
 function against(x) { return x.s === "look" && !favor(x); }
+function slipHead(m) { var s = slipOf(m); if (s) head(fmt(s.v.net), "Paid for " + monName(m, true)); else head("No payslip", "For the work in " + monName(m)); }
 function renderSlip() {
   var list = slipMonths(), m = list.indexOf(slipM) >= 0 ? slipM : monAdd(todayKey().slice(0, 7), -1), s = slipOf(m), h = "", el = $("slip"), go = function (k) { slipM = k; renderAll(); };
   var pick = function (t, line) { return "<label class='file'><span class='btn wide" + (line ? " line" : "") + "'>" + t + "</span><input type='file' id='slipFile' multiple accept='.pdf,.xlsx,.csv,application/pdf'></label>"; };
   var all = bigOnes(), good = all.good.length, allTile = all.n ? tile("all", all.bad.length || all.maybe.length ? "look" : "ok", all.bad.length ? count(all.bad.length, "mistake") : all.maybe.length ? count(all.maybe.length, "month") + " to look at" : "No mistakes") : "";
   if (!s) {
     if (PANES[slipP] !== "hours" && ["hours", "all", "fav"].indexOf(slipP) < 0) slipP = "look";
-    head("No payslip", "For the work in " + monName(m)); $("slipBox").innerHTML = "<button class='lsay' data-key='look'><span>Add the payslip for " + monName(m) + "<small>It is checked at once</small></span>" + gl("slip") + "</button>";
-    $("slipKeys").innerHTML = key("look", "Checks", "Add a payslip", "slip") + key("cuts", "Your pay", null, "wallet") + key("hours", "Hours", attOf(m) ? hm(workH(attOf(m))) : "Add a report", "hours") + key("off", "Days off", null, "sun");
+    slipHead(m); $("slipBox").innerHTML = "<button class='lsay' data-key='look'><span>Add the payslip for " + monName(m) + "<small>It is checked at once</small></span>" + gl("slip") + "</button>";
+    $("slipKeys").innerHTML = key("cuts", "Your pay", null, "wallet") + key("hours", "Hours", attOf(m) ? hm(workH(attOf(m))) : "Add a report", "hours") + key("off", "Days off", null, "sun") + key("look", "Checks", "Add a payslip", "slip");
     h += pane("look", askPay() + bigSay(all) + "<div class='card' style='padding:20px 16px'><h2 class='st'>" + monName(m, true) + " isn't here yet</h2><p class='mute' style='margin:6px 0 16px'>Choose payslips and attendance reports, many at once if you like. They're read on this device, and only the numbers are saved.</p>" + pick("Add files") + "<button class='btn line wide' data-type style='margin-top:10px'>Type the numbers</button><p id='slipMsg' role='status' style='margin-top:12px' hidden></p></div>" + tiles([allTile, good && tile("fav", "gift", count(good, "month"))]));
     h += pane("all", bigCard(all)) + pane("fav", bigCard(all, true)) + attCard(m);
   } else {
     var c = checkSlip(m), of = function (k) { return c.filter(function (x) { return x.s === k; }); }, bad = c.filter(against), plus = of("look").filter(function (x) { return favor(x); }), ok = of("ok").length, sk = of("skip").length, v = s.v;
     var ckRow = function (x) { return "<button class='lk' data-ck='" + x.id + "' data-s='look'>" + (against(x) ? mark("look") : "") + "<span>" + x.t + (x.g ? "<small>" + x.g + "</small>" : "") + "</span><i class='go'>" + ARR(1) + "</i></button>"; };
     if (slipP === "off" && !offHas(v)) slipP = "look"; if (slipP === "base" && payTrail().length < 2) slipP = "cuts";
-    head(fmt(v.net), "Paid for " + monName(m, true)); slipFace(m, s, c, bad);
+    slipHead(m); slipFace(m, s, c, bad);
     h += pane("look", askPay() + bigSay(all) + "<div class='card verdict' data-v='" + (bad.length ? "look" : ok ? "ok" : "skip") + "'><div class='row' style='justify-content:flex-start;padding:4px 0 12px'>" + mark(bad.length ? "look" : ok ? "ok" : "skip") + "<div><h2 class='st'>" + (bad.length ? count(bad.length, "thing") + " to look at" : ok ? (sk ? "Everything checked is right" : "Everything is ok") : "Nothing could be checked") + "</h2><p class='s mute'>" + count(ok, "check") + " right" + (sk ? ", " + sk + " not checked" : "") + "</p></div></div>" +
       bad.map(ckRow).join("") + (ok + sk ? "<div class='oks' style='border-top:1px solid var(--line)'>" + of("ok").concat(of("skip")).map(function (x) { return "<button data-ck='" + x.id + "' data-s='" + x.s + "'>" + mark(x.s) + ckName(x) + "</button>"; }).join("") + "</div>" : "") + "</div>" + owedNote(m) + payFill(m, v) +
       tiles([allTile, (plus.length || good) && tile("fav", "gift", count(plus.length || good, plus.length ? "thing" : "month")), tile("cant", "tag", "Yours to check")]));
@@ -1844,7 +1872,7 @@ function renderSlip() {
   }
   el.innerHTML = h;
   $("slipKeys").querySelectorAll("button").forEach(function (b) { var on = b.dataset.key === (PANES[slipP] || slipP); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
-  var last = monAdd(todayKey().slice(0, 7), -1); lcdNav(m, list, go, function () { go(""); }, m === last ? "" : "Latest"); monKnob(m, list, go, "Turn for another payslip");
+  var last = monAdd(todayKey().slice(0, 7), -1); lcdNav(m, list, go, function () { go(""); }, m === last ? "" : "Latest"); monKnob(m, list, go, "Turn for another payslip", slipHead);
   el.querySelectorAll("[data-pay]").forEach(function (b) { b.addEventListener("click", function () { var q = payTrail().filter(function (x) { return x.ch && x.ch.ok == null; })[0]; if (q) answerPay(q.ch, +b.dataset.pay); }); });
   el.querySelectorAll("[data-turn]").forEach(function (b) { b.addEventListener("click", function () { var q = payTrail().filter(function (x) { return x.m === b.dataset.turn; })[0]; if (q) answerPay(q.ch, q.ch.ok ? 0 : 1); }); });
   el.querySelectorAll("[data-big]").forEach(function (b) { b.addEventListener("click", function () { slipM = b.dataset.big; slipP = "look"; renderAll(); window.scrollTo(0, 0); if (b.dataset.for === "ask") goPane("ask"); else openCheck(slipM, b.dataset.for); }); });
@@ -1898,7 +1926,7 @@ function slipFace(m, s, c, bad) {
   var l = [["tax", "Income tax", "tax"], ["penE", "Pension, your part", "pension"], ["health", "Health tax", "heart"], ["ni", "National Insurance", "shield"], ["studyE", "Study fund", "cap"], ["lack", "Missing hours", "hours"], ["other", "Anything else", "tag"]].filter(function (q) { return v[q[0]]; }), off = l.reduce(function (t, q) { return t + v[q[0]]; }, 0);
   $("side").innerHTML = "<span>out of</span><b>" + fmt(v.gross) + "</b>";
   $("slipBox").innerHTML = "<button class='lsay' data-key='look'" + (one ? " data-one='" + one.id + "'" : "") + "><span>" + (one ? one.t + "<small>" + (bad.length > 1 ? "and " + (bad.length - 1) + " more to look at" : "The one thing to look at") + "</small>" : n ? "Everything checked is right<small>" + count(n, "check") + "</small>" : "Nothing could be checked") + "</span>" + gl(one ? "look" : n ? "ok" : "slip") + "</button>" + l.map(function (q) { return "<div class='lln'>" + gl(q[2]) + "<span>" + q[1] + "</span><b>" + fmt(v[q[0]]) + "</b></div>"; }).join("");
-  $("slipKeys").innerHTML = key("look", bad.length ? "To look at" : "Checks", bad.length ? bad.length + " of " + count(n, "check") : n ? "All right" : "Not checked", bad.length ? "look" : "ok", bad.length ? "hot" : "") + key("cuts", "Your pay", fmt(v.gross), "wallet") + key("hours", "Hours", a ? hm(workH(a)) : v.hours != null ? hm(v.hours) : "Add a report", "hours") + key("off", v.vacLeft != null ? "Vacation left" : "Days off", v.vacLeft != null ? days(v.vacLeft) : offHas(v) ? "Open" : null, "sun");
+  $("slipKeys").innerHTML = key("cuts", "Your pay", fmt(v.gross), "wallet") + key("hours", "Hours", a ? hm(workH(a)) : v.hours != null ? hm(v.hours) : "Add a report", "hours") + key("off", v.vacLeft != null ? "Vacation left" : "Days off", v.vacLeft != null ? days(v.vacLeft) : offHas(v) ? "Open" : null, "sun") + key("look", bad.length ? "To look at" : "Checks", bad.length ? bad.length + " of " + count(n, "check") : n ? "All right" : "Not checked", bad.length ? "look" : "ok", bad.length ? "hot" : "");
 }
 $("mach").addEventListener("click", function (e) {
   var b = view === "slip" && e.target.closest("[data-key]"); if (!b) return; goPane(b.dataset.key); if (b.dataset.one) openCheck(navNow.m, b.dataset.one);
