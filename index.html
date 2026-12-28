@@ -1468,17 +1468,20 @@ function checkSlip(m) {
   checkVac(m, v, add);
   checkSick(m, v, add);
   checkOwed(m, v, add);
-  /* against the payslip before */
+  /* against the payslip before: only what doesn't move with the hours. The owner works very different hours each month, so total pay, overtime, tax and net are never compared */
   var pm = monAdd(m, -1), p = slipOf(pm);
-  if (!p) add("prev", "skip", "Compared with " + monName(pm), "Add that payslip to compare.");
+  if (!p) add("prev", "skip", "Rates and fixed payments", "Add " + monName(pm) + "'s payslip to see if one changed.");
   else {
-    var ch = [], g = v.gross - p.v.gross; if (g < -.02 * p.v.gross) ch.push("total pay is " + fmt(-g) + " lower");
+    var ch = [];
     [["penE", "penPay", "your pension part"], ["penR", "penPay", "your employer's pension part"], ["sev", "penPay", "severance"]].forEach(function (k) { if (!v[k[1]] || !p.v[k[1]] || v[k[0]] == null || p.v[k[0]] == null) return; var a = v[k[0]] / v[k[1]], b = p.v[k[0]] / p.v[k[1]]; if (a < b - .001) ch.push(k[2] + " went from " + pct(b) + " to " + pct(a)); });
     [["studyE", "your study fund part"], ["studyR", "your employer's study fund part"]].forEach(function (k) { if (p.v[k[0]] && !v[k[0]]) ch.push(k[1] + " is missing"); });
+    if (p.v.phone > 0 && !v.phone) ch.push("the phone payment of " + fmt(p.v.phone) + " is missing"); else if (p.v.phone > 0 && v.phone < p.v.phone - 1) ch.push("the phone payment went from " + fmt(p.v.phone) + " to " + fmt(v.phone));
+    if (v.other > 0 && !p.v.other && addsUp(v) && addsUp(p.v)) ch.push("there is a new deduction of " + fmt(v.other));
     /* base salary has a check of its own */
     if (v.points != null && p.v.points != null && v.points < p.v.points) ch.push("credit points went from " + p.v.points + " to " + v.points);
-    if (ch.length) add("prev", "look", "Different from " + monName(pm), ch.join("; ").replace(/^./, function (c) { return c.toUpperCase(); }) + ".");
-    else add("prev", "ok", "In line with " + monName(pm), Math.abs(g) < 1 ? "The same total pay." : "Total pay is " + fmt(Math.abs(g)) + (g > 0 ? " higher." : " lower."));
+    var big1 = function (t) { return t.replace(/^./, function (c) { return c.toUpperCase(); }); }, hrs = "This doesn't depend on your hours, and it was different in " + monName(pm) + "'s payslip.";
+    if (ch.length) add("prev", "look", ch.length === 1 ? big1(ch[0]) : count(ch.length, "rate or fixed payment", "rates and fixed payments") + " changed", ch.length === 1 ? hrs : big1(ch.join("; ")) + ". " + hrs.replace("This doesn't", "These don't").replace("it was", "they were"));
+    else add("prev", "ok", "Rates and fixed payments didn't change", "The same as in " + monName(pm) + ". Total pay isn't compared, because your hours differ every month.");
   }
   /* the payslip's totals since January go on from the month before */
   if (p && m.slice(5) !== "01" && has("yTaxable", "yTax", "taxable", "tax") && p.v.yTaxable != null && p.v.yTax != null) {
