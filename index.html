@@ -1388,7 +1388,7 @@ function bigOnes() {
   all.forEach(function (m) {
     var c = checkSlip(m), S = {}, a = attOf(m), own = a && a.days.some(function (x) { return x.q; }), why = "", v = slipOf(m).v; c.forEach(function (x) { S[x.id] = x.s; }); out.n++;
     var last = !all.some(function (k) { return k > m && k.slice(0, 4) === m.slice(0, 4); }), year = all.filter(function (k) { return k.slice(0, 4) === m.slice(0, 4) && k <= m; }).length === +m.slice(5) && m.slice(5) !== "01";
-    if (S.sum !== "ok") why = "the numbers don't add up yet"; else if (!a) why = "no attendance report"; else if (["tax", "ni", "health", "pen"].some(function (k) { return S[k] === "skip"; })) why = "some numbers or official rates are missing"; else if (S.att === "look" && (!own || S.ot !== "ok")) why = "the overtime needs a look"; else if (S.tax === "look" && !year && last) why = "income tax needs every payslip since January";
+    if (S.sum !== "ok") why = "the numbers don't add up yet"; else if (!a) why = "no attendance report"; else if (oldCopy(a)) why = "its attendance report was read by an older version, so add it again"; else if (["tax", "ni", "health", "pen"].some(function (k) { return S[k] === "skip"; })) why = "some numbers or official rates are missing"; else if (S.att === "look" && (!own || S.ot !== "ok")) why = "the overtime needs a look"; else if (S.tax === "look" && !year && last) why = "income tax needs every payslip since January";
     if (why) out.open.push({ m: m, why: why });
     var sure = function (x) {
       if (/^(owed|spec)-/.test(x.id) || x.id === "base") return true; if (S.sum !== "ok") return false; /* tax evens out over the year, so only its last payslip can tell. Insurance is sure when the pay it counts from is */
@@ -1546,7 +1546,7 @@ function readFiles(files, m, say, att) {
       if (one && q.kind !== "att" && (q.kind || !att) && q.g) { st.rows = null; say(""); openSlip(q.g.m || m, q.g); return; }
       if (one && !q.a) { st.rows = null; say(""); slipReport(q.words, "No days with hours were found in this file. "); return; }
       if (!q.kind || (q.kind === "att" && !q.a)) { st.bad.push([f.name, q.kind ? "No days with hours were found. Add it by itself to see more." : "No days with hours were found."]); return; }
-      q.m = q.kind === "slip" ? q.g.m : q.a.id; if (q.kind === "att" && !q.a.year) q.ask = true; if (sameAs(q)) { var old = q.kind === "att" && attOf(q.m); if (old && old.std == null && q.a.std != null) put("att", Object.assign(clean(old), { std: q.a.std })); st.same++; return; } /* reports saved before version 42 lack the standard hours */
+      q.m = q.kind === "slip" ? q.g.m : q.a.id; if (q.kind === "att" && !q.a.year) q.ask = true; if (q.kind === "att" && attOf(q.m) && oldCopy(attOf(q.m))) q.rep = true; /* the new reading is better */ if (sameAs(q)) { var old = q.kind === "att" && attOf(q.m); if (old && old.std == null && q.a.std != null) put("att", Object.assign(clean(old), { std: q.a.std })); st.same++; return; } /* reports saved before version 42 lack the standard hours */
       if (q.kind === "att" && !q.ask && !attOf(q.m)) { keepAtt(q, st); return; } st.rows.push(q);
     }).catch(function (e) { st.bad.push([f.name, e && e.say ? (att ? e.say.replace("Use “Type the numbers”, or the PDF your employer sent.", "Ask for the report as Excel or as a PDF with text.") : e.say) : "This file couldn't be read."]); }).then(step);
   };
@@ -1877,7 +1877,15 @@ function slipReport(page, why, form) {
 /* n normal day, s Sunday, f a 6th day in the week (overtime from the start, 150% after f2), sf when Shabbat starts on Friday; gr minutes of being late that cost nothing; vd hours in a vacation day */
 var OTR = { n1: 9, n2: 11, s1: 8, s2: 10, f2: 2, sf: 17, sat: 1, vd: 9, from: 21, gr: 10, fill: 1, ff: 9, fs: 8, fm: 0, va: 1 };
 function otRules() { var o = Object.assign({}, OTR, pref().ot); if (pref().ot && pref().ot.fs == null) o.fm = OTR.fm; /* version 34 had a 4-hour minimum, dropped since */ return o; }
-function attOf(m) { return att.filter(function (x) { return x.id === m; })[0]; }
+/* a report saved before version 40 has the 9 hours of a day off inside a worked Friday's hours: a whole vacation day more than the clock shows. Taken apart here, for every reader; the saved copy itself isn't touched */
+var mended = new WeakMap();
+function mend(a) {
+  if (!a) return a; var got = mended.get(a); if (got) return got; var odd = function (x) { return x.a && !x.vx && !x.q2 && x.p != null && Math.abs(x.h - x.p - OTR.vd) <= .3; };
+  got = a.days.some(odd) ? Object.assign({}, a, { days: a.days.map(function (x) { return odd(x) ? Object.assign({}, x, { h: Math.round((x.h - OTR.vd) * 1000) / 1000, vx: OTR.vd }) : x; }) }) : a; mended.set(a, got); return got;
+}
+/* shifts past midnight lost their times before version 42. That can't be told from the copy, so the report has to be added again */
+function oldCopy(a) { return a.days.some(function (x) { return x.q; }) && a.days.some(function (x) { return !x.a && !x.x && x.h > 0; }); }
+function attOf(m) { return mend(att.filter(function (x) { return x.id === m; })[0]); }
 function hm(h) { if (hidden) return "•••"; var t = Math.round(Math.abs(h) * 60); return (h < 0 ? "−" : "") + Math.floor(t / 60) + ":" + pad(t % 60); }
 function toH(s) { var z = /^\s*(\d{1,3}):([0-5]\d)(?::\d\d)?\s*$/.exec(s); if (z) return +z[1] + z[2] / 60; return /^\s*\d{1,3}(\.\d+)?\s*$/.test(s) ? +s : null; }
 function dow(d) { return new Date(+d.slice(0, 4), d.slice(5, 7) - 1, +d.slice(8)).getDay(); }
@@ -1913,7 +1921,7 @@ function owedAll() {
   return specs().filter(function (x) { return x.pct > x.got; }).map(function (x) { var ot = specOt(x), hh = Math.max(0, specH(x) * (x.pct - x.got) / 100 - ot); return { id: x.id, spec: x, ot: ot, t: x.n + ", " + dayText(x.d), due: x.due, h: hh, v: Math.round(hh * wageOf(payM(x.d)) * 100) / 100, done: x.done }; })
     .concat(owes().map(function (x) { return { id: x.id, t: x.n, due: x.due, v: x.v, h: 0, done: x.done }; }));
 }
-function owedText(o) { return o.v ? (o.spec ? "about " : "") + fmt(o.v) + " ₪" : o.h ? hm(o.h) + " of pay" : "amount not known yet"; }
+function owedText(o) { return o.v ? (o.spec ? "about " : "") + fmt(o.v) + " ₪" : o.h ? inWords(o.h) + " of regular pay" : "amount not known yet"; }
 /* is it on the payslip it was promised for: a line named for it, a line of the same amount, or the pay at 200% */
 function checkOwed(m, v, add) {
   var L = ((slipOf(m) || {}).lines || []).map(function (q) { return { v: q.v, named: /בחירות|הפרש/.test(q.n) }; }); if (v.p200) L.push({ v: v.p200, named: true });
@@ -1932,7 +1940,7 @@ function checkOwed(m, v, add) {
 }
 /* known and waiting: on the payslip of the day itself it is only shown, not counted as something wrong */
 function owedNote(m) {
-  return owedAll().filter(function (o) { return o.spec && !o.done && payM(o.spec.d) === m && o.due !== m; }).map(function (o) { return "<div class='card' data-known='" + esc(o.id) + "'><b>Known: " + esc(o.t) + "</b><p class='s mute'>Paid " + o.spec.got + "% of " + o.spec.pct + "%" + (o.ot ? ", and " + hm(o.ot) + " of pay as overtime" : "") + ". The rest, " + owedText(o) + ", should be on " + monName(o.due) + "'s payslip.</p></div>"; }).join("");
+  return owedAll().filter(function (o) { return o.spec && !o.done && payM(o.spec.d) === m && o.due !== m; }).map(function (o) { return "<div class='card' data-known='" + esc(o.id) + "'><b>Known: " + esc(o.t) + "</b><p class='s mute'>Paid " + o.spec.got + "% of " + o.spec.pct + "%" + (o.ot ? ", and " + inWords(o.ot) + " of regular pay as overtime" : "") + ". The rest, " + owedText(o) + ", should be on " + monName(o.due) + "'s payslip.</p></div>"; }).join("");
 }
 function owedFold() {
   var all = owedAll(), open = all.filter(function (o) { return !o.done; }), row = function (id, k, a, b, c) { return "<button class='row ln' style='width:100%;min-height:58px;text-align:left' data-owe='" + esc(id) + "' data-kind='" + k + "'><span><b><bdi>" + a + "</bdi></b><br><span class='s mute'>" + c + "</span></span><b>" + b + "</b></button>"; };
@@ -2000,7 +2008,9 @@ function gainOf(x, r) { return x.q ? payOf(x.q) - payOf(dayOt(x, r)) : 0; }
 /* what one hour is worth: base salary over 182, from the payslip of that month or the last one before it */
 function wageOf(m) { var s = slips.filter(function (q) { return q.id <= m && q.v.base; }).sort(function (a, b) { return a.id < b.id ? 1 : -1; })[0]; return s ? s.v.base / 182 / (s.v.job > 0 && s.v.job <= 100 ? s.v.job / 100 : 1) : 0; }
 /* for or against the owner, and by about how much. g in hours of pay, or in shekels when money is set */
-function side(g, m, money) { if (!g || Math.abs(g) < (money ? 1 : .025)) return ""; var w = money ? 0 : wageOf(m), nis = money ? g : g * w; return "<span class='" + (g > 0 ? "up" : "down") + "'" + (nis ? " data-w='" + nis.toFixed(2) + "'" : "") + ">" + (g > 0 ? "In your favor" : "Against you") + ", about " + (money ? fmt(Math.abs(g)) + " ₪" : hm(Math.abs(g)) + " of pay" + (w ? ", " + fmt(Math.abs(g) * w) + " ₪" : "")) + "</span>"; }
+function side(g, m, money) { if (!g || Math.abs(g) < (money ? 1 : .025)) return ""; var w = money ? 0 : wageOf(m), nis = money ? g : g * w; return "<span class='" + (g > 0 ? "up" : "down") + "'" + (nis ? " data-w='" + nis.toFixed(2) + "'" : "") + ">" + (g > 0 ? "In your favor" : "Against you") + ", about " + (money ? fmt(Math.abs(g)) + " ₪" : w ? fmt(Math.abs(g) * w) + " ₪, what you earn in " + inWords(Math.abs(g)) + " of regular work" : inWords(Math.abs(g)) + " of regular pay") + "</span>"; }
+/* hours in plain words: 25 minutes, 1 hour, 2½ hours */
+function inWords(h) { if (hidden) return "•••"; if (h < .96) return count(Math.max(1, Math.round(h * 60)), "minute"); var t = Math.round(h * 2) / 2; return Math.floor(t) + (t % 1 ? "½" : "") + (t === 1 ? " hour" : " hours"); }
 /* vacation is counted in days, and a day is r.vd hours */
 function inDays(h, r) { return hidden ? "•••" : count(Math.round(h / r.vd * 100) / 100, "day"); }
 function sideD(n, of) { return Math.abs(n) < .02 ? "" : "<span class='" + (n > 0 ? "up" : "down") + "'>" + (n > 0 ? "In your favor" : "Against you") + ", about " + (hidden ? "•••" : count(Math.round(Math.abs(n) * 100) / 100, "day")) + " of " + (of || "vacation") + "</span>"; }
@@ -2047,7 +2057,7 @@ function fitsSlip(v, a, r) { var o = attOt(a, r, true); return sameH(v.h125 || 0
 function hasOt(v) { return v.h125 != null || v.h150 != null || v.h150s != null; }
 /* rules that explain everything there is: every day a report splits by itself, and every payslip whose report doesn't */
 function otFits() {
-  var A = att.filter(function (a) { return a.days.some(function (x) { return x.q; }); }), S = slips.filter(function (s) { var a = attOf(s.id); return hasOt(s.v) && a && A.indexOf(a) < 0; }), out = [], r0 = otRules(), T = [r0.n1, r0.s1, 8, 8.4, 8.5, 8.6, 9, 9.5].filter(function (x, i, l) { return l.indexOf(x) === i; }); if (!A.length && !S.length) return out;
+  var A = att.map(mend).filter(function (a) { return a.days.some(function (x) { return x.q; }); }), S = slips.filter(function (s) { var a = attOf(s.id); return hasOt(s.v) && a && A.indexOf(a) < 0; }), out = [], r0 = otRules(), T = [r0.n1, r0.s1, 8, 8.4, 8.5, 8.6, 9, 9.5].filter(function (x, i, l) { return l.indexOf(x) === i; }); if (!A.length && !S.length) return out;
   [r0.sat, 1 - r0.sat].forEach(function (sat) { T.forEach(function (n1) { T.concat(7.6).forEach(function (s1) { if (s1 > n1) return; [2, 1, 3].forEach(function (g) {
     var r = Object.assign({}, r0, { n1: n1, n2: n1 + g, s1: s1, s2: s1 + g, sat: sat }); if (A.every(function (a) { return offDays(a, r).every(function (y) { return gainOf(y.x, r0) > .025; }); }) && S.every(function (s) { return fitsSlip(s.v, attOf(s.id), r); })) out.push(r);
   }); }); }); });
@@ -2094,8 +2104,6 @@ function monthH(a, r) { return a.days.filter(workday).reduce(function (t, x) { r
 function workH(a) { return a.days.reduce(function (t, x) { return t + (x.x && !x.a ? 0 : x.h); }, 0); }
 function checkHours(m, v, add) {
   var a = attOf(m); if (!v.hours || !a) return; var w = workH(a), d = v.hours - w, say = "The payslip says " + hm(v.hours) + ", and your attendance from " + span(m) + " adds up to " + hm(w) + ".";
-  /* saved before version 40: hours of a day off still counted as work */
-  if (Math.abs(d) > .12 && a.days.some(function (x) { return x.a && !x.vx && x.p != null && x.h - x.p > 4; })) return add("mh", "skip", "Hours worked", "Your saved attendance report counts a day off as work. Add the report again and choose “Replace it”.");
   if (Math.abs(d) <= .12 || sameH(v.hours, w)) add("mh", "ok", "Hours worked match your attendance", say + " That is all the time you worked, with overtime and Shabbat, and without vacation, holidays or filled-up hours.");
   else add("mh", "look", "Hours worked differ from your attendance", say + " That is " + hm(Math.abs(d)) + (d > 0 ? " more" : " less") + " on the payslip. If a day in the report was corrected, add the newest report. Otherwise ask at work.");
 }
@@ -2133,7 +2141,7 @@ function attCard(m) {
   if (!a) body = "<p class='mute'>PDF or Excel, from " + span(m) + ". It is read on this device, and only the days and hours are saved.</p>" + pick;
   else {
     var o = attOt(a, r, true), own = a.days.some(function (x) { return x.q; }), ask = askWork(a, r), lt = lateSum(a, r), vt = vacTaken(a.days, r), tot = workH(a), s = slipOf(m), fl = a.days.filter(function (x) { return fillOf(x, r); }), fh = fl.reduce(function (t, x) { return t + fillOf(x, r); }, 0), fits = (own ? offDays(a, r).some(function (y) { return gainOf(y.x, r) <= .025; }) : s && hasOt(s.v) && !fitsSlip(s.v, a, r)) ? otFits() : null;
-    body = line("Hours worked", "<b>" + hm(tot) + "</b>", count(a.days.filter(function (x) { return x.a || !x.x; }).length, "day")) + line("At 125%", "<b>" + hm(o[0]) + "</b>") + line("At 150%", "<b>" + hm(o[1]) + "</b>") + (o[2] > .001 ? line("Shabbat, at 150%", "<b>" + hm(o[2]) + "</b>") + line("150% line on the payslip", "<b>" + hm(o[1] + o[2]) + "</b>", "Regular days and Shabbat together") + line("Added to your vacation", "<b>" + inDays(o[3], r) + "</b>", "For work on Shabbat, " + hm(o[3]) + " hours") : "") + (vt ? line("Vacation taken", "<b>" + inDays(vt * r.vd, r) + "</b>", hm(vt * r.vd) + " hours") : "") +
+    body = (oldCopy(a) ? "<p class='bad' style='margin-bottom:12px'><b>Add this report again.</b> An older version of Goldbox read it, and the times of shifts past midnight are missing.</p>" : "") + line("Hours worked", "<b>" + hm(tot) + "</b>", count(a.days.filter(function (x) { return x.a || !x.x; }).length, "day")) + line("At 125%", "<b>" + hm(o[0]) + "</b>") + line("At 150%", "<b>" + hm(o[1]) + "</b>") + (o[2] > .001 ? line("Shabbat, at 150%", "<b>" + hm(o[2]) + "</b>") + line("150% line on the payslip", "<b>" + hm(o[1] + o[2]) + "</b>", "Regular days and Shabbat together") + line("Added to your vacation", "<b>" + inDays(o[3], r) + "</b>", "For work on Shabbat, " + hm(o[3]) + " hours") : "") + (vt ? line("Vacation taken", "<b>" + inDays(vt * r.vd, r) + "</b>", hm(vt * r.vd) + " hours") : "") +
       (a.days.some(function (x) { return x.vx; }) ? line("Days off instead of a Friday", "<b>" + hm(a.days.reduce(function (t, x) { return t + (x.vx || 0); }, 0)) + "</b>", "Counted in the monthly hours. Not worked, and not taken from your vacation") : "") +
       (a.std != null ? line("Regular hours", "<b>" + hm(regH(a)) + "</b>") + line("Absences", "<b>" + hm(absH(a)) + "</b>", "Vacation, holidays and days off") + (a.fill != null ? line("Filled up", "<b>" + hm(a.fill) + "</b>", "To reach the month's standard hours") : "") + line("In the monthly total", "<b>" + hm(Math.max(a.std, regH(a) + absH(a))) + "</b>", "The report's standard for this month is " + hm(a.std)) : (fl.length || a.fill ? line("Filled up to full days", "<b>" + hm(fh) + "</b>", count(fl.length, "short day") + (a.fill != null ? ". The report says " + hm(a.fill) : "") + "") : "") + (r.fill ? line("In the monthly total", "<b>" + hm(monthH(a, r)) + "</b>", "Regular hours, Sunday to Thursday, by your rules" + (vt ? ". Vacation adds " + hm(vt * r.vd) : "")) : "")) +
       (lt.n ? line("Late", "<b>" + hm(lt.min / 60) + "</b>", count(lt.n, "day") + ". After the free " + r.gr + " minutes, " + hm(lt.cost / 60) + " could be taken off" + (a.late ? ". The report counts " + count(a.late[0], "day") + ", " + hm(a.late[1]) : "")) : "") +
