@@ -1583,11 +1583,14 @@ onFile("shFile", function (rows) {
    Sources: the Tax Authority's monthly deductions booklet, National Insurance's rates for employees, and the general pension order. Look them up again every January. */
 var TAX = [
   { from: "2025-01", to: "2025-12", b: [[7010, .1], [10060, .14], [16150, .2], [22440, .31], [46690, .35], [60130, .47], [Infinity, .5]], point: 242, cap: 9700 },
-  { from: "2026-01", to: "2026-12", b: [[7010, .1], [10060, .14], [19000, .2], [25100, .31], [46690, .35], [60130, .47], [Infinity, .5]], point: 242, cap: 9700 }
+  { from: "2026-01", to: "2026-12", b: [[7010, .1], [10060, .14], [19000, .2], [25100, .31], [46690, .35], [60130, .47], [Infinity, .5]], point: 242, cap: 9700 },
+  { from: "2024-01", to: "2024-12", b: [[7010, .1], [10060, .14], [16150, .2], [22440, .31], [46690, .35], [60130, .47], [Infinity, .5]], point: 242, cap: 9700 }
 ];
 var NI = [
   { from: "2025-02", to: "2025-12", low: 7522, top: 50695, ni: [.0104, .07], he: [.0323, .0517] },
-  { from: "2026-01", to: "2026-12", low: 7703, top: 51910, ni: [.0104, .07], he: [.0323, .0517] }
+  { from: "2026-01", to: "2026-12", low: 7703, top: 51910, ni: [.0104, .07], he: [.0323, .0517] },
+  { from: "2024-01", to: "2024-12", low: 7522, top: 49030, ni: [.004, .07], he: [.031, .05] },
+  { from: "2025-01", to: "2025-01", low: 7522, top: 50695, ni: [.0104, .07], he: [.0323, .0516] }
 ];
 function ruleOf(list, m) { return list.filter(function (r) { return m >= r.from && m <= r.to; })[0]; }
 function levy(pay, r, k) { return Math.min(pay, r.low) * r[k][0] + Math.max(0, Math.min(pay, r.top) - r.low) * r[k][1]; }
@@ -1790,7 +1793,8 @@ function bigCard(b, fav) {
     (b.maybe.length ? "<h2 class='st' style='font-weight:900" + (b.bad.length ? ";margin-top:16px" : "") + "'>" + count(b.maybe.length, "month") + " with more than " + BIG + " ₪ that may be against you</h2><p class='mute' style='margin:4px 0 8px'>Not sure enough to call a mistake. Tap a month to see why.</p>" + b.maybe.map(function (o) { return "<button class='lk' data-may='" + o.m + "' data-big='" + o.m + "' data-for='" + esc((o.l.filter(function (q) { return q.id !== "ask"; })[0] || { id: "ask" }).id) + "'><span>" + monName(o.m, true) + "<small class='mute'>" + o.l.map(function (q) { return q.id === "ask" ? "Questions about your hours" : CKN[q.id] || "Money owed"; }).filter(function (t, i, l) { return l.indexOf(t) === i; }).join(", ") + "</small></span><b class='down' style='white-space:nowrap'>" + fmt(-o.w) + "</b><i class='go'>" + ARR(1) + "</i></button>"; }).join("") : "") +
     rest + "</div>";
 }
-function slipMonths() { var now = todayKey().slice(0, 7), a = slips.map(function (s) { return s.id; }).concat((+now.slice(0, 4) - 1) + "-01").sort(), out = [], m = a[0]; while (m <= now) { out.push(m); m = monAdd(m, 1); } return out; }
+/* the months to turn through: since the oldest one saved, or January of last year. far = every month a file may be about, for reading and choosing */
+function slipMonths(far) { var now = todayKey().slice(0, 7), a = slips.concat(att).map(function (s) { return s.id; }).concat((+now.slice(0, 4) - (far ? 6 : 1)) + "-01").sort(), out = [], m = a[0]; while (m <= now) { out.push(m); m = monAdd(m, 1); } return out; }
 /* The screen shows one part at a time. The four keys choose look, cuts, hours or off; the others stand behind one of those, reached by a tile. Everything is drawn, and only the chosen part is shown */
 var slipP = "look", PANES = { look: "", cuts: "", hours: "", off: "", all: "look", fav: "look", cant: "look", nums: "cuts", time: "cuts", base: "cuts", ask: "hours", days: "hours", rules: "hours", owed: "hours" };
 var PNAME = { look: "Checks", cuts: "Your pay", hours: "Hours", off: "Days off", all: "All payslips", fav: "In your favor", cant: "What Goldbox can't check", nums: "All the numbers", time: "Over time", base: "Base salary", ask: "To ask at work", days: "Day by day", rules: "Your overtime rules", owed: "Special days and money owed" };
@@ -1901,7 +1905,7 @@ function slipSay(t, bad) { var e = $("slipMsg"); if (!e) return; e.hidden = !t; 
 
 /* the form. got = {v, page} when a PDF was read */
 function openSlip(m, got) {
-  var s = slipOf(m), v = got ? got.v : s ? s.v : {}, list = slipMonths(), n = got ? Object.keys(v).length : 0;
+  var s = slipOf(m), v = got ? got.v : s ? s.v : {}, list = slipMonths(true), n = got ? Object.keys(v).length : 0;
   var last = slips.filter(function (x) { return x.id < m && x.v.points != null; }).sort(function (a, b) { return a.id < b.id ? 1 : -1; })[0]; if (v.points == null && !s && last) v = Object.assign({}, v, { points: last.v.points });
   var more = SLIP.filter(function (g) { return g.more; }), grp = function (g) { return "<h3 class='gh'>" + g.t + "</h3>" + g.f.map(function (f) { return "<label class='fld'><span>" + f[1] + "<br><span class='s mute'><bdi>" + f[2] + "</bdi></span></span>" + unit("<input data-s='" + f[0] + "' inputmode='decimal' autocomplete='off' value='" + (v[f[0]] != null ? v[f[0]].toLocaleString("en-US", { maximumFractionDigits: 2 }) : "") + "'>", f[3] || "₪") + "</label>"; }).join(""); };
   openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>Payslip for the work in</div><h2>" + monName(m, true) + "</h2></div>" + X + "</div>" +
@@ -1954,7 +1958,7 @@ function pdfPage(f, pass) {
   }).then(function (items) { if (!items.length) throw { say: "This file is a picture, so its numbers can't be read here. Use “Type the numbers”, or the PDF your employer sent." }; return pass.raw ? hebrew(items) : cells(pieces(hebrew(items))); })
   .catch(function (e) { throw e && e.say ? e : { say: stop ? "The file wasn't opened." : e && e.name === "InvalidPDFException" ? "That doesn't look like a PDF." : navigator.onLine === false ? "The reader needs the internet the first time. Try again when you're online, or type the numbers." : "This file couldn't be read. You can type the numbers instead." }; });
 }
-function gotOf(page) { var v = findSlip(page), left = slipLeft, l = fromLines(v, v.gross ? runOf(page, v.gross) : null), mm = slipMonth(page); return { v: v, page: page, left: left.filter(function (k) { return v[k] == null; }), lines: l, cuts: v.gross && v.net ? runOf(page, v.gross - v.net) : null, m: slipMonths().indexOf(mm) >= 0 ? mm : "" }; }
+function gotOf(page) { var v = findSlip(page), left = slipLeft, l = fromLines(v, v.gross ? runOf(page, v.gross) : null), mm = slipMonth(page); return { v: v, page: page, left: left.filter(function (k) { return v[k] == null; }), lines: l, cuts: v.gross && v.net ? runOf(page, v.gross - v.net) : null, m: slipMonths(true).indexOf(mm) >= 0 ? mm : "" }; }
 /* ---------- Files of both kinds, in any number and order ----------
    Attendance reports are saved at once. Payslips are listed first, and so is anything with an unclear month or a month that already has one */
 function readFile(f, pass) {
@@ -2006,7 +2010,7 @@ function askFiles(st) {
   if (!R.length) { renderAll(); return filesDone(st); }
   var twice = function (q) { return q.m && R.some(function (o) { return o !== q && o.kind === q.kind && o.m === q.m && !(taken(o) && !o.rep); }); }, look = function (q) { return q.kind === "slip" && !addsUp(q.g.v); }, held = function (q) { return !q.m || twice(q) || look(q) || (taken(q) && !q.rep); };
   R.sort(function (a, b) { return a.kind === b.kind ? (a.m || "0") < (b.m || "0") ? -1 : (a.m || "0") > (b.m || "0") ? 1 : 0 : a.kind < b.kind ? 1 : -1; });
-  var go = R.filter(function (q) { return !held(q); }).length, saved = st.done.filter(function (d) { return d.k === "att"; }).length, months = slipMonths().reverse();
+  var go = R.filter(function (q) { return !held(q); }).length, saved = st.done.filter(function (d) { return d.k === "att"; }).length, months = slipMonths(true).reverse();
   openDlg("<div class='row' style='align-items:flex-start'><h2>Check the months</h2>" + X + "</div><p class='mute' style='margin-top:6px'>" + (saved ? count(saved, "attendance report") + " saved. " : "") + count(R.length, "file") + " to check before saving.</p>" + R.map(function (q, i) {
     var opts = q.kind === "att" ? [-1, 0, 1].map(function (n) { return monAdd(q.a.id, n * 12); }) : months, note = [], what = q.kind === "slip" ? "payslip" : "attendance report"; if (q.m && opts.indexOf(q.m) < 0) opts = opts.concat(q.m);
     if (!q.m) note.push("The month couldn't be read. Choose it."); else if (q.ask) note.push("The year isn't in the file. Check that it's right."); if (twice(q)) note.push("Two files have this month."); if (q.odd) note.push("This may not be a payslip. Open it to check."); else if (look(q)) note.push("The numbers don't add up yet. Open it to correct them."); else if (q.kind === "slip" && q.g.left.length) note.push("Left empty: " + q.g.left.map(function (k) { return SLIPF.filter(function (f) { return f[0] === k; })[0][1].toLowerCase(); }).join(", ") + ".");
