@@ -6,15 +6,17 @@ OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 START = "2015-12"
 # words that make an event worth showing for a market: (on their own, only among business news and together with the third)
 US = (r"\bS&P 500|Nasdaq(?! Dubai)|Dow Jones|Wall Street(?! Journal)|(?:U\.S\.|American|global|world) (?:stocks?|markets?|equit\w+)|stock market crash|Black Monday",
-      r"Federal Reserve (?:raises|cuts|hikes|lowers|keeps|chair)|interest rates?|inflation|tariffs?|recession|bank failure|bank run|bond market|Treasury|oil prices?|crude|trade war|debt ceiling|credit rating|government shutdown|layoffs|Nvidia|artificial intelligence",
-      r"United States|\bU\.S\.|\bUS\b(?!\$| dollar)|Trump|Biden|global|worldwide|Brent|OPEC")
+      r"Federal Reserve (?:raises|cuts|hikes|lowers|keeps|chair)|interest rates?|inflation|tariffs?|recession|bank failure|bank run|bond market|Treasury (?:yields?|bonds?|notes?)|national debt|oil prices?|crude|trade war|debt ceiling|credit rating|government shutdown|layoffs|Nvidia|artificial intelligence",
+      r"United States(?! dollar)|\bU\.S\.(?! dollar)|\bUS\b(?!\$| dollar)|Trump|Biden|global|worldwide|Brent|OPEC")
 IL = (r"\bshekel|Tel Aviv Stock|Bank of Israel|Israeli? economy|Israel's (?:credit|economy|sovereign)", r"credit rating|budget|interest rates?|inflation|deficit|gross domestic|high-tech", r"Israel")
 COIN = (r"\bbitcoin|ethereum|crypto(?:currency)? (?:market|exchange|crash|firm|hedge)|FTX|Binance|stablecoin|\bXRP\b|Ripple Labs|Solana|Dogecoin|Litecoin", r"cryptocurrenc\w+|\bcrypto\b", r"regulat\w+|\bban|fraud|hack|theft|stolen|collapse|lawsuit|legal")
 UP = r"\b(?:rises?|rose|risen|gains?|gained|jump\w*|surg\w+|soar\w*|rall(?:y|ies|ied)|climb\w*|record high|highest|rebound\w*|all-time high)\b"
 # what a month was about, in a word or two, taken only from the items that are kept
+# about sanctions or another country's money: never why a market moved
+NOT = r"sanctions?\b|\blira\b|\bpeso\b|minimum wage|regional currency|trillionaire|\bpenny\b|Russian (?:debt|bank)|investor program"
 TOPICS = {"tariffs": r"tariffs?|trade war", "interest rates": r"interest rates?|Federal Reserve|Bank of Israel", "inflation": r"inflation|consumer price", "oil prices": r"oil prices?|crude|\bBrent|OPEC",
     "war": r"\bwars?\b|invasion|ceasefire|missiles?|airstrikes?|military", "banks in trouble": r"bank failure|bank run|bank collapse|collapse of .{0,40}\bbank", "recession fears": r"recession", "jobs": r"layoffs|unemployment|jobs report",
-    "AI and chips": r"Nvidia|artificial intelligence|semiconductor|chipmaker", "US government debt": r"debt ceiling|credit rating|Treasury", "US shutdown": r"government shutdown", "a crypto hack": r"\bhack|stolen|theft", "a crypto collapse": r"collapse|bankrupt|pausing all withdrawals",
+    "AI and chips": r"Nvidia|artificial intelligence|semiconductor|chipmaker", "US government debt": r"debt ceiling|credit rating|national debt|Treasury (?:yields?|bonds?|notes?)", "US shutdown": r"government shutdown", "a crypto hack": r"\bhack|stolen|theft", "a crypto collapse": r"collapse|bankrupt|pausing all withdrawals",
     "crypto rules": r"regulat\w+|\bban(?:s|ned)?\b|legal tender|executive order|lawsuit"}
 DOWN = r"\b(?:falls?|fell|fallen|drops?|dropp\w+|plung\w+|plummet\w*|crash\w*|declin\w+|sell-?offs?|slump\w*|tumbl\w+|lowest|worst|loses?|losses|bear market)\b"
 # key: name, Yahoo symbol, counted in shekels, words for the news
@@ -45,10 +47,11 @@ FXNEWS = IL
 KEEP, BACK = 4, 72  # news items a month, months of news
 MONTHS = "January February March April May June July August September October November December".split()
 
-def get(url, ua="Mozilla/5.0"):
+BOT = "market-figures-bot/1.0 (one small run a month)"
+def get(url, ua="Mozilla/5.0", data=None):
     for wait in (6, 20, 60, 0):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": ua}), timeout=40) as r: return r.read().decode("utf8", "replace")
+            with urllib.request.urlopen(urllib.request.Request(url, data and json.dumps(data).encode(), {"User-Agent": ua, **({"Content-Type": "application/json"} if data else {})}), timeout=40) as r: return r.read().decode("utf8", "replace")
         except Exception as e:
             err = e; after = getattr(e, "headers", None) and e.headers.get("retry-after") or ""; time.sleep(max(wait, min(int(after), 300)) if after.isdigit() else wait)
     raise err
@@ -65,6 +68,30 @@ def boi():
     """the Bank of Israel's representative rate, the one brokers and funds in Israel count with"""
     rows = list(csv.DictReader(io.StringIO(get("https://edge.boi.gov.il/FusionEdgeServer/sdmx/v2/data/dataflow/BOI.STATISTICS/EXR/1.0/RER_USD_ILS?startperiod=2015-11-01&format=csv"))))
     return {r["TIME_PERIOD"]: float(r["OBS_VALUE"]) for r in rows if r["OBS_VALUE"]}
+
+def inflation():
+    """{month: US inflation over twelve months}, under the month it was published in, which is the one after. From the Bureau of Labor Statistics, whose
+    terms ask for the sentence the app shows next to it. A month that was never published leaves a gap"""
+    y = dt.date.today().year; j = json.loads(get("https://api.bls.gov/publicAPI/v1/timeseries/data/", BOT, {"seriesid": ["CUUR0000SA0"], "startyear": str(y - 8), "endyear": str(y)}))
+    if j["status"] != "REQUEST_SUCCEEDED": raise ValueError(j.get("message"))
+    v = {(int(d["year"]), int(d["period"][1:])): float(d["value"]) for d in j["Results"]["series"][0]["data"] if d["period"] < "M13" and re.fullmatch(r"[\d.]+", d["value"])}
+    return {f"{a + b // 12}-{b % 12 + 1:02d}": round((x / v[a - 1, b] - 1) * 100, 1) for (a, b), x in sorted(v.items()) if (a - 1, b) in v}
+
+def fed():
+    """{month: the top of the US central bank's target range at its end}, from the table of changes on the Federal Reserve Board's own page"""
+    year, rows = None, []
+    for tag, x in re.findall(r"<(h\d|p|tr)\b[^>]*>(.*?)</\1>", get("https://www.federalreserve.gov/monetarypolicy/openmarket.htm", BOT), re.S):
+        cells = [" ".join(re.sub(r"<[^>]+>", " ", c).split()) for c in (re.findall(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", x, re.S) if tag == "tr" else [x])]
+        if tag != "tr":
+            if re.fullmatch(r"(?:19|20)\d\d", cells[0]): year = int(cells[0])
+            continue
+        d, l = re.match(r"([A-Z][a-z]+) (\d+)", cells[0]) if cells else None, re.search(r"([\d.]+)$", cells[-1]) if cells else None
+        if year and d and l and d[1] in MONTHS: rows.append((f"{year}-{MONTHS.index(d[1]) + 1:02d}-{int(d[2]):02d}", float(l[1])))
+    rows = sorted(x for x in rows if x[0] >= "2015-12")
+    if len(rows) < 25 or max(x for _, x in rows) > 15: raise ValueError("the table looks different")
+    out, m, now = {}, START, dt.date.today().isoformat()[:7]
+    while m < now: out[m] = [x for d, x in rows if d[:7] <= m][-1]; m = f"{int(m[:4]) + int(m[5:]) // 12}-{int(m[5:]) % 12 + 1:02d}"
+    return out
 
 def months(days, scale=True):
     """{month: [last close of the month, last close up to the 21st]}, only months that are over (the 21st alone while a month runs)"""
@@ -84,7 +111,7 @@ def days_of(m):
         y, n = int(m[:4]), int(m[5:]); last = (dt.date(y + n // 12, n % 12 + 1, 1) - dt.timedelta(1)).day; time.sleep(1)
         q = urllib.parse.urlencode({"action": "query", "prop": "revisions", "rvprop": "content", "rvslots": "main", "format": "json", "formatversion": 2, "titles": "|".join(f"Portal:Current events/{y} {MONTHS[n - 1]} {d}" for d in range(1, last + 1))})
         out = []
-        for pg in json.loads(get("https://en.wikipedia.org/w/api.php?" + q, "market-figures-bot/1.0 (one small run a month)"))["query"]["pages"]:
+        for pg in json.loads(get("https://en.wikipedia.org/w/api.php?" + q, BOT))["query"]["pages"]:
             if "revisions" not in pg: continue
             day, sec = f"{m}-{int(pg['title'].split()[-1]):02d}", ""
             for line in pg["revisions"][0]["slots"]["main"]["content"].splitlines():
@@ -105,7 +132,7 @@ def news(words, m, p=0):
     strong, weak, with_ = words; found, seen = [], set()
     for day, sec, line in days_of(m):
         t, u, who = plain(line)
-        if not u or len(t) < 30 or u in seen: continue
+        if not u or len(t) < 30 or u in seen or re.search(NOT, t, re.I): continue
         seen.add(u)
         hits = lambda w: len({x.lower() for x in re.findall(w, t, re.I)})
         biz = "conom" in sec or "usiness" in sec; score = 3 * hits(strong) + (hits(weak) if biz and hits(with_) else 0)
@@ -142,6 +169,9 @@ def main():
     for k, sym in (("tnx", "^TNX"), ("oil", "CL=F")):  # the US 10-year interest rate and the price of oil: what else moved that month
         try: new["x"][k] = {m: c[0] for m, c in months(yahoo(sym), False).items() if c[0]}
         except Exception as e: bad.append(f"{k}: {e}")
+    for k, f in (("cpi", inflation), ("fed", fed)):
+        try: new["x"][k] = {**new["x"].get(k, {}), **f()}
+        except Exception as e: bad.append(f"{k}: {e}")
     # shares outside Israel share one list, under sp500
     todo = [(k, INDEX[k][3], new["i"][k]["m"]) for k in ("sp500", "ta125", "btc") if k in new["i"]] + [("fx", FXNEWS, new["fx"])]; new["news"] = {k: v for k, v in new["news"].items() if k in ("sp500", "ta125", "btc", "fx")}
     for k, words, ms in todo:
@@ -151,7 +181,7 @@ def main():
             p = ms[b][0] / ms[a][0] - 1
             try: l = news(words, b, p)
             except Exception as e: bad.append(f"news {k} {b}: {e}"); continue
-            text = [x["t"] for x in l]; hot = {t: sum(bool(re.search(w, x, re.I)) for x in text) for t, w in TOPICS.items() if k == "btc" or "crypto" not in t}
+            text = [x["t"] for x in l]; hot = {t: sum(bool(re.search(w, x, re.I)) for x in text) for t, w in TOPICS.items() if (k == "btc" or "crypto" not in t) and (k == "sp500" or not t.startswith("US "))}
             box[b] = {"p": round(p, 4), "w": [t for t in sorted(hot, key=lambda t: -hot[t]) if hot[t]][:2], "l": l}
         new["news"][k] = dict(sorted(box.items()))
     new["i"] = {k: new["i"][k] for k in [*INDEX, *COINS, *FUNDS] if k in new["i"]}
