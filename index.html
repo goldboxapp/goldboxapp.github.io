@@ -30,7 +30,11 @@
 *{box-sizing:border-box}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Red Hat Display",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+/* every box to type or choose in gets its colors here, so none falls back to the browser's own white */
+:root{color-scheme:dark}[data-theme=day]{color-scheme:light}
+:where(input:not([type=checkbox],[type=file]),select,textarea){background:var(--field);color:var(--ink);border:0;border-radius:10px;padding:0 10px;caret-color:var(--ink)}option,optgroup{background:var(--field);color:var(--ink)}
+::placeholder{color:var(--mute);opacity:1}input:autofill,select:autofill{-webkit-text-fill-color:var(--ink);box-shadow:0 0 0 99px var(--field) inset;caret-color:var(--ink)}
 button{background:none;border:0;padding:0;text-align:left;cursor:pointer}
 h1,h2,p{margin:0}
 b{font-weight:800}
@@ -866,7 +870,7 @@ $("months").addEventListener("change", function (e) {
 });
 $("months").addEventListener("change", function (e) { var k = e.target.dataset.set, g = e.target.dataset.hedge, o = {}; if (k) o[k] = e.target.value; else if (g) o[g] = e.target.checked; else return; setPref(o); });
 
-function feeBox(id, t) { var v = pref()[id]; return "<label class='row' style='min-height:54px'><span>" + t + "<span class='s mute' style='display:block'>On your pension statement</span></span><input data-fee='" + id + "' inputmode='decimal' autocomplete='off' value='" + (v == null ? "" : v) + "' style='width:84px;flex:none;height:46px;text-align:right'></label>"; }
+function feeBox(id, t) { var v = pref()[id]; return "<label class='row' style='min-height:54px'><span>" + t + "<span class='s mute' style='display:block'>On your pension statement</span></span><input data-fee='" + id + "' inputmode='decimal' autocomplete='off' value='" + (v == null ? "" : v) + "' style='width:84px;flex:none;height:46px;text-align:right;font-weight:800'></label>"; }
 function coinPick() {
   var v = pref().coin || "", o = function (q, t) { return "<option value='" + q + "'" + (q === v ? " selected" : "") + ">" + t + "</option>"; };
   return "<label class='row' style='min-height:54px'><span>Your coin</span><select data-set='coin' style='height:46px;border:0;border-radius:10px;background:var(--field);padding:0 10px;font-weight:800;max-width:190px'>" + (v ? "" : o("", "Choose")) + Object.keys(market.i).filter(coin).map(function (q) { return o(q, idxName(q)); }).join("") + o("other", "Something else") + "</select></label>";
