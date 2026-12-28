@@ -124,6 +124,17 @@ i.ask{background:var(--gold);border-radius:2px;transform:rotate(45deg)}i.out{bac
 #toast button{text-decoration:underline;font-weight:800}
 #banner{margin:12px 12px 0}#banner .btn{flex:none;white-space:nowrap}
 .empty{padding:40px 20px;text-align:center;color:var(--mute)}
+.tri{width:.6em;height:.6em;flex:none}.tri path{fill:currentColor}
+.chg{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:900}.chg span{font-weight:900}.big span{font-weight:900}.huge{justify-content:center;font-size:44px;line-height:1.2;margin-top:4px}
+.yr{padding:14px 8px 0 20px}.yb{display:flex;position:relative;padding:8px 12px 12px}.yb>u{position:absolute;left:12px;right:12px;height:2px;margin-top:8px;background:var(--line)}
+.yb button{flex:1;min-width:0;height:222px;border-radius:10px;position:relative}.yb button:disabled{opacity:.4}.yb [aria-pressed=true]{background:var(--card)}
+.yb i{position:absolute;left:18%;right:18%;border-radius:5px 5px 0 0;background:var(--mute);opacity:.6}.yb i.up{background:var(--up)}.yb i.down{background:var(--down);border-radius:0 0 5px 5px}.yb [aria-pressed=true] i{opacity:1}
+.yb span{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:14px;font-weight:700;color:var(--mute)}.yb [aria-pressed=true] span{color:var(--ink);font-weight:800}
+.pl{display:grid;grid-template-columns:1fr auto 76px;gap:8px;align-items:center;min-height:44px;border-top:1px solid var(--line)}.pl>:last-child{text-align:right}
+.stn{flex:1;gap:0;margin:-8px 0 0 -12px;justify-content:flex-start}.stn h2{font-size:21px;white-space:nowrap}.stn .ico:disabled{opacity:.25}
+.steps{margin-top:12px}.sr{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center;height:46px}.sr>b{min-width:66px;text-align:right}.sr.end>span:first-child{font-weight:800}
+.sb{position:relative;height:46px}.sb i{position:absolute;top:12px;height:22px;min-width:4px;border-radius:4px;background:var(--mute)}.sb i.up{background:var(--up)}.sb i.down{background:var(--down)}.sb i.all{background:var(--gold)}.sb u{position:absolute;top:34px;height:24px;width:2px;margin-left:-2px;background:var(--mute);opacity:.6}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.two>div{background:var(--bg);border-radius:14px;padding:10px 14px}.two span{display:block}.two b span{font-size:20px;font-weight:900}
 @media(prefers-reduced-motion:reduce){.new{animation:none}summary::after{transition:none}}
 </style>
 </head>
@@ -498,7 +509,7 @@ function setView(v) {
   document.querySelectorAll("[data-tab]").forEach(function (b) { if (b.dataset.tab === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   renderAll(); paintSync(); window.scrollTo(0, 0);
 }
-document.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () { if (view === b.dataset.tab) selM = selD = slipM = ""; /* a second tap goes back to today */ setView(b.dataset.tab); }); });
+document.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () { if (view === b.dataset.tab) selM = selD = slipM = selB = ""; /* a second tap goes back to today */ setView(b.dataset.tab); }); });
 $("gear").addEventListener("click", function () { setView(view === "settings" ? lsGet("gb-tab", "garden") : "settings"); });
 $("eye").addEventListener("click", function () { hidden = !hidden; lsSet("gb-hide", hidden); renderAll(); });
 document.addEventListener("keydown", function (e) { if (/^(Tab|Arrow)/.test(e.key)) document.documentElement.classList.add("kb"); }, true);
@@ -652,37 +663,72 @@ function flow(m) {
   doc.rows.forEach(function (r) { if (r.d > t) { o.later++; return; } o.rows.push(r); if (r.k === "t") return; o[r.k] += r.v; if (r.k === "e") o.c[r.c] = (o.c[r.c] || 0) + r.v; });
   return o;
 }
-function renderMonths() {
-  var s = series(), r = s[s.length - 1]; head("Months", s.length ? count(s.length, "month") + " so far" : "Nothing here yet");
-  var l = s.slice(-36), h = "";
-  if (l.length > 1) {
-    var mx = Math.max.apply(null, l.map(function (x) { return x.all; })) * 1.05 || 1, base = l.map(function () { return 0; }), X1 = function (i) { return (i * 390 / (l.length - 1)).toFixed(1); };
-    ["pension", "investments", "crypto", "bank"].forEach(function (p) {
-      var up = l.map(function (x, i) { return base[i] + x.v[p]; }), Y = function (v) { return (190 - v / mx * 186).toFixed(1); };
-      h += '<polygon fill="var(--' + p + ')" points="' + up.map(function (v, i) { return X1(i) + "," + Y(v); }).join(" ") + " " + base.map(function (v, i) { return X1(i) + "," + Y(v); }).reverse().join(" ") + '"/>'; base = up;
-    });
-    h = '<svg viewBox="0 0 390 190" preserveAspectRatio="none" style="display:block;width:100%;height:190px" role="img" aria-label="Your total by month, split by pot">' + h + '</svg><div class="row s mute" style="padding:6px 20px"><span>' + monName(l[0].m) + "</span><span>" + monName(r.m) + '</span></div><div class="s" style="display:flex;gap:14px;flex-wrap:wrap;padding:2px 20px">' + POTS.map(function (p) { return '<span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--' + p.id + ')"></i>' + p.name + "</span>"; }).join("") + "</div>";
-  }
-  if (h) h = fold("chart", "<span>Growth over time</span>", "<div style='margin:0 -12px'>" + h + "</div>", { open: true });
-  var now = monAdd(todayKey().slice(0, 7), -1), years = {}; if (!r || r.m < now) h += "<div style='padding:0 12px 12px'><button class='btn wide' data-m='" + now + "'>Fill in " + monName(now) + "</button></div>";
-  s.forEach(function (x) { (years[x.m.slice(0, 4)] = years[x.m.slice(0, 4)] || []).unshift(x); });
-  Object.keys(years).sort().reverse().forEach(function (y, i) {
-    var grew = years[y].reduce(function (a, x) { return a + (x.dAll || 0); }, 0);
-    h += fold("y:" + y, "<span>" + y + "</span><span class='v'>" + (years[y].some(function (x) { return x.d; }) ? chg(grew) : "") + "</span>", years[y].map(monthItem).join(""), { open: !i });
-  });
-  $("months").innerHTML = h;
+/* A bar for every month of the year: up and green when there was more, down and red when there was less. A tap picks a month, its window shows step by step what moved it.
+   With hidden amounts all bars are the same, so they give nothing away */
+var selB = "";
+function tri(d) { return hidden || !Math.round(d) ? "" : "<svg class='tri " + (d < 0 ? "down" : "up") + "' viewBox='0 0 12 12' aria-hidden='true'><path d='" + (d < 0 ? "M0 1H12L6 11Z" : "M0 11H12L6 1Z") + "'/></svg>"; }
+function than(x) { var d = Math.round(x.dAll); return hidden ? "since " + monName(monAdd(x.m, -1)) : d ? (d < 0 ? "less than " : "more than ") + monName(monAdd(x.m, -1)) : "the same as " + monName(monAdd(x.m, -1)); }
+function yearBars(ys, y, sel) {
+  var by = {}, up = 0, dn = 0, H = 180; ys.forEach(function (x) { by[x.m] = x; if (x.d) { up = Math.max(up, x.dAll); dn = Math.max(dn, -x.dAll); } });
+  var zero = hidden ? H * .8 : up + dn ? Math.round(up / (up + dn) * H) : H / 2;
+  return "<div class='yb'><u style='top:" + (zero + 8) + "px'></u>" + MN.map(function (n, i) {
+    var x = by[y + "-" + pad(i + 1)], k = "<span>" + n[0] + "</span>"; if (!x) return "<button disabled aria-label='" + n + ", no numbers'>" + k + "</button>";
+    var d = x.d && !hidden ? Math.round(x.dAll) : 0, h = hidden ? 60 : d ? Math.max(4, Math.abs(d) / (up + dn) * H) : 4;
+    return "<button data-bar='" + x.m + "' aria-pressed='" + (x.m === sel) + "' aria-label='" + n + (x.d ? ", " + (hidden ? "hidden" : sgn(d)) : ", the first month") + "'><i class='" + (d > 0 ? "up" : d < 0 ? "down" : "") + "' style='top:" + ((d < 0 ? zero : zero - h) + 8).toFixed(1) + "px;height:" + h.toFixed(1) + "px'></i>" + k + "</button>";
+  }).join("") + "</div>";
 }
-/* closed: the total and what changed. Open: the pots, what came from you and from the markets, and the month's money in and out */
+function potLines(x) { return POTS.map(function (p) { return "<div class='pl'><span>" + p.name + "</span><b>" + (x.d ? chg(x.d[p.id]) : "") + "</b><span class='mute'>" + fmt(x.v[p.id]) + "</span></div>"; }).join(""); }
+function renderMonths() {
+  var s = series(), r = s[s.length - 1]; head("Months", s.length ? "Tap a bar to see that month" : "Nothing here yet");
+  var now = monAdd(todayKey().slice(0, 7), -1), h = !r || r.m < now ? "<div style='padding:0 12px 12px'><button class='btn wide' data-m='" + now + "'>Fill in " + monName(now) + "</button></div>" : "";
+  if (r) {
+    var x = s.filter(function (q) { return q.m === selB; })[0] || r, y = x.m.slice(0, 4), ys = s.filter(function (q) { return q.m.slice(0, 4) === y; }), a = ys[0], z = ys[ys.length - 1], grew = z.all - a.all + (a.dAll || 0);
+    var near = function (d) { var l = s.filter(function (q) { return +q.m.slice(0, 4) === +y + d; }); return l.length ? (l.filter(function (q) { return q.m.slice(5) === x.m.slice(5); })[0] || l[d < 0 ? l.length - 1 : 0]).m : ""; }, yb = function (d, t) { var m = near(d); return "<button class='ico' data-bar='" + m + "' aria-label='" + t + "'" + (m ? "" : " disabled") + ">" + ARR(d) + "</button>"; };
+    h += "<div class='row yr'><div><div class='big'>" + (z.d ? chg(grew) : fmt(z.all) + " ₪") + "</div><p class='mute'>" + (z.d ? "In " + y + ", from " + fmt(a.all - (a.dAll || 0)) + " to " + fmt(z.all) + " ₪" : "What you started with") + "</p></div>" + (r.m.slice(0, 4) !== s[0].m.slice(0, 4) ? "<div style='display:flex;flex:none'>" + yb(-1, "Year before") + yb(1, "Year after") + "</div>" : "") + "</div>" + yearBars(ys, y, x.m);
+    h += "<div class='card'><div class='row'><b style='font-size:20px'>" + monName(x.m) + "</b>" + (x.d ? "<b class='chg'>" + tri(x.dAll) + chg(x.dAll) + "</b>" : "") + "</div><div class='row s mute' style='margin-bottom:8px'><span>You had " + fmt(x.all) + " ₪</span><span>" + (x.d ? than(x) : "Your first month") + "</span></div>" + potLines(x) + "<button class='btn wide' data-steps='" + x.m + "' style='margin-top:8px'>" + (x.d ? "See what moved it" : "Open " + monName(x.m)) + "</button></div>";
+  }
+  $("months").innerHTML = h + growthChart(s);
+}
+/* the total over time, split by pot */
+function growthChart(s) {
+  var l = s.slice(-36), h = ""; if (l.length < 2) return "";
+  var mx = Math.max.apply(null, l.map(function (x) { return x.all; })) * 1.05 || 1, base = l.map(function () { return 0; }), X1 = function (i) { return (i * 390 / (l.length - 1)).toFixed(1); };
+  ["pension", "investments", "crypto", "bank"].forEach(function (p) {
+    var up = l.map(function (x, i) { return base[i] + x.v[p]; }), Y = function (v) { return (190 - v / mx * 186).toFixed(1); };
+    h += '<polygon fill="var(--' + p + ')" points="' + up.map(function (v, i) { return X1(i) + "," + Y(v); }).join(" ") + " " + base.map(function (v, i) { return X1(i) + "," + Y(v); }).reverse().join(" ") + '"/>'; base = up;
+  });
+  h = '<svg viewBox="0 0 390 190" preserveAspectRatio="none" style="display:block;width:100%;height:190px" role="img" aria-label="Your total by month, split by pot">' + h + '</svg><div class="row s mute" style="padding:6px 20px"><span>' + monName(l[0].m) + "</span><span>" + monName(l[l.length - 1].m) + '</span></div><div class="s" style="display:flex;gap:14px;flex-wrap:wrap;padding:2px 20px">' + POTS.map(function (p) { return '<span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;background:var(--' + p.id + ')"></i>' + p.name + "</span>"; }).join("") + "</div>";
+  return fold("chart", "<span>Growth over time</span>", "<div style='margin:0 -12px'>" + h + "</div>");
+}
 /* how much of a pot's change was put in, the rest is the market. Moving money to investments also lowers the bank, so the total counts it once */
 function inOut(x, id) { return x.paid[id] ? ": " + fmt(x.paid[id]) + (id === "pension" ? " paid in, " : " moved in, ") + chg(x.d[id] - x.paid[id]) + " market" : ""; }
-function monthItem(x) {
-  var f = flow(x.m), t = f && Math.max(f.i, f.e, 1), b = POTS.map(function (p) { return line(p.name, "<b>" + fmt(x.v[p.id]) + "</b>", (x.d && x.d[p.id] ? chg(x.d[p.id]) + inOut(x, p.id) : "") + (p.id === "bank" && x.parts ? (x.d && x.d.bank ? ". " : "") + PARTS.map(function (q) { return q.name + " " + fmt(x.parts[q.id]); }).join(", ") : "")); }).join("");
-  if (x.d) b += line(x.noPaid ? "Deposits not filled in" : "Saved " + chg(x.mine) + ", markets " + chg(x.dAll - x.mine), "");
-  if (f && (f.i || f.e)) b += "<div class='ln'><div class='row s'><span>Earned</span><b>" + fmt(f.i) + "</b></div><div class='bar' style='margin:4px 0 10px;width:" + (f.i / t * 100).toFixed(1) + "%'></div><div class='row s'><span>Spent</span><b>" + fmt(f.e) + "</b></div><div class='bar' style='margin-top:4px;background:var(--coral);width:" + (f.e / t * 100).toFixed(1) + "%'></div></div>";
-  b += "<p class='s mute' style='padding:4px 0 6px'>Counted on 1 " + monName(monAdd(x.m, 1)) + ", row " + monAdd(x.m, 1).split("-").reverse().join("-") + " in your sheet. What you put in is in row " + x.m.split("-").reverse().join("-") + ".</p><div style='display:flex;gap:8px;margin-top:6px'><button class='btn' style='flex:1' data-m='" + x.m + "'>Edit numbers</button>" + (f ? "<button class='btn line' style='flex:1' data-spend='" + x.m + "'>Spending</button>" : "") + "</div>";
-  return fold("m:" + x.m, "<span>" + MN[x.m.slice(5) - 1] + (x.d ? "<span class='s' style='display:block'>" + chg(x.dAll) + "</span>" : "") + "</span><b style='font-size:18px'>" + fmt(x.all) + "</b>", b, { cls: "item", name: "mon" });
+/* from the total before to the total after, one pot at a time. The bars start near the lowest point, not at 0, or the steps would be too small to see */
+function stepRows(x) {
+  var a = x.all - x.dAll, run = a, pts = [a]; POTS.forEach(function (p) { run += x.d[p.id]; pts.push(run); });
+  var lo = Math.min.apply(null, pts), w = Math.max.apply(null, pts) - lo || 1, at = function (v) { return 22 + (v - lo) / w * 78; };
+  var row = function (n, l, r, cls, v, end, last) { return "<div class='sr" + (end ? " end" : "") + "'><span>" + n + "</span><span class='sb'>" + (hidden ? "" : "<i class='" + cls + "' style='left:" + l.toFixed(1) + "%;width:" + (r - l).toFixed(1) + "%'></i>" + (last == null ? "" : "<u style='left:" + last.toFixed(1) + "%'></u>")) + "</span><b>" + v + "</b></div>"; };
+  run = a; var h = row("Before", 0, at(a), "", fmt(a), true, at(a));
+  POTS.forEach(function (p) { var d = x.d[p.id], b = run + d; h += row(p.name, at(Math.min(run, b)), at(Math.max(run, b)), Math.round(d) ? d < 0 ? "down" : "up" : "", chg(d), false, at(b)); run = b; });
+  return "<div class='steps'>" + h + row("After", 0, at(run), "all", fmt(run), true) + "</div>";
 }
-$("months").addEventListener("click", function (e) { var b = e.target.closest("[data-m],[data-spend]"); if (!b) return; if (b.dataset.m) openMonth(b.dataset.m); else { selM = b.dataset.spend; selD = ""; setView("spending"); } });
+/* the window of one month: the steps, what came from you and from the markets, the month's money in and out, and the pots in full */
+function openSteps(m) {
+  var s = series(), i = s.map(function (q) { return q.m; }).indexOf(m), x = s[i]; if (!x) return; selB = m;
+  var f = flow(m), t = f && Math.max(f.i, f.e, 1), go = function (d, l) { var q = s[i + d]; return "<button class='ico' data-steps='" + (q ? q.m : "") + "' aria-label='" + l + "'" + (q ? "" : " disabled") + ">" + ARR(d) + "</button>"; };
+  var h = "<div class='row'><div class='row stn'>" + go(-1, "Month before") + "<h2>" + monName(m, true) + "</h2>" + go(1, "Month after") + "</div>" + X + "</div>";
+  if (x.d) h += "<div class='chg huge'>" + tri(x.dAll) + chg(x.dAll) + "</div><p class='mute' style='text-align:center'>" + than(x) + "</p>" + stepRows(x) + (x.noPaid ? "<p class='mute' style='padding:12px 0'>Fill in what you paid in to see how much came from you and how much from the markets.</p>" : "<div class='two'><div><span class='mute s'>You put aside</span><b>" + chg(x.mine) + "</b></div><div><span class='mute s'>Markets did</span><b>" + chg(x.dAll - x.mine) + "</b></div></div>");
+  else h += "<div class='chg huge'>" + fmt(x.all) + " ₪</div><p class='mute' style='text-align:center'>Your first month</p>";
+  if (f && (f.i || f.e)) h += "<div style='padding:14px 0 6px'><div class='row s'><span>Earned</span><b>" + fmt(f.i) + "</b></div><div class='bar' style='margin:4px 0 10px;width:" + (f.i / t * 100).toFixed(1) + "%'></div><div class='row s'><span>Spent</span><b>" + fmt(f.e) + "</b></div><div class='bar' style='margin-top:4px;background:var(--coral);width:" + (f.e / t * 100).toFixed(1) + "%'></div></div>";
+  h += fold(x.d ? "pots" : "m:first", "<span>Each pot in full</span>", POTS.map(function (p) { return line(p.name, "<b>" + fmt(x.v[p.id]) + "</b>", (x.d && x.d[p.id] ? chg(x.d[p.id]) + inOut(x, p.id) : "") + (p.id === "bank" && x.parts ? (x.d && x.d.bank ? ". " : "") + PARTS.map(function (q) { return q.name + " " + fmt(x.parts[q.id]); }).join(", ") : "")); }).join("") + "<p class='s mute' style='padding:4px 0 6px'>Counted on 1 " + monName(monAdd(m, 1)) + ", row " + monAdd(m, 1).split("-").reverse().join("-") + " in your sheet. What you put in is in row " + m.split("-").reverse().join("-") + ".</p>", { cls: "in", open: !x.d });
+  openDlg(h + "<div style='display:flex;gap:8px;margin-top:10px'><button class='btn' style='flex:1;padding:0 8px' data-m='" + m + "'>Edit numbers</button>" + (f ? "<button class='btn line' style='flex:1' data-spend='" + m + "'>Spending</button>" : "") + "</div>");
+  if (view === "months") renderMonths();
+}
+function monthTap(e) {
+  var b = e.target.closest("[data-m],[data-spend],[data-bar],[data-steps]"), d = b && b.dataset; if (!b) return;
+  if (d.steps) openSteps(d.steps); else if (d.m) openMonth(d.m); else if (d.spend) { closeDlg(); selM = d.spend; selD = ""; setView("spending"); }
+  else if (d.bar) { selB = d.bar; renderMonths(); var n = $("months").querySelector(".yb [data-bar='" + selB + "']"); if (n) n.focus({ preventScroll: true }); }
+}
+$("months").addEventListener("click", monthTap); $("dlgIn").addEventListener("click", monthTap);
 
 function openMonth(m) {
   var F = []; ASKS.forEach(function (a) { var n = cell(a, m), v = cellVal(a, m); if (a.parts && (v == null || n.parts)) PARTS.forEach(function (p) { F.push({ a: a, p: p.id, name: p.name, v: v == null ? null : n.parts[p.id] }); }); else F.push({ a: a, name: askName(a), v: v }); });
