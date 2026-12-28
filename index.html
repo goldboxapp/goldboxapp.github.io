@@ -1627,12 +1627,14 @@ $("calBox").addEventListener("click", function (e) { var b = e.target.closest("[
 /* ---------- Regular bills ----------
    Payments in MoneyManager that come back every month or every two months, found by their note. Months, years and numbers are taken out of the note first,
    so "water June July 2026" and "water August September" are one bill. Without a note the subcategory or category counts, if it's always one payment of about the same amount.
-   A purchase paid in parts, "(2/4)" at the end of the note, is never a bill.
+   A purchase paid in installments, "(2/4)" in the note, is never a bill: what is left of it stands under Spent (toPay).
    sets.main.bills = [{k the key, on true a bill, false not one, e? 1 or 2 months, 0 now and then, end? the day of its last payment, j? [keys of other notes you joined to it]}], only what was answered; names stay in the entries.
    Rent and anything else written under Bank payments is watched here, but not listed again. */
 var MONW = new RegExp("^[ולמב]?(ינואר|פברואר|מרץ|מרס|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)$|^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)$|^(חצי|אמצע|תחילת|סוף|עד|half|mid|until|to)$", "i");
-var PARTR = /\(\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\)\s*$/;
-function partOf(r) { var p = PARTR.exec(r.n || ""); return p && +p[2] > 1 && +p[1] <= +p[2] ? { i: +p[1], of: +p[2], n: r.n.replace(PARTR, "").trim() } : null; }
+/* an installment: "(2/4)" as MoneyManager writes it, or "2 of 4", "payment 2/4", also in Hebrew. A bare 3/7 may be a date */
+var PARTR = [/\(\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\)/, /(?:^|\s)(?:payment|part|installment|instalment|תשלום)\s*(\d{1,2})\s*(?:\/|of|out of|מתוך|מ-?)\s*(\d{1,2})(?!\d)/i, /(?:^|\s)(\d{1,2})\s+(?:of|out of|מתוך)\s+(\d{1,2})(?!\d)/i];
+function partOf(r) { for (var i = 0; i < PARTR.length; i++) { var p = PARTR[i].exec(r.n || ""); if (p && +p[2] > 1 && +p[1] > 0 && +p[1] <= +p[2]) return { i: +p[1], of: +p[2], n: r.n.replace(PARTR[i], " ").replace(/\s+/g, " ").trim() }; } return null; }
+function inParts(n) { return /instal?lment|(^|\s)[בהו]?תשלומים(\s|$)/i.test(n || ""); }
 function isInv(c) { return /^invest|השקע/i.test(c); } /* moved to investments, not spent */
 function billWords(n) { return String(n || "").split(/[\s,.;:()\/+\-–]+/).filter(function (w) { return w && !/^\d+$/.test(w) && !MONW.test(w); }); }
 function dayNo(d) { return Math.round(Date.UTC(+d.slice(0, 4), d.slice(5, 7) - 1, +d.slice(8)) / 864e5); }
@@ -1661,7 +1663,7 @@ function bills() {
   var cov = covered(), by = {}, parts = {}, said = pref().bills || [], out = { at: changes, t: t, tx: tx, cov: cov, on: [], ask: [], maybe: [], parts: [], held: [] };
   tx.slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; }).forEach(function (x) { x.rows.slice().reverse().forEach(function (r) {
     if (r.k !== "e" || !(r.v > 0) || isInv(r.c)) return; var p = partOf(r);
-    if (p) { var q = p.n.toLowerCase() + "|" + p.of; (parts[q] = parts[q] || []).push({ d: r.d, v: r.v, i: p.i, of: p.of, n: p.n || r.s || r.c }); return; }
+    if (p) { var q = p.n.toLowerCase() + "|" + p.of; (parts[q] = parts[q] || []).push({ d: r.d, v: r.v, i: p.i, of: p.of, n: p.n || r.s || r.c }); return; } if (inParts(r.n)) return;
     var w = billWords(r.n), k = w.length ? w.map(function (z) { return z.toLowerCase(); }).sort().join(" ") : "=" + r.c + "/" + (r.s || "");
     var g = by[k] = by[k] || { k: k, ks: [k], noted: !!w.length, l: [] }; g.l.push(r); g.c = r.c; g.s = r.s || ""; g.n = w.length ? w.join(" ") : r.s || r.c;
   }); });
@@ -1696,7 +1698,7 @@ function bills() {
     (g.pay ? out.held : out.on).push(g); if (!g.sure && !g.pay) out.ask.push(g);
   });
   out.on.sort(function (a, b) { return b.v / (b.e || 12) - a.v / (a.e || 12); });
-  Object.keys(parts).forEach(function (k) { var l = parts[k].sort(function (a, b) { return a.d < b.d ? -1 : 1; }), z = l[l.length - 1]; if (z.i < z.of && dayNo(cov || t) - dayNo(z.d) < 60 || z.d > t) out.parts.push(l); });
+  Object.keys(parts).forEach(function (k) { var l = parts[k].sort(function (a, b) { return a.d < b.d ? -1 : 1; }), z = l[l.length - 1], j = l.length - 1; while (j > 0 && l[j - 1].i < l[j].i) j--; l = l.slice(j); /* the newest, when the same thing was bought twice */ if (z.i < z.of && dayNo(cov || t) - dayNo(z.d) < 60 || z.d > t) out.parts.push(l); });
   return billMemo = out;
 }
 /* what is still to come in a month: [{n, v, w when, about, g?}] */
@@ -1709,11 +1711,20 @@ function coming(M) {
     if (M > now && g.e === 2 && monAdd(last, 2) >= now && monAdd(last, 2) < M && !g.late) return;
     out.push({ n: g.n, v: g.v, about: !g.same, d: onDay(M, g.e === 1 ? g.day : 28), w: g.late ? "Expected since " + monName(g.next) : g.e === 1 ? "Around " + dayText(onDay(M, g.day)) : "Every two months", g: g });
   });
-  B.parts.forEach(function (l) {
-    var z = l[l.length - 1], r = l.filter(function (x) { return x.d > t && x.d.slice(0, 7) === M; })[0], n = monDiff(z.d.slice(0, 7), M);
-    if (!r && n > 0 && z.i + n <= z.of) r = { v: z.v, i: z.i + n, of: z.of, d: onDay(M, +z.d.slice(8)), n: z.n }; if (r && r.d > t) out.push({ n: r.n, v: r.v, d: r.d, w: "Part " + r.i + " of " + r.of + ", " + (r.i === r.of ? "the last one" : "around " + dayText(r.d)) });
-  });
   return out.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+}
+/* what is left to pay in installments: [{n, l [{i, of, v, d}], v in all}], from entries already dated ahead, else at the price and day of the last one */
+function toPay() {
+  var t = todayKey(); return bills().parts.map(function (l) {
+    var z = l[l.length - 1], o = l.filter(function (x) { return x.d > t; }); for (var i = z.i + 1; i <= z.of; i++) { var d = onDay(monAdd(z.d.slice(0, 7), i - z.i), +z.d.slice(8)); if (d > t) o.push({ i: i, of: z.of, v: z.v, d: d, g: 1 }); }
+    return { n: z.n, l: o, v: o.reduce(function (a, x) { return a + x.v; }, 0) };
+  }).filter(function (x) { return x.l.length; }).sort(function (a, b) { return a.l[0].d < b.l[0].d ? -1 : 1; });
+}
+function toPayHtml() {
+  var l = toPay(); if (!l.length) return "";
+  return sect("topay", "<span>Installments left to pay</span>" + (l.length > 1 ? "<span class='v'>" + fmt(l.reduce(function (a, x) { return a + x.v; }, 0)) + "</span>" : ""), l.map(function (x) {
+    var a = x.l[0], z = x.l[x.l.length - 1]; return line(esc(x.n), "<b style='white-space:nowrap'>" + fmt(x.v) + "</b>", "Next is " + a.i + " of " + a.of + (z === a ? "" : ", " + fmt(a.v)) + (a.g ? " around " : " on ") + dayYear(a.d) + (z === a ? ", the last one" : ". The last is in " + monName(z.d.slice(0, 7))));
+  }).join("") + "<p class='s mute' style='padding-top:8px'>Each one counts as spent on its day.</p>");
 }
 /* what is odd about the bills in one month: a rise, twice the amount, the same payment twice, one that didn't come, a new one */
 function billNews(M) {
@@ -1740,7 +1751,7 @@ function billNews(M) {
 function newsRow(x) { return "<div class='row ln' style='justify-content:flex-start'><span class='" + (x.id === "new" ? "mute" : "down") + "' style='flex:none;display:grid'>" + gl(x.id === "new" ? "bell" : "look") + "</span><span style='min-width:0'><b style='display:block;white-space:normal;overflow-wrap:anywhere'>" + x.t + "</b><span class='s mute'>" + x.s + "</span></span></div>"; }
 function billBox(n, v, body) { return "<div class='kind'><h3><span>" + n + "</span>" + v + "</h3>" + body + "</div>"; }
 function billsHtml() {
-  var B = bills(), t = todayKey(), now = t.slice(0, 7), nx = monAdd(now, 1); if (!B.on.length && !B.parts.length && !B.maybe.length) return "";
+  var B = bills(), t = todayKey(), now = t.slice(0, 7), nx = monAdd(now, 1); if (!B.on.length && !B.maybe.length) return "";
   var body = "", sum = B.on.reduce(function (a, g) { return a + (g.e ? g.v / g.e : 0); }, 0), two = B.on.some(function (g) { return g.e === 2; }), held = B.held.map(function (g) { return g.pay.n; });
   if (B.ask.length) body += "<div class='mf'><b>" + (B.ask.length === 1 ? "Is <bdi>" + esc(B.ask[0].n) + "</bdi> a regular bill?" : "Are these your " + B.ask.length + " regular bills?") + "</b><p class='mute' style='margin:4px 0 10px'>Goldbox found " + (B.ask.length === 1 ? "it" : "them") + " because " + (B.ask.length === 1 ? "it keeps coming" : "they keep coming") + " back.</p><button class='btn wide' data-bill='ask'>Check " + (B.ask.length === 1 ? "it" : "the list") + "</button></div>";
   if (sum && (two || held.length)) body += "<p class='s mute' style='padding:4px 4px 8px'>" + [two ? "Bills that come every two months count half in each month." : "", held.length ? esc(held.join(", ")) + " isn't in here, because it's under Bank payments." : ""].filter(Boolean).join(" ") + "</p>";
@@ -1838,7 +1849,7 @@ function reviewHtml(m) {
   /* one thing to watch, never a list: a habit first, then what is known to be coming */
   var nx = monAdd(m, 1), w = "", back = [1, 2].map(function (n) { var p = monAdd(m, -n); return ms.indexOf(p) >= 0 ? against6(p).over.map(function (q) { return q.c; }) : []; });
   over.forEach(function (q) { q.run = 1 + back.filter(function (l) { return l.indexOf(q.c) >= 0; }).length; });
-  var hab = over.filter(function (q) { return !q.once && q.u > .5; }).sort(function (a, b) { return b.run - a.run || b.d - a.d; })[0], due = nx >= now ? coming(nx).filter(function (x) { return !x.g || x.g.e === 2; }) : [], dueV = due.reduce(function (a, x) { return a + x.v; }, 0);
+  var hab = over.filter(function (q) { return !q.once && q.u > .5; }).sort(function (a, b) { return b.run - a.run || b.d - a.d; })[0], due = nx >= now ? coming(nx).filter(function (x) { return x.g.e === 2; }).concat(toPay().map(function (x) { return { n: x.n, v: x.l.reduce(function (a, y) { return a + (y.d.slice(0, 7) === nx ? y.v : 0); }, 0) }; }).filter(function (x) { return x.v; })) : [], dueV = due.reduce(function (a, x) { return a + x.v; }, 0);
   if (hab) w = "<b><bdi>" + esc(hab.c) + "</bdi></b>" + (hab.run > 1 ? ", which was higher than usual in " + hab.run + " of the last 3 months" : "") + ". Your usual is " + fmt(hab.u) + " a month.";
   else if (dueV >= .03 * r.u) w = "Leave room for " + due.slice(0, 3).map(function (x) { return "<bdi>" + esc(x.n) + "</bdi>"; }).join(", ") + (due.length > 3 ? " and " + (due.length - 3) + " more" : "") + ", about " + fmt(dueV) + (due.length > 1 ? " together." : ".");
   else w = over.length ? "Nothing to change. What made this month higher looks like a one-time thing." : "Nothing special. Keep going like this.";
@@ -1856,7 +1867,7 @@ function renderSpending() {
   var ms = txMonths(), last = ms[ms.length - 1]; if (!last) { $("spend").innerHTML = "<div class='empty'><p>Bring in your MoneyManager file to see what you earn, spend and keep.</p><p style='margin-top:16px'><button class='btn' id='goImp'>Import a file</button></p></div>"; $("goImp").addEventListener("click", function () { setView("settings"); $("mmFile").closest("details").open = true; }); return; }
   var m = selM || todayKey().slice(0, 7); /* the same month as on the display */
   $("spend").dataset.m = m; if (dayP === "bills") { $("spend").innerHTML = billsHtml(); return; }
-  if (ms.indexOf(m) < 0) { $("spend").innerHTML = "<div class='card'><b style='font-size:20px'>" + monName(m, true) + "</b><p class='mute'>" + (m > last ? "Nothing here yet. Your last MoneyManager file ends in " + monName(last) + "." : "Nothing spent or earned in this month.") + "</p></div>"; return; }
+  if (ms.indexOf(m) < 0) { $("spend").innerHTML = "<div class='card'><b style='font-size:20px'>" + monName(m, true) + "</b><p class='mute'>" + (m > last ? "Nothing here yet. Your last MoneyManager file ends in " + monName(last) + "." : "Nothing spent or earned in this month.") + "</p></div>" + (dayP === "spent" && m === todayKey().slice(0, 7) ? toPayHtml() : ""); return; }
   var i = ms.indexOf(m), f = flow(m), kept = f.i - f.e, before = ms.slice(Math.max(0, i - 6), i).map(flow), usual = {};
   before.forEach(function (b) { Object.keys(b.c).forEach(function (c) { usual[c] = (usual[c] || 0) + b.c[c] / before.length; }); });
   var cats = Object.keys(f.c).sort(function (a, b) { return f.c[b] - f.c[a]; }), mx = Math.max.apply(null, cats.map(function (c) { return Math.max(f.c[c], usual[c] || 0); }).concat(1));
@@ -1880,6 +1891,7 @@ function renderSpending() {
   var body = cats.slice(0, few).map(item).join("") + (rest.length ? fold("small", "<span>" + rest.length + " smaller ones</span><span class='v'>" + fmt(rest.reduce(function (a, c) { return a + f.c[c]; }, 0)) + "</span>", rest.map(item).join(""), { cls: "in" }) : "");
   if (before.length && cats.length) body += "<p class='s mute' style='padding:4px 8px 0'>The line is your average of the " + (before.length > 1 ? before.length + " months" : "month") + " before. Orange is over it.</p>";
   if (cats.length) h += sect("spent", "<span>What you spent on</span><span class='v'>" + count(cats.length, "category", "categories") + "</span>", body);
+  if (m === todayKey().slice(0, 7)) h += toPayHtml();
   if (f.later) h += "<p class='s mute' style='padding:0 20px 12px'>" + count(f.later, "entry", "entries") + " with a later date " + (f.later === 1 ? "isn't" : "aren't") + " counted yet.</p>";
   $("spend").innerHTML = h;
 }
