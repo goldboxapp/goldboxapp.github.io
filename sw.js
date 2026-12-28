@@ -1,7 +1,7 @@
 /* Goldbox offline support. The app itself is cached so it opens without signal; your numbers are kept offline by the page and Firebase, never here. */
-const VERSION = "goldbox-v8";
+const VERSION = "goldbox-v9";
 const SHELL = `${VERSION}-shell`, ASSETS = `${VERSION}-assets`;
-const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-32.png", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
+const CORE = ["./", "./index.html", "./manifest.webmanifest", "./market.json", "./icon-32.png", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 const FB = "https://www.gstatic.com/firebasejs/10.12.2/"; /* same version as FB_VER in index.html */
 const LIBS = ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-firestore-compat.js"].map(f => FB + f);
 self.addEventListener("install", e => {
