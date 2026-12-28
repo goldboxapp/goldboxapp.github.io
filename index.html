@@ -1245,7 +1245,7 @@ var SLIP = [
   { more: true, t: "Your work", f: [["base", "Base salary", "משכורת בסיס"], ["job", "Job size, %", "היקף משרה", "n"], ["days", "Days worked", "ימי עבודה", "n"], ["hours", "Hours worked", "שעות עבודה", "n"], ["years", "Seniority in years", "ותק", "n"]] },
   { more: true, t: "Overtime", f: [["h125", "Hours at 125%", "שעות נוספות 125%", "n"], ["p125", "Pay at 125%", "שעות נוספות 125%"], ["h150", "Hours at 150%", "שעות נוספות 150%", "n"], ["p150", "Pay at 150%", "שעות נוספות 150%"], ["h150s", "Shabbat hours at 150%", "שבת 150%", "n"], ["p150s", "Shabbat pay at 150%", "שבת 150%"], ["otH", "Other overtime, hours", "שעות נוספות", "n"], ["ot", "Other overtime, pay", "שעות נוספות"]] },
   { more: true, t: "Extra pay", f: [["travel", "Travel", "נסיעות"], ["phone", "Phone allowance", "אחזקת טלפון"], ["bonus", "Bonus", "בונוס"], ["recre", "Recreation pay", "דמי הבראה"], ["perks", "Taxable benefits", "שווי הטבות"]] },
-  { more: true, t: "Days off", f: [["vacAdd", "Vacation days added", "צבירת חופשה", "n"], ["vacUsed", "Vacation days used. A minus means added", "ניצול החודש", "n"], ["vacLeft", "Vacation days left", "יתרת חופשה", "n"], ["sickUsed", "Sick days used", "ניצול מחלה", "n"], ["sickLeft", "Sick days left", "יתרת מחלה", "n"]] },
+  { more: true, t: "Days off", f: [["vacAdd", "Vacation days added", "צבירת חופשה", "n"], ["vacUsed", "Vacation days used. A minus means added", "ניצול החודש", "n"], ["vacLeft", "Vacation days left", "יתרת חופשה", "n"], ["sickAdd", "Sick days added", "צבירת מחלה", "n"], ["sickUsed", "Sick days used", "ניצול מחלה", "n"], ["sickLeft", "Sick days left", "יתרת מחלה", "n"]] },
   { more: true, t: "Since January", f: [["yTaxable", "Taxable pay", "שכר חייב מס מצטבר"], ["yTax", "Income tax", "מס הכנסה מצטבר"], ["rate", "Highest tax rate, %", "אחוז מס שולי", "n"]] }
 ];
 var SLIPF = SLIP.reduce(function (a, g) { return a.concat(g.f); }, []), slipM = "";
@@ -1306,6 +1306,7 @@ function checkSlip(m) {
   checkLack(m, v, add);
   checkAtt(m, v, add);
   checkVac(m, v, add);
+  checkSick(m, v, add);
   /* against the payslip before */
   var pm = monAdd(m, -1), p = slipOf(pm);
   if (!p) add("prev", "skip", "Compared with " + monName(pm), "Add that payslip to compare.");
@@ -1524,6 +1525,7 @@ var FIND = {
   base: [/^(משכורת|שכר)(ה)?(בסיס|יסוד|בסיסי|חודשית|חודשי)$/], job: [/^(היקף|חלקיות|אחוז)(ה)?משרה$/], days: [/^(ימי|ימים)(ה)?עבודה(בפועל|בחודש)?$/, /^ימיםבפועל$/, /^ימי(ם)?עב$/], hours: [/^שעות(ה)?עבודה(בפועל|בחודש)?$/, /^שעותבפועל$/, /^(ש|שע|שעות)עב(ודה)?$/], years: [/^(שנות)?ותק$/],
   otH: [/^(כמות|מספר|סהכ)שעותנוספות$/], ot: [/^(תשלום|גמול)?שעותנוספות(גלובליות|גלובלי)?$/], travel: [/^(דמי|החזר|הוצאות)?(הוצאות)?נסיעות$/], bonus: [/^(בונוס|מענק|פרמיה)(חד)?(פעמי)?$/], recre: [/^(דמי)?הבראה$/], perks: [/^(סהכ)?(שווי|זקיפת|זקיפות)(הטבות|הטבה|שווי)?$/],
   vacAdd: [/^(צבירת|צבירה|זכות|תוספת)(ימי)?חופשה?$/], vacUsed: [/^(ניצול|נוצלו?)(ימי)?חופשה?$/, /^חופשהשנוצלה$/], vacLeft: [/^יתרת(ימי)?חופשה?$/], sickUsed: [/^(ניצול|נוצלו?)(ימי)?מחלה$/], sickLeft: [/^יתרת(ימי)?מחלה$/],
+  sickAdd: [/^(צבירת|צבירה|זכות|תוספת)(ימי)?מחלה$/],
   yTaxable: [/^(שכר|ברוטו|הכנסה)?(חייב|חייבת|ל)?(ב)?מס(הכנסה)?מצטבר(ת)?$/], yTax: [/^(מסהכנסה|מס|ניכוימס)(מצטבר|ששולם)$/], rate: [/^(אחוז|שיעור)?(ה)?מס(ה)?שולי$/]
 };
 /* the same facts kept as a table: a row name crossing a column name, either way round */
@@ -1531,6 +1533,7 @@ var COLE = /^(ניכוי|הפרשת|תגמולי|חלק|סכום)?(ה)?עובד$
 var CROSS = {
   penE: [ROWP, COLE], penR: [ROWP, COLR], sev: [ROWP, /^(הפרשתפיצויים|פיצויים|לפיצויים|פיצוייםמעסיק)$/], penPay: [ROWP, /^(שכר|בסיס|משכורת|שכרמבוטח|שכרקובע|שכרלהפרשה|בסיסלהפרשה)$/], studyE: [ROWS, COLE], studyR: [ROWS, COLR],
   vacAdd: [/^(ימי)?חופשה?$/, /^(צבירה|צבירהחודשית|צבירתחודש|נצבר|זכאות)$/], vacUsed: [/^(ימי)?חופשה?$/, /^(ניצול|נוצל|נוצלו|ניצולהחודש)$/], vacLeft: [/^(ימי)?חופשה?$/, /^יתרה(חדשה|נוכחית|לסוףחודש)?$/], sickUsed: [/^(ימי)?מחלה$/, /^(ניצול|נוצל|נוצלו|ניצולהחודש)$/], sickLeft: [/^(ימי)?מחלה$/, /^יתרה(חדשה|נוכחית|לסוףחודש)?$/],
+  sickAdd: [/^(ימי)?מחלה$/, /^(צבירה|צבירהחודשית|צבירתחודש|נצבר|זכאות)$/],
   yTaxable: [/^(שכר|ברוטו|הכנסה)(חייב|חייבת|ל)?(ב)?מס(הכנסה)?$/, /^(סהכ)?מצטבר(שנתי)?$/], yTax: [/^מסהכנסה$/, /^(סהכ)?מצטבר(שנתי)?$/]
 };
 function crossed(page, k) {
@@ -1568,8 +1571,8 @@ function readable(c) {
   var s = c.joined && /[א-ת]/.test(c.s) ? (function () { var a = c.s, z = c.r; return tail(flip(a)) > tail(z) ? flip(a) : z; })() : c.s.trim(), score = function (t) { return (t.match(/[ךםןףץ](?![א-ת])/g) || []).length - 2 * (t.match(/(^|[^א-ת])[ךםןףץ]/g) || []).length; }, b = flip(s).replace(/[\d.,]+/g, flip), known = function (t) { return Object.keys(FIND).some(function (k) { return FIND[k].some(function (re) { return re.test(bare(t)); }); }) ? 5 : 0; };
   return known(b) + score(b) > known(s) + score(s) ? b : s;
 }
-var SMALL = { lackH: 200, h125: 200, h150: 200, h150s: 200, job: 200, days: 31, hours: 400, years: 60, otH: 200, vacAdd: 60, vacUsed: 60, vacLeft: 300, sickUsed: 60, sickLeft: 400, rate: 50 };
-var LEAST = { vacUsed: -60, days: .5, hours: 10, base: 1000 };
+var SMALL = { lackH: 200, h125: 200, h150: 200, h150s: 200, job: 200, days: 31, hours: 400, years: 60, otH: 200, vacAdd: 60, vacUsed: 60, vacLeft: 300, sickAdd: 60, sickUsed: 60, sickLeft: 400, rate: 50 };
+var LEAST = { vacUsed: -60, sickUsed: -60, days: .5, hours: 10, base: 1000 };
 function mayBe(k, n) { return k === "points" ? n > 0 && n < 20 : n >= (LEAST[k] || (SMALL[k] ? 0 : -1e9)) && n <= (SMALL[k] || 1e9); }
 /* where the next label to the left starts: numbers past it belong to that label */
 function edgeOf(page, c) { return page.reduce(function (e, t) { return t !== c && !t.joined && t.n == null && Math.abs(t.y - c.y) < 4 && /[א-תa-z]{2}/i.test(t.s) && !says(t).some(function (s) { return /נוספ|שבת|שעות/.test(s); }) && t.x + t.w <= c.x + 1 ? Math.max(e, t.x) : e; }, -1e9); }
@@ -1712,7 +1715,7 @@ function wageOf(m) { var s = slips.filter(function (q) { return q.id <= m && q.v
 function side(g, m, money) { if (!g || Math.abs(g) < (money ? 1 : .025)) return ""; var w = money ? 0 : wageOf(m); return "<span class='" + (g > 0 ? "up" : "down") + "'>" + (g > 0 ? "In your favor" : "Against you") + ", about " + (money ? fmt(Math.abs(g)) + " ₪" : hm(Math.abs(g)) + " of pay" + (w ? ", " + fmt(Math.abs(g) * w) + " ₪" : "")) + "</span>"; }
 /* vacation is counted in days, and a day is r.vd hours */
 function inDays(h, r) { return hidden ? "•••" : count(Math.round(h / r.vd * 100) / 100, "day"); }
-function sideD(n) { return Math.abs(n) < .02 ? "" : "<span class='" + (n > 0 ? "up" : "down") + "'>" + (n > 0 ? "In your favor" : "Against you") + ", about " + (hidden ? "•••" : count(Math.round(Math.abs(n) * 100) / 100, "day")) + " of vacation</span>"; }
+function sideD(n, of) { return Math.abs(n) < .02 ? "" : "<span class='" + (n > 0 ? "up" : "down") + "'>" + (n > 0 ? "In your favor" : "Against you") + ", about " + (hidden ? "•••" : count(Math.round(Math.abs(n) * 100) / 100, "day")) + " of " + (of || "vacation") + "</span>"; }
 function isVac(x) { return !!x.x && !x.a && /חופש(?!י)/.test(x.x); }
 function vacTaken(l, r) { return l.filter(isVac).reduce(function (t, x) { return t + (x.h > 0 ? x.h / r.vd : 1); }, 0); }
 /* "used this month" on the payslip may be a net number: days taken minus days given back for Shabbat, so a minus means days were added. Tried net and plain, for the report's days and for the calendar month */
@@ -1735,6 +1738,15 @@ function checkVac(m, v, add) {
   if (v.vacUsed == null || !a) return; var U = vacFit(m, v), near = U.all.slice().sort(function (x, y) { return Math.abs(x.n - v.vacUsed) - Math.abs(y.n - v.vacUsed); })[0], tell = function (o) { return n2(o.taken) + " taken" + (o.back ? " and " + n2(o.back) + " given back for Shabbat" : ""); };
   if (U.hit) add("vacd", "ok", "Vacation used matches your attendance", (v.vacUsed < 0 ? n2(-v.vacUsed) + " days added" : n2(v.vacUsed) + " days used") + ". Your attendance has " + tell(U.hit) + ".");
   else add("vacd", "look", "Vacation used differs from your attendance", "The payslip " + (v.vacUsed < 0 ? "added " + n2(-v.vacUsed) : "took " + n2(v.vacUsed)) + " days. Your attendance has " + tell(U.all[0]) + " from " + span(m) + (U.month ? ", and " + tell(U.month) + " in " + monName(m) + " itself" : ". The payslip may count the calendar month instead, which needs the next report too") + ".", U.month ? sideD(near.n - v.vacUsed) : "");
+}
+/* sick days: the balance from month to month, and the legal minimum of 1.5 days a month up to 90 in all (Sick Pay Law, section 4) */
+function checkSick(m, v, add) {
+  if (v.sickLeft == null) return; var pm = monAdd(m, -1), p = slipOf(pm), n2 = function (x) { return hidden ? "•••" : String(Math.round(x * 100) / 100); }, used = v.sickUsed || 0;
+  if (!p || p.v.sickLeft == null) return add("sick", "skip", "Sick days", "Needs sick days left on " + monName(pm) + "'s payslip.");
+  var grew = v.sickLeft - p.v.sickLeft + used, got = v.sickAdd != null ? v.sickAdd : grew, d = grew - got, law = Math.min(1.5, Math.max(0, 90 - p.v.sickLeft + used)), say = n2(p.v.sickLeft) + " left in " + monName(pm) + ", " + n2(got) + " added and " + n2(used) + " used make " + n2(p.v.sickLeft + got - used) + ". The payslip says " + n2(v.sickLeft) + ".", min = " By law at least 1.5 days are added for each full month of work, up to 90 in all.";
+  if (Math.abs(d) > .03) add("sick", "look", "The sick day balance doesn't add up", say, sideD(d, "sick leave"));
+  else if (got < law - .03) add("sick", "look", "Fewer sick days were added than the law asks", (v.sickAdd != null ? say : "The balance grew by " + n2(got) + ", before what you used.") + min, sideD(got - law, "sick leave"));
+  else add("sick", "ok", "Sick days are right", (v.sickAdd != null ? say : "The balance grew by " + n2(got) + ", before what you used.") + (law < 1.5 ? "" : min));
 }
 /* a payslip may write 10 and a half hours as 10.5 or as 10.30 */
 function sameH(slip, h) { var t = Math.round(h * 60); return Math.abs(slip - h) <= .06 || Math.abs(slip - (Math.floor(t / 60) + (t % 60) / 100)) < .006; }
