@@ -783,22 +783,29 @@ function monKnob(m, list, go, say, peek) {
     var len = w.l.reduce(function (t, q) { return t + q[0]; }, 0); while (len > 120) len -= w.l.shift()[0];
     if (Math.abs(w.l.reduce(function (t, q) { return t + q[1]; }, 0)) > 35) { w.round = true; turn.sum += w.c - w.g; }
   }
+  /* past the first or the last mark the knob stands still, like a real one at its end. What the finger does beyond it isn't kept, and it goes on from the place where it got there (way.o), so it turns back at once */
+  function stop() {
+    var o = turn.sum; if (!o || knob.next(turn.v, o > 0 ? 1 : -1)) return false; turn.sum = 0;
+    if (way && !way.round) { way.g -= o; if ((way.c - way.g) * o > 0) way.c = way.g; }
+    return true;
+  }
   /* once a frame, however fast it is turned: goes over every mark passed, and shows the last one */
   var run = function () {
     if (!turn) return; turn.wait = 0; var v = turn.v, gap, n, to;
-    while (Math.abs(turn.sum) > (gap = 270 / Math.max(1, knob.ticks.length - 1)) * .6) { n = turn.sum > 0 ? 1 : -1; to = knob.next(turn.v, n); if (!to) { if (way) way.g -= turn.sum; turn.sum = 0; break; } turn.v = to; turn.sum -= n * gap; }
+    while (Math.abs(turn.sum) > (gap = 270 / Math.max(1, knob.ticks.length - 1)) * .6) { n = turn.sum > 0 ? 1 : -1; to = knob.next(turn.v, n); if (!to) break; turn.v = to; turn.sum -= n * gap; }
+    stop();
     if (turn.v === v) { aimKnob(); return; }
     paintKnob(turn.v); knob.peek(turn.v); $("mach").classList.add("turning"); var p = $("lnav").querySelector(".pick"); if (p) p.textContent = monName(turn.v.slice(0, 7), true);
     clearTimeout(turn.rest); turn.rest = setTimeout(settle, 160);
   };
-  K.addEventListener("pointerdown", function (e) { if (e.button) return; from = [e.clientX, e.clientY]; box = K.querySelector("svg").getBoundingClientRect(); at = from; mid = ang(e).r < 30; way = { p: at, a: null, g: 0, c: 0, l: [], round: false }; moved = false; tap = e.pointerType === "touch" && ang(e).r > 80; try { K.setPointerCapture(e.pointerId); } catch (x) {} });
+  K.addEventListener("pointerdown", function (e) { if (e.button) return; from = [e.clientX, e.clientY]; box = K.querySelector("svg").getBoundingClientRect(); at = from; mid = ang(e).r < 30; way = { p: at, a: null, g: 0, c: 0, l: [], round: false, o: [0, 0] }; moved = false; tap = e.pointerType === "touch" && ang(e).r > 80; try { K.setPointerCapture(e.pointerId); } catch (x) {} });
   K.addEventListener("pointermove", function (e) {
     if (!from) return; if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 6) return;
     /* only the round part (#grip) turns, in any direction. A finger that starts beside it scrolls the page */
     if (!moved && tap) { from = null; return; }
     if (!moved) turn = { v: knob.v, sum: 0, view: view, wait: 0, rest: 0 }; moved = true; if (!turn) return;
-    var s = box.width / 236, x = at[0] - box.left - 118 * s, y = at[1] - box.top - 112 * s, dx = e.clientX - at[0], dy = e.clientY - at[1], q = Math.hypot(x, y); at = [e.clientX, e.clientY];
-    feed((mid ? dx - dy : (x * dy - y * dx) / Math.max(q, 1)) / (Math.max(mid ? 0 : q, 50 * s)) * 180 / Math.PI); if (!turn.wait) turn.wait = requestAnimationFrame(run);
+    var s = box.width / 236, x = at[0] - way.o[0] - box.left - 118 * s, y = at[1] - way.o[1] - box.top - 112 * s, dx = e.clientX - at[0], dy = e.clientY - at[1], q = Math.hypot(x, y); at = [e.clientX, e.clientY];
+    feed((mid ? dx - dy : (x * dy - y * dx) / Math.max(q, 1)) / (Math.max(mid ? 0 : q, 50 * s)) * 180 / Math.PI); if (stop()) way.o = [way.o[0] + dx, way.o[1] + dy]; if (!turn.wait) turn.wait = requestAnimationFrame(run);
   });
   /* let go: the last movement counts too, and the pointer goes onto its mark */
   var done = function () { from = null; if (!turn) return; run(); var v = turn.v; endTurn(); if (v !== knob.v) knob.go(v); else { paintKnob(v); } };
