@@ -2187,18 +2187,18 @@ function bigSay(b) {
   return "<div class='card' id='bigSay' style='border:2px solid var(--coralT)'><button class='row' data-go='all' style='width:100%;min-height:48px'><span><b class='st down' style='display:block'>" + (b.bad.length ? count(b.bad.length, "mistake") + " over " + BIG + " ₪ against you" : count(b.maybe.length, "month") + " may be over " + BIG + " ₪ against you") + "</b><span class='s'>About " + fmt(Math.abs(l.reduce(function (t, x) { return t + x.w; }, 0))) + " in all your payslips</span></span><i class='go'>" + ARR(1) + "</i></button></div>";
 }
 /* where the pay went: one bar for the whole of it, and what it is made of */
-/* one total for tax, with National Insurance and health, and one for the pension, with the employer's part and severance. Those come on top of total pay, so whatever
-   adds up to the pay has to name them */
+/* one total for tax, with National Insurance and health, and one for the pension, with the employer's part and severance. Those come on top of total pay, so they
+   never count in what adds up to the pay */
 function payTotals(v) {
   var n = function (k) { return v[k] || 0; }, two = function (x) { return Math.round(x * 100) / 100; }, ins = two(n("ni") + n("health"));
-  return { tax: two(n("tax") + ins), ins: ins, add: two(n("penR") + n("sev")), pen: two(n("penE") + n("penR") + n("sev")), taxT: ins && v.tax ? "Income tax " + fmt(v.tax) + ", National Insurance and health " + fmt(ins) : ins ? "National Insurance and health" : "Income tax", penT: [n("penE") ? fmt(v.penE) + " from you" : "", n("penR") ? fmt(v.penR) + " from your employer" : "", n("sev") ? fmt(v.sev) + " severance" : ""].filter(Boolean).join(", ") };
+  return { tax: two(n("tax") + ins), ins: ins, add: two(n("penR") + n("sev")), pen: two(n("penE") + n("penR") + n("sev")), taxT: ins && v.tax ? "Income tax " + fmt(v.tax) + ", National Insurance and health " + fmt(ins) : ins ? "National Insurance and health" : "Income tax" };
 }
 function paySplit(s) {
-  var v = s.v, known;
-  var t = payTotals(v), own = t.add, l = [["Paid to your bank", v.net, "mint", "wallet"], ["Taxes", t.tax, "coral", "tax", t.taxT], ["Pension", t.pen, "pension", "pension", t.penT], ["Study fund", v.studyE || 0, "crypto", "cap", "Your part"], ["Other", v.other || 0, "mute", "tag"]]; known = l.reduce(function (t, x) { return t + x[1]; }, 0) - own;
-  if (v.gross - known > 2) l[4][1] += v.gross - known; l = l.filter(function (x) { return x[1] > .5; }); var tot = l.reduce(function (t, x) { return t + x[1]; }, 0) || 1;
-  var h = "<div class='card'><div class='row'><h2 class='st'>Where your pay went</h2><b style='white-space:nowrap'>" + fmt(v.gross + own) + "</b></div>" + (own ? "<p class='s mute'>Total pay " + fmt(v.gross) + ", and " + fmt(own) + " your employer adds to your pension" + (v.sev ? ", with severance" : "") + "</p>" : "") + "<div class='pie' aria-hidden='true'>" + l.map(function (x) { return "<i style='flex:" + (hidden ? 1 : (x[1] / tot).toFixed(4)) + ";background:var(--" + x[2] + ")'></i>"; }).join("") + "</div>" + l.map(function (x) { return "<div class='pr' style='padding:4px 0'><i class='sw' style='background:var(--" + x[2] + ")'></i>" + gl(x[3]) + "<span>" + x[0] + (x[4] ? "<span class='s mute' style='display:block'>" + x[4] + "</span>" : "") + "</span><b>" + fmt(x[1]) + "</b><small>" + (hidden ? "" : Math.round(x[1] / tot * 100) + "%") + "</small></div>"; }).join("") + "</div>";
-  return h;
+  var v = s.v, t = payTotals(v), l = [["Paid to your bank", v.net, "mint", "wallet"], ["Taxes", t.tax, "coral", "tax", t.taxT], ["Pension, your part", v.penE || 0, "pension", "pension"], ["Study fund", v.studyE || 0, "crypto", "cap", "Your part"], ["Other", v.other || 0, "mute", "tag"]], known = l.reduce(function (n, x) { return n + x[1]; }, 0);
+  if (v.gross - known > 2) l[4][1] += v.gross - known; l = l.filter(function (x) { return x[1] > .5; }); var tot = l.reduce(function (n, x) { return n + x[1]; }, 0) || 1;
+  var head = function (h, n) { return "<div class='card'><div class='row'><h2 class='st'>" + h + "</h2><b style='white-space:nowrap'>" + fmt(n) + "</b></div>"; }, line = function (x, end) { return "<div class='pr' style='padding:4px 0'>" + (x[2] ? "<i class='sw' style='background:var(--" + x[2] + ")'></i>" : "") + gl(x[3]) + "<span>" + x[0] + (x[4] ? "<span class='s mute' style='display:block'>" + x[4] + "</span>" : "") + "</span><b>" + fmt(x[1]) + "</b>" + end + "</div>"; };
+  return head("Where your pay went", v.gross) + "<p class='s mute'>Your total pay (bruto), before anything is taken off</p><div class='pie' aria-hidden='true'>" + l.map(function (x) { return "<i style='flex:" + (hidden ? 1 : (x[1] / tot).toFixed(4)) + ";background:var(--" + x[2] + ")'></i>"; }).join("") + "</div>" + l.map(function (x) { return line(x, "<small>" + (hidden ? "" : Math.round(x[1] / tot * 100) + "%") + "</small>"); }).join("") + "</div>" +
+    (t.add ? head("Into your pension", t.pen) + "<p class='s mute'>" + fmt(t.add) + " of it comes from your employer, on top of your pay</p>" + [["Your part, from your pay", v.penE, "", "wallet"], ["Your employer's part", v.penR, "", "pension"], ["Severance, from your employer", v.sev, "", "pension"]].filter(function (x) { return x[1]; }).map(function (x) { return line(x, ""); }).join("") + "</div>" : "");
 }
 /* vacation and sick days */
 var OFF = [["vacLeft", "Vacation left", "sun"], ["vacAdd", "Vacation added", "in"], ["vacUsed", "Vacation used", "plane"], ["sickLeft", "Sick days left", "heart"], ["sickAdd", "Sick days added", "in"], ["sickUsed", "Sick days used", "out"]];
@@ -2227,7 +2227,7 @@ function slipTime(m) {
 /* what was taken off, on the display's payslip */
 function takenOf(v) {
   var t = payTotals(v);
-  return [["Taxes", t.tax, "tax", t.ins && v.tax ? "income, insurance, health" : t.taxT], ["Pension", t.pen, "pension", t.add ? fmt(t.add) + " added by your work" : "your part"], ["Study fund", v.studyE, "cap"], ["Missing hours", v.lack, "hours"], ["Anything else", v.other, "tag"]].filter(function (q) { return q[1]; });
+  return [["Taxes", t.tax, "tax", t.ins && v.tax ? "income, insurance, health" : t.taxT], ["Pension", t.pen, "pension", t.add ? v.penE ? "only " + fmt(v.penE) + " from your pay" : "from your employer" : "your part"], ["Study fund", v.studyE, "cap"], ["Missing hours", v.lack, "hours"], ["Anything else", v.other, "tag"]].filter(function (q) { return q[1]; });
 }
 /* every month gets as many lines as the longest one, so the knob under them stays in one place */
 function takenLines(l) {
