@@ -2029,7 +2029,7 @@ function penCredit(v, r) { return .35 * Math.min(v.penE || 0, .07 * Math.min(v.p
 /* [key, name, Hebrew label, unit]. No unit means shekels */
 var SLIP = [
   { t: "What you got", f: [["gross", "Total pay", "סה״כ תשלומים"], ["net", "Paid to your bank", "נטו לתשלום"]] },
-  { t: "Taken off your pay", f: [["tax", "Income tax", "מס הכנסה"], ["ni", "National Insurance", "ביטוח לאומי"], ["health", "Health tax", "מס בריאות"], ["penE", "Pension, your part", "תגמולי עובד"], ["studyE", "Study fund, your part", "קרן השתלמות עובד"], ["lackH", "Missing hours", "שעות חוסר", "hours"], ["lack", "Pay taken for missing hours", "שעות חוסר"], ["sickCut", "Pay taken for sick days", "ימי מחלה"], ["other", "Anything else", "ניכויים אחרים"]] },
+  { t: "Taken off your pay", f: [["tax", "Income tax", "מס הכנסה"], ["ni", "National Insurance", "ביטוח לאומי"], ["health", "Health tax", "מס בריאות"], ["penE", "Pension, your part", "תגמולי עובד"], ["studyE", "Study fund, your part", "קרן השתלמות עובד"], ["lackH", "Missing hours", "שעות חוסר", "hours"], ["lack", "Pay taken for missing hours", "שעות חוסר"], ["sickCut", "Pay taken for sick days", "ימי מחלה"], ["recCut", "Recreation pay reduction", "הפחתת הבראה"], ["other", "Anything else", "ניכויים אחרים"]] },
   { t: "Added by your employer", f: [["penR", "Pension", "תגמולי מעסיק"], ["sev", "Severance", "פיצויים"], ["studyR", "Study fund", "קרן השתלמות מעסיק"]] },
   { t: "Used for the sums", f: [["taxable", "Taxable pay", "שכר חייב מס"], ["niPay", "National Insurance pay", "שכר חייב ביטוח לאומי"], ["penPay", "Pension pay", "שכר לפנסיה"], ["points", "Credit points", "נקודות זיכוי", "points"]] },
   { more: true, t: "Your work", f: [["base", "Base salary", "משכורת בסיס"], ["job", "Job size", "היקף משרה", "%"], ["days", "Days worked", "ימי עבודה", "days"], ["hours", "Hours worked", "שעות עבודה", "hours"], ["years", "Seniority", "ותק", "years"]] },
@@ -2055,8 +2055,8 @@ function checkSlip(m) {
   var tr = ruleOf(TAX, m), nr = ruleOf(NI, m), late = "Goldbox doesn't have the official rates for " + monName(m, true) + ".", x, d;
   /* the payslip's own sum */
   x = v.gross - ["tax", "ni", "health", "penE", "studyE", "other"].reduce(function (a, k) { return a + (v[k] || 0); }, 0); d = v.net - x;
-  /* missing hours and sick days may be a minus inside total pay, or taken off after it. Counted once */
-  if (Math.abs(d) > 1.5) [v.lack || 0, v.sickCut || 0, (v.lack || 0) + (v.sickCut || 0)].some(function (n) { if (!n || Math.abs(d + n) > 1.5) return false; x -= n; d = v.net - x; return true; });
+  /* missing hours, sick days and the recreation pay reduction may be a minus inside total pay, or taken off after it. Counted once */
+  if (Math.abs(d) > 1.5) ["lack", "sickCut", "recCut"].reduce(function (a, k) { return a.concat(a.map(function (n) { return n + (v[k] || 0); })); }, [0]).some(function (n) { if (!n || Math.abs(d + n) > 1.5) return false; x -= n; d = v.net - x; return true; });
   if (!has("tax", "ni", "health")) add("sum", "skip", "The payslip adds up", miss(["tax", "ni", "health"]));
   else if (Math.abs(d) <= 1.5) add("sum", "ok", "The payslip adds up", "Total pay minus everything taken off is what you were paid.");
   else add("sum", "look", "The payslip doesn't add up", "Total pay minus what was taken off gives " + fmt(x) + ", but " + fmt(v.net) + " was paid. " + (d < 0 ? "There may be another deduction of " + fmt(-d) + "." : "A deduction may be typed twice, or " + fmt(d) + " of pay is missing above."), side(d, m, 1));
@@ -2112,7 +2112,7 @@ function checkSlip(m) {
     [["penE", "penPay", "your pension part"], ["penR", "penPay", "your employer's pension part"], ["sev", "penPay", "severance"]].forEach(function (k) { if (!v[k[1]] || !p.v[k[1]] || v[k[0]] == null || p.v[k[0]] == null) return; var a = v[k[0]] / v[k[1]], b = p.v[k[0]] / p.v[k[1]]; if (a < b - .001) ch.push(k[2] + " went from " + pct(b) + " to " + pct(a)); });
     [["studyE", "your study fund part"], ["studyR", "your employer's study fund part"]].forEach(function (k) { if (p.v[k[0]] && !v[k[0]]) ch.push(k[1] + " is missing"); });
     if (p.v.phone > 0 && !v.phone) ch.push("the phone payment of " + fmt(p.v.phone) + " is missing"); else if (p.v.phone > 0 && v.phone < p.v.phone - 1) ch.push("the phone payment went from " + fmt(p.v.phone) + " to " + fmt(v.phone));
-    if (v.other > 0 && !p.v.other && addsUp(v) && addsUp(p.v)) ch.push("there is a new deduction of " + fmt(v.other));
+    if (v.other > 0 && !p.v.other && ![v.lack, v.sickCut, v.recCut].some(function (n) { return n && Math.abs(n - v.other) <= 1; }) && addsUp(v) && addsUp(p.v)) ch.push("there is a new deduction of " + fmt(v.other));
     /* base salary has a check of its own */
     if (v.points != null && p.v.points != null && v.points < p.v.points) ch.push("credit points went from " + p.v.points + " to " + v.points);
     var big1 = function (t) { return t.replace(/^./, function (c) { return c.toUpperCase(); }); }, hrs = "This doesn't depend on your hours, and it was different in " + monName(pm) + "'s payslip.";
@@ -2328,7 +2328,7 @@ function slipTime(m) {
 /* what was taken off, on the display's payslip */
 function takenOf(v) {
   var t = payTotals(v);
-  return [["Taxes", t.tax, "tax", t.ins && v.tax ? "income, insurance, health" : t.taxT], ["Pension", t.pen, "pension", t.add ? v.penE ? "only " + fmt(v.penE) + " from your pay" : "from your employer" : "your part"], ["Study fund", v.studyE, "cap"], ["Missing hours", v.lack, "hours"], ["Sick days", v.sickCut, "heart"], ["Anything else", v.other, "tag"]].filter(function (q) { return q[1]; });
+  return [["Taxes", t.tax, "tax", t.ins && v.tax ? "income, insurance, health" : t.taxT], ["Pension", t.pen, "pension", t.add ? v.penE ? "only " + fmt(v.penE) + " from your pay" : "from your employer" : "your part"], ["Study fund", v.studyE, "cap"], ["Missing hours", v.lack, "hours"], ["Sick days", v.sickCut, "heart"], ["Recreation pay cut", v.recCut, "sun"], ["Anything else", v.other, "tag"]].filter(function (q) { return q[1]; });
 }
 /* every month gets as many lines as the longest one, so the knob under them stays in one place */
 function takenLines(l) {
@@ -2537,7 +2537,7 @@ var FIND = {
   studyE: [/^(קרן)?(ה)?(השתלמות|קהש|קהל)(ניכוי)?עובד$/], studyR: [/^(קרן)?(ה)?(השתלמות|קהש|קהל)(הפרשת)?(מעסיק|מעביד)$/], other: [/^(סהכ)?ניכויי(ם)?(אחרים|רשות)$/, /^ניכוייםאחרים$/],
   taxable: [/^(סהכ)?(שכר|ברוטו|הכנסה)?(חייב|חייבת)(ב|ל)?מס(הכנסה)?$/, /^ברוטו(ל)?מס(הכנסה)?$/, /^הכנסהחייבת(במס)?$/], niPay: [/^(שכר|ברוטו|הכנסה)(חייב|חייבת|ל)?(ב|ל)?(ביטוחלאומי|בטוחלאומי|בלאומי|בל)$/, /^ברוטו[א-ת]{0,8}לאומי$/, /^ברוטו[א-ת]{0,6}בריאות$/, /^(חייב|חייבת|ל)?(ב)?(ביטוחלאומי|בטוחלאומי|בל)$/], penPay: [/^(שכר|משכורת|בסיס|ברוטו)(מבוטח|קובע)?(ל)?(פנסיה|קצבה|תגמולים|גמל|קופתגמל)$/, /^שכרמבוטח$/],
   points: [/^(מספר|מס|סהכ|סך)?(נקודות|נקוד|נק|נקודת|נ)(ה)?(זיכוי|זכוי|זכות)$/],
-  lackH: [], lack: [], sickCut: [],
+  lackH: [], lack: [], sickCut: [], recCut: [],
   phone: [/^(החזר|החזקת|אחזקת|הוצאות|שווי)?(ה)?(טלפון|טלפוןנייד|סלולר|סלולרי|נייד)$/], h125: [], p125: [], h150: [], p150: [], h150s: [], p150s: [], h200: [], p200: [],
   base: [/^(משכורת|שכר)(ה)?(בסיס|יסוד|בסיסי|חודשית|חודשי)$/], job: [/^(היקף|חלקיות|אחוז)(ה)?משרה$/], days: [/^(ימי|ימים)(ה)?עבודה(בפועל|בחודש)?$/, /^(ימי|ימים)(ה)?עבודהבפועל/, /^ימיםבפועל$/, /^ימי(ם)?עב$/], hours: [/^שעות(ה)?עבודה(בפועל|בחודש)?$/, /^שעות(ה)?עבודהבפועל/, /^שעותבפועל$/, /^(ש|שע|שעות)עב(ודה)?$/], years: [/^(שנות)?ותק$/],
   otH: [/^(כמות|מספר|סהכ)שעותנוספות$/], ot: [/^(תשלום|גמול)?שעותנוספות(גלובליות|גלובלי)?$/], travel: [/^(דמי|החזר|הוצאות)?(הוצאות)?נסיע(ות|ה)$/], bonus: [/^(בונוס|מענק|פרמיה)(חד)?(פעמי)?$/], recre: [/^(דמי)?הבראה$/], perks: [/^(סהכ)?(שווי|זקיפת|זקיפות)(הטבות|הטבה|שווי)?$/],
@@ -2587,7 +2587,7 @@ function runOf(page, total) {
 function fromLines(v, l) {
   if (l) ["base", "ot", "travel", "phone", "bonus", "recre"].forEach(function (k) {
     if (k === "ot" && (v.p125 != null || v.p150 != null || l.some(function (q) { return /1[25][50]%/.test(q.n); }))) return;
-    var hit = l.filter(function (q) { return FIND[k].some(function (re) { return re.test(bare(q.n)); }); }); if (!hit.length) return;
+    var hit = l.filter(function (q) { return FIND[k].some(function (re) { return re.test(bare(q.n)); }) && (k !== "recre" || q.v > 0); }); if (!hit.length) return;
     var x = hit.reduce(function (a, q) { return a + q.v; }, 0); if (k === "ot" && v.otH == null && v.ot !== x && v.ot > 0 && v.ot <= SMALL.otH) v.otH = v.ot; v[k] = x;
   });
   return l;
@@ -2613,7 +2613,7 @@ function readable(c, bk) {
 /* the lines kept with a payslip, with names that can be read. Before version 68 a remark printed on every row could be saved as the name of them all, and names could be backwards. The saved copy isn't touched */
 function noNames(l) { return !!l && l.length > 1 && l.every(function (q) { return q.n === l[0].n; }); }
 function linesOf(s, k) {
-  var l = s[k] || [], v = s.v, F = k === "lines" ? ["base", "travel", "phone", "bonus", "recre", "perks", "p125", "p150", "p150s", "p200", "ot", "lack", "sickCut"] : ["tax", "ni", "health", "penE", "studyE", "other", "lack", "sickCut"];
+  var l = s[k] || [], v = s.v, F = k === "lines" ? ["base", "travel", "phone", "bonus", "recre", "perks", "p125", "p150", "p150s", "p200", "ot", "lack", "sickCut", "recCut"] : ["tax", "ni", "health", "penE", "studyE", "other", "lack", "sickCut", "recCut"];
   if (!noNames(l)) return l.map(function (q) { var t = q.n.replace(/[א-ת]+(?:["'״][א-ת]+)*/g, flip), all = flip(q.n).replace(/[\d.,]+/g, flip); return { n: [t, all].reduce(function (a, b) { return nameFit(b) > nameFit(a) ? b : a; }, q.n), v: q.v }; });
   return l.map(function (q) {
     var i = F.filter(function (f) { return v[f] != null && v[f] !== 0 && Math.abs(Math.abs(v[f]) - Math.abs(q.v)) <= .01; })[0], f = i && SLIPF.filter(function (x) { return x[0] === i; })[0]; if (f) F.splice(F.indexOf(i), 1);
@@ -2664,17 +2664,18 @@ function lackRows(page) {
     var edge = edgeOf(page, c); out.push({ y: c.y, nums: page.filter(function (q) { return !q.joined && q.n && !q.pc && Math.abs(q.y - c.y) < 4 && q.x < c.x && q.x >= edge; }).map(function (q) { return { n: Math.abs(q.n), x: q.x, w: q.w }; }).sort(function (a, b) { return b.x - a.x; }) }); });
   return out;
 }
-/* pay taken off for sick days. The same words also name sick pay and the balance of days, so a line counts when its amount is a minus, when it is called a deduction, or when it is exactly what the payslip's sum is missing */
-function sickPay(page, v) {
+/* pay taken off under a name that also stands for pay, or for a balance of days: sick days, and the yearly recreation pay reduction (one day's worth, by law in 2024 and 2025). A line counts when its amount is a minus,
+   when it is called a deduction, or when it is exactly what the payslip's sum is missing. {cut, pay}: the sum of those lines, and of the others with that name. Up to least it's a number of days, not money */
+function cutLines(page, v, name, least) {
   var rows = [], ok = v.gross && v.net && v.tax != null, two = function (n) { return Math.round(n * 100) / 100; }, rest = ok ? two(v.gross - v.net - ["tax", "ni", "health", "penE", "studyE", "other"].reduce(function (a, k) { return a + (v[k] || 0); }, 0)) : 0;
-  page.filter(function (c) { return c.n == null && !inSums(page, c) && says(c).some(function (t) { return /מחלה/.test(t) && !/יתר|צביר|ניצול|נוצל|זכות|זיכוי|תוספת/.test(t); }); }).sort(function (a, b) { return b.w - a.w; }).forEach(function (c) {
+  page.filter(function (c) { return c.n == null && !inSums(page, c) && says(c).some(function (t) { return name.test(t) && !/יתר|צביר|ניצול|נוצל|זכות|זיכוי|תוספת/.test(t); }); }).sort(function (a, b) { return b.w - a.w; }).forEach(function (c) {
     if (rows.some(function (o) { return Math.abs(o.y - c.y) < 4; })) return; var edge = edgeOf(page, c), T = rowIn(page, c.y), l = page.filter(function (q) { return !q.joined && q.n && !q.pc && Math.abs(q.y - c.y) < 4 && q.x < c.x && q.x >= edge; }).map(function (q) { return q.n; });
-    var n = T && T.a ? T.a : l.reduce(function (a, b) { return Math.abs(b) > Math.abs(a) ? b : a; }, 0); if (Math.abs(n) <= 31) return; /* days, not money */
+    var n = T && T.a ? T.a : l.reduce(function (a, b) { return Math.abs(b) > Math.abs(a) ? b : a; }, 0); if (Math.abs(n) <= least) return;
     rows.push({ y: c.y, n: Math.abs(n), cut: n < 0 || page.some(function (q) { return q.n == null && Math.abs(q.y - c.y) < 4 && q.x >= c.x - 1 && q.x < c.x + c.w + 60 && says(q).some(function (t) { return /ניכוי|קיזוז|הפחת/.test(t); }); }) });
   });
-  var sum = function (l) { return two(l.reduce(function (a, o) { return a + o.n; }, 0)); }, cut = rows.filter(function (o) { return o.cut; });
-  if (!cut.length && rest > 1.5) cut = rows.filter(function (o) { return [0, v.lack || 0].some(function (n) { return Math.abs(rest - n - o.n) <= 1.5; }); }).slice(0, 1);
-  return sum(cut);
+  if (!rows.some(function (o) { return o.cut; }) && rest > 1.5) rows.some(function (o) { return (o.cut = [0, v.lack || 0, v.sickCut || 0, (v.lack || 0) + (v.sickCut || 0)].some(function (n) { return Math.abs(rest - n - o.n) <= 1.5; })); });
+  var sum = function (cut) { return two(rows.reduce(function (a, o) { return a + (!!o.cut === cut ? o.n : 0); }, 0)); };
+  return { cut: sum(true), pay: sum(false) };
 }
 /* overtime lines name their rate: 125% or 150%. In such a line hours x wage (x rate) = pay tells the numbers apart */
 function rateRows(page, R, sat) {
@@ -2714,7 +2715,7 @@ function wrongs(v, read) {
     var H = v[k[0]], P = v[k[1]]; if (P == null) return; if (P === v.gross || P === v.base || P === v.net || P === v.taxable || (v.gross && P > .6 * v.gross) || (read && !H)) return bad(k[1]);
     if (!H || !P) return; var w = P / H / k[2]; if (k[2] === 1 ? w > (bw ? bw * 1.6 : 500) : w < (bw ? bw * .7 : 20) || w > (bw ? bw * 1.6 : 500)) { bad(k[0]); bad(k[1]); }
   });
-  if (v.sickCut < 0 || v.sickCut && (v.sickCut === v.gross || v.sickCut === v.net || v.sickCut === v.base)) bad("sickCut");
+  ["sickCut", "recCut"].forEach(function (k) { if (v[k] < 0 || v[k] && (v[k] === v.gross || v[k] === v.net || v[k] === v.base)) bad(k); });
   if (v.penPay && v.gross && v.penPay > 1.05 * v.gross) bad("penPay"); var pp = out.indexOf("penPay") < 0 && v.penPay || 0;
   [["penE", .045, .0805], ["penR", .045, .0805], ["sev", .045, .0845]].forEach(function (k) { if (v[k[0]] == null) return; if (pp ? v[k[0]] < pp * k[1] || v[k[0]] > pp * k[2] : v.gross && v[k[0]] > v.gross * k[2]) bad(k[0]); });
   if (v.days > 27 || v.days * 2 % 1) bad("days"); if (v.days && v.hours && (v.hours < 3 * v.days || v.hours > 14 * v.days)) bad("days");
@@ -2785,7 +2786,9 @@ function findSlip(page) {
   var miss = findRate(page, 100, map, v.base); Object.keys(miss).forEach(function (q) { v[q] = miss[q]; });
   found.forEach(function (o) { Object.keys(o).forEach(function (q) { v[q] = o[q]; }); }); if (any || rateRows(page, 125).length || rateRows(page, 150).length) { delete v.ot; delete v.otH; }
   /* what can't be right is left empty. Your pension part can still be told from the sum: it is what is missing between total pay and what you were paid */
-  var sick = sickPay(page, v); if (sick) v.sickCut = sick; else delete v.sickCut;
+  var sick = cutLines(page, v, /מחלה/, 31).cut; if (sick) v.sickCut = sick; else delete v.sickCut;
+  var rec = cutLines(page, v, /הבראה/, 14); if (rec.cut) { v.recCut = rec.cut; if (rec.pay) v.recre = rec.pay; else delete v.recre; } else delete v.recCut;
+  if (v.other && (v.other === v.sickCut || v.other === v.recCut)) delete v.other; /* the total of a list with only that line in it */
   slipLeft = wrongs(v, true); slipLeft.forEach(function (k) { delete v[k]; });
   if (v.penE == null && v.gross && v.net && v.tax != null && v.ni != null && v.health != null) { var rest = v.gross - v.net - v.tax - v.ni - v.health - (v.studyE || 0) - (v.other || 0), on = page.filter(function (q) { return q.n != null && !q.pc && Math.abs(q.n - rest) <= .05; })[0]; if (on && part(on.n, v.penPay || v.gross, PEN[0])) v.penE = on.n; }
   if (v.sev == null && v.penPay) { var full = page.filter(function (q) { return q.n != null && !q.pc && Math.abs(q.n - v.penPay * .0833) <= Math.max(1, v.penPay * .00006); }).map(function (q) { return q.n; }).filter(function (n, i, l) { return l.indexOf(n) === i; }); if (full.length === 1) v.sev = full[0]; }
@@ -3213,7 +3216,7 @@ function placeOf(k) {
 function learnSlip(page, v, m, read) {
   var seen = Object.assign({}, pref().slipSeen), was = JSON.stringify(seen), no = wrongs(v);
   Object.keys(v).forEach(function (k) {
-    if (k === "sickCut") return; /* its line is always found by name, and is missing in most months */
+    if (k === "sickCut" || k === "recCut") return; /* its line is always found by name, and is missing in most months */
     var z = /^lack/.test(k) ? [0, 100] : /^[hp](125|150|200)(s?)$/.exec(k), spots = [], good = []; if (!v[k] || no.indexOf(k) >= 0) return;
     if (z) (z[1] === 100 ? lackRows(page) : rateRows(page, +z[1], !!z[2])).forEach(function (o) { o.nums.forEach(function (q) { if (!spots.length && Math.abs(q.n - v[k]) <= .005) spots.push({ right: Math.round(q.x + q.w) }); }); });
     if (!spots.length) page.forEach(function (q) {
