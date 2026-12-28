@@ -1656,19 +1656,30 @@ function slipReport(page, why) {
 /* ---------- Attendance report (doh nochehut) ----------
    att: one report {id: "2026-11", days: [{d, a in, b out, h hours that count for pay, p? hours on the clock, q? [125%, 150%, Shabbat, hours added to vacation] as the report itself splits them, st? when the shift was meant to start, if corrected, x? kind of absence}], late? [days, hours] and un? unpaid hours, as the report counts them}. The id is the payslip it is paid in: 21 October to 20 November is 2026-11.
    The rules are the owner's and can be changed. Law, for comparing (private sector, 5 days): overtime after 8:36 net, 7:36 on the short day, two hours at 125% and then 150%. */
-/* n normal day, s Sunday, f Friday (overtime from the start), sf when Shabbat starts on Friday; gr minutes of being late that cost nothing; vd hours in a vacation day */
+/* n normal day, s Sunday, f a 6th day in the week (overtime from the start, 150% after f2), sf when Shabbat starts on Friday; gr minutes of being late that cost nothing; vd hours in a vacation day */
 var OTR = { n1: 9, n2: 11, s1: 8, s2: 10, f2: 2, sf: 17, sat: 1, vd: 9, from: 21, brk: 0, gr: 10 };
 function otRules() { return Object.assign({}, OTR, pref().ot); }
 function attOf(m) { return att.filter(function (x) { return x.id === m; })[0]; }
 function hm(h) { if (hidden) return "•••"; var t = Math.round(Math.abs(h) * 60); return (h < 0 ? "−" : "") + Math.floor(t / 60) + ":" + pad(t % 60); }
 function toH(s) { var z = /^\s*(\d{1,3}):([0-5]\d)(?::\d\d)?\s*$/.exec(s); if (z) return +z[1] + z[2] / 60; return /^\s*\d{1,3}(\.\d+)?\s*$/.test(s) ? +s : null; }
 function dow(d) { return new Date(+d.slice(0, 4), d.slice(5, 7) - 1, +d.slice(8)).getDay(); }
+/* Sunday to Thursday before a Friday, as [day, what the report has for it]. null: that report isn't here */
+function weekOf(d) {
+  var out = [], r = otRules(), i, k, m, a; for (i = 5; i > 0; i--) {
+    k = new Date(Date.UTC(+d.slice(0, 4), d.slice(5, 7) - 1, d.slice(8) - i)).toISOString().slice(0, 10); m = r.from > 1 && +k.slice(8) >= r.from ? monAdd(k.slice(0, 7), 1) : k.slice(0, 7);
+    a = attOf(m); out.push([k, a ? a.days.filter(function (x) { return x.d === k; })[0] || 0 : null]);
+  } return out;
+}
+/* a paid absence, such as vacation, counts as worked. A free day doesn't: no row, or a row with no hours and another name */
+function dayCounts(x) { return x === null || !!x && (x.h > 0 || /חופש(?!י)|מחלה|חג|מילואים/.test(x.x || "")); }
+/* Friday is a 6th day when no free day was given that week. Days whose report isn't here count as worked */
+function sixth(d) { return weekOf(d).every(function (y) { return dayCounts(y[1]); }); }
 /* one day by the rules: [125%, 150%, Shabbat, hours added to vacation]. A paid absence has none */
 function dayOt(x, r) {
   var h = Math.max(0, x.h - (x.h > 6 ? r.brk : 0)), w = dow(x.d), sh = 0; if (x.x && !x.a) return [0, 0, 0, 0];
   if (w === 6 && r.sat) return [0, 0, h, Math.min(h, r.vd)];
   if (w === 5) { if (r.sat && x.a) { var st = toH(x.a), end = x.b ? toH(x.b) : 0, en = end <= st ? end + 24 : end; sh = Math.min(h, Math.max(0, en - Math.max(st, r.sf))); } h -= sh; }
-  var one = w === 5 ? 0 : w === 0 ? r.s1 : r.n1, two = Math.max(one, w === 5 ? r.f2 : w === 0 ? r.s2 : r.n2);
+  var six = w === 5 && sixth(x.d), one = six ? 0 : w === 0 ? r.s1 : r.n1, two = Math.max(one, six ? r.f2 : w === 0 ? r.s2 : r.n2);
   return [Math.max(0, Math.min(h, two) - one), Math.max(0, h - two), sh, Math.min(sh, r.vd)];
 }
 /* late, in minutes. The report doesn't print when a shift was meant to start, so it is guessed: the half hour before, or the one after when up to 8 minutes early. Friday and Shabbat are extra days and don't count */
@@ -1746,11 +1757,15 @@ function askWork(a, r) {
   var q = [], ask = function (t, g) { q.push({ t: t, g: g || 0 }); }, sum = function (l, f) { return l.reduce(function (t, x) { return t + f(x); }, 0); }, day = function (l) { return dayText(l[0].d) + (l.length > 1 ? " and " + count(l.length - 1, "more day") : ""); }, D = a.days.filter(function (x) { return x.a; });
   var off = offDays(a, r).map(function (y) { return y.x; }), good = off.filter(function (x) { return gainOf(x, r) > .025; }), poor = off.filter(function (x) { return gainOf(x, r) <= .025; }), G = function (x) { return gainOf(x, r); };
   if (good.length) ask("On " + day(good) + " more overtime was counted than your rules give.", sum(good, G));
+  var bare6 = poor.filter(function (x) { return dow(x.d) === 5 && sixth(x.d); }); poor = poor.filter(function (x) { return bare6.indexOf(x) < 0; });
+  if (bare6.length) ask("I worked on Friday " + day(bare6) + " with no free day that week, and it wasn't paid as a 6th day. Why?", sum(bare6, G));
   if (poor.length) ask("Why was the overtime on " + day(poor) + " split differently from the usual rule?", sum(poor, G));
   var long = D.filter(function (x) { return dow(x.d) === 6 && (x.q ? x.q[2] : x.h) > 8.6; }); if (long.length) ask("Long Shabbat shifts, such as " + day(long) + ", are paid 150% for every hour. Published guidance on the law gives 175% for the first two hours past a normal day, then 200%. Does that apply to me, and does the extra vacation make up for it?", -sum(long, function (x) { var o = (x.q ? x.q[2] : x.h) - 8.6; return .25 * Math.min(2, o) + .5 * Math.max(0, o - 2); }));
   var U = function (x) { return -unfair(x, r); }, bite = D.filter(function (x) { return lateOf(x) > r.gr && lost(x, r); }); bite.slice(0, 3).forEach(function (x) { ask("On " + dayText(x.d) + " I came about " + lateOf(x) + " minutes late, and " + hm(x.p - x.h) + " less than the clock shows was counted. If only the minutes after the first " + r.gr + " count, why?", U(x)); });
   var cut = D.filter(function (x) { return bite.indexOf(x) < 0 && lost(x, r); }); if (cut.length) ask("Why wasn't all my time counted on " + day(cut) + "? Does staying late need approval?", sum(cut, U));
   var sun = a.days.filter(function (x) { return x.x && !x.a && dow(x.d) === 0 && x.h > r.s1; }); if (sun.length) ask("A vacation day on a Sunday, such as " + day(sun) + ", takes " + hm(sun[0].h) + " hours, but a Sunday's work is " + clock(r.s1) + ". Which is right?");
+  var fri = D.filter(function (x) { return dow(x.d) === 5; }), vac = fri.filter(function (x) { return sixth(x.d) && weekOf(x.d).some(function (y) { return y[1] && !y[1].a; }); }); if (vac.length) ask("In the week of Friday " + day(vac) + " I had a paid day off, such as vacation. Is that Friday still a 6th day, paid as overtime from the first minute?");
+  fri.forEach(function (x) { weekOf(x.d).forEach(function (y) { if (y[1] && !y[1].a && !(y[1].h > 0) && !dayCounts(y[1])) ask("On " + dayText(y[0]) + " the report says “<bdi>" + esc(y[1].x) + "</bdi>”. Is that the free day for working on Friday " + dayText(x.d) + "?"); }); });
   if (D.some(function (x) { return dow(x.d) === 5 && toH(x.b) > r.sf - 1.5; })) ask("On Fridays Shabbat pay started at " + clock(r.sf) + ". Does that time change between winter and summer?");
   return q;
 }
@@ -1767,12 +1782,12 @@ function attCard(m) {
       [["In your favor", ask.filter(function (q) { return q.g > 0; }), "Raise these at work only if you want to."], ["To ask at work", ask.filter(function (q) { return q.g <= 0; }), ""]].map(function (g) { return g[1].length ? "<h3 class='gh'>" + g[0] + "</h3>" + (g[2] ? "<p class='s mute'>" + g[2] + "</p>" : "") + "<ul class='nc' style='margin-top:0'>" + g[1].map(function (q) { var s = side(q.g, m); return "<li>" + q.t + (s ? "<br><span class='s'>" + s + "</span>" : "") + "</li>"; }).join("") + "</ul>" : ""; }).join("") +
       (ask.some(function (q) { return q.g; }) ? "<p class='s mute'>For overtime, only the extra 25% or 50% is counted. With a fixed monthly salary it can be more.</p>" : "") +
       (fits ? "<h3 class='gh'>Rules that would fit</h3>" + (fits.length ? "<p class='s mute'>Everything you added fits exactly with these. Ask at work which one is right.</p>" + fits.map(function (f, i) { return line(ruleText(f), "<button class='btn line' data-fit='" + i + "' style='height:44px'>Use</button>"); }).join("") : "<p class='s mute'>No simple rule explains the difference. The days below can help you ask at work.</p>") : "") +
-      "<h3 class='gh'>Day by day</h3>" + a.days.map(function (x) { var q = x.q || dayOt(x, r), z = x.q && dayOt(x, r), bad = z && z.some(function (n, i) { return Math.abs(n - q[i]) > .06; }), parts = function (q) { return [q[0] > .001 ? hm(q[0]) + " at 125%" : "", q[1] > .001 ? hm(q[1]) + " at 150%" : "", q[2] > .001 ? hm(q[2]) + " Shabbat" : ""].filter(Boolean).join(", "); }; return line(["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Shabbat"][dow(x.d)] + ", " + dayText(x.d), "<b>" + hm(x.h) + "</b>", [x.a && !hidden ? x.a + " to " + x.b : "", x.x ? "<bdi>" + esc(x.x) + "</bdi>" : "", parts(q), lateOf(x) ? lateOf(x) + " min late" : ""].filter(Boolean).join(", ") + (bad ? "<br>Your rules give " + (parts(z) || "no overtime") : "") + [side((bad ? gainOf(x, r) : 0) - unfair(x, r), m)].map(function (t) { return t ? "<br>" + t : ""; })[0]); }).join("") + "<button class='btn line wide' id='attEdit' style='margin-top:12px'>Correct a day</button>" + pick;
+      "<h3 class='gh'>Day by day</h3>" + a.days.map(function (x) { var q = x.q || dayOt(x, r), z = x.q && dayOt(x, r), bad = z && z.some(function (n, i) { return Math.abs(n - q[i]) > .06; }), parts = function (q) { return [q[0] > .001 ? hm(q[0]) + " at 125%" : "", q[1] > .001 ? hm(q[1]) + " at 150%" : "", q[2] > .001 ? hm(q[2]) + " Shabbat" : ""].filter(Boolean).join(", "); }; return line(["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Shabbat"][dow(x.d)] + ", " + dayText(x.d), "<b>" + hm(x.h) + "</b>", [x.a && !hidden ? x.a + " to " + x.b : "", x.x ? "<bdi>" + esc(x.x) + "</bdi>" : "", parts(q), lateOf(x) ? lateOf(x) + " min late" : "", dow(x.d) === 5 && x.a ? (sixth(x.d) ? "6th day this week" : "free day that week") : ""].filter(Boolean).join(", ") + (bad ? "<br>Your rules give " + (parts(z) || "no overtime") : "") + [side((bad ? gainOf(x, r) : 0) - unfair(x, r), m)].map(function (t) { return t ? "<br>" + t : ""; })[0]); }).join("") + "<button class='btn line wide' id='attEdit' style='margin-top:12px'>Correct a day</button>" + pick;
   }
-  var F = [["n1", "Normal day, 125% after"], ["n2", "Normal day, 150% after"], ["s1", "Sunday, 125% after"], ["s2", "Sunday, 150% after"], ["f2", "Friday, 125% from the start and 150% after"], ["sf", "Shabbat starts on Friday at"], ["brk", "Break taken off each day"], ["gr", "Minutes late that cost nothing"], ["from", "The report starts on day"]];
+  var F = [["n1", "Normal day, 125% after"], ["n2", "Normal day, 150% after"], ["s1", "Sunday, 125% after"], ["s2", "Sunday, 150% after"], ["f2", "6th day in a week, 125% from the start and 150% after"], ["sf", "Shabbat starts on Friday at"], ["brk", "Break taken off each day"], ["gr", "Minutes late that cost nothing"], ["from", "The report starts on day"]];
   return fold("slip-a", "<span>Attendance</span><span class='v'>" + (a ? count(a.days.length, "day") : "Not added") + "</span>", "<div class='card' style='margin:0'>" + body + "</div>") +
     fold("slip-r", "<span>Your overtime rules</span>", "<div class='card' style='margin:0' id='otF'>" + F.map(function (f) { return "<label class='fld'><span>" + f[1] + "</span><input data-ot='" + f[0] + "' inputmode='text' autocomplete='off' value='" + (f[0] === "from" || f[0] === "gr" ? r[f[0]] : clock(r[f[0]])) + "'></label>"; }).join("") +
-      "<label class='fld'><span>Shabbat</span><select data-ot='sat'><option value='1'" + (r.sat ? " selected" : "") + ">150% at once</option><option value='0'" + (r.sat ? "" : " selected") + ">Like any day</option></select></label><p class='s mute' style='margin-top:12px'>The Friday rule and the start of Shabbat were worked out from an attendance report, not told by your work. For comparison, published guidance on the law starts overtime after 8:36 of work without breaks, or 7:36 on the week's short day, with two hours at 125% and then 150%.</p></div>");
+      "<label class='fld'><span>Shabbat</span><select data-ot='sat'><option value='1'" + (r.sat ? " selected" : "") + ">150% at once</option><option value='0'" + (r.sat ? "" : " selected") + ">Like any day</option></select></label><p class='s mute' style='margin-top:12px'>A Friday with no free day that week is a 6th day, and overtime from the start. With a free day, it is like any other day. A paid vacation day is not a free day. For comparison, published guidance on the law starts overtime after 8:36 of work without breaks, or 7:36 on the week's short day, with two hours at 125% and then 150%.</p></div>");
 }
 function attOn(m) {
   var el = $("slip"); $("attFile").addEventListener("change", function () { var l = Array.prototype.slice.call($("attFile").files); $("attFile").value = ""; if (l.length) readAtt(l, m); });
