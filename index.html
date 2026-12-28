@@ -42,7 +42,7 @@ b{font-weight:800}
 [hidden]{display:none!important}
 :focus{outline:none}.kb :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrap{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
-main{flex:1;display:flex;flex-direction:column;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+body{overflow-anchor:none}main{flex:1;display:flex;flex-direction:column;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 main>section{flex:1;display:flex;flex-direction:column}
 .big{font-size:clamp(26px,8vw,32px);line-height:1.15;font-weight:800}
 .sub{color:var(--mute);margin-top:4px}
@@ -157,25 +157,26 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 #lnav{display:flex;align-items:center;min-width:0;margin-left:-13px}#lnav .ico{width:38px}#lnav .ico:disabled{opacity:.25}
 #lnav .pick{font-weight:700;font-size:16.5px;height:44px;white-space:nowrap;min-width:122px;text-align:center}
 .ltop .ico{border-radius:8px}.ltop>div:last-child{display:flex;flex:none;margin-right:-10px}
-.lmain{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding-top:10px}
+.lmain{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;height:90px;padding-top:10px}
 #digits{min-width:0;flex:0 1 auto}#digits svg{display:block;width:100%;height:auto;fill:var(--ink)}
 #side{flex:none;text-align:right;font-size:14px;line-height:1.25;padding-bottom:12px;max-width:44%}#side:empty{display:none}#side b{display:flex;align-items:center;justify-content:flex-end;gap:5px;font-size:15px;overflow:hidden}
 .gl{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.lsub{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px}.lcd #kicker{color:var(--ink);font-size:16px;font-weight:500;margin:0}.lcd .moved{margin:0;min-height:38px;font-size:15px;gap:0}.lcd .moved .go svg{width:18px}.lcd .moved b,.lcd .moved span{font-weight:700}
+.lsub{display:flex;align-items:center;justify-content:space-between;gap:8px;height:44px;line-height:1.25}.lcd #kicker{color:var(--ink);font-size:16px;font-weight:500;margin:0}.lcd .moved{margin:0;min-height:38px;font-size:15px;line-height:1.3;gap:0}.lcd .moved .go svg{width:18px}.lcd .moved b,.lcd .moved span{font-weight:700}
 .now{height:44px;margin:-7px -8px -7px 0;padding:0 8px;font-weight:700;text-decoration:underline;text-underline-offset:3px;flex:none}
 .face{padding-top:2px}
 .lcd .seg{padding:2px 0 0;gap:8px}.lcd .seg button{flex:1;height:44px;text-align:center;border-radius:8px;color:var(--ink);font-size:15px;font-weight:600;box-shadow:inset 0 0 0 2px var(--line)}.lcd .seg [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700;box-shadow:none}
 #goalBtn{display:block;width:100%;min-height:44px;text-align:left;margin:8px 0}#goalWhen{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:15px;line-height:1.35;padding-top:5px}#goalWhen svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.5}#goalBar[hidden]{display:none}#goalBar{display:block;position:relative;height:36px;border:2px solid var(--ink);padding:3px;font-size:14.5px;font-weight:700;line-height:26px;overflow:hidden}
 #goalBar i{position:absolute;left:3px;top:3px;bottom:3px;background:var(--cell)}#goalBar span{position:relative;display:flex;justify-content:space-between;padding:0 7px;white-space:nowrap}
 .add{position:relative;display:inline-flex;align-items:center;gap:4px;flex:none;height:30px;padding:0 11px 0 7px;border-radius:15px;box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink);font-size:14px;font-weight:700}.add::after{content:"";position:absolute;inset:-7px -4px}.add svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}#bars>.add{margin:4px 0 12px}.add.hot{background:#FF5A1F;color:#1C1E21;box-shadow:none}.why{display:block;min-height:26px;margin-bottom:6px;font-size:14px;font-weight:600;color:var(--down);text-align:left;text-decoration:underline}
-[data-view=months] .lsub{min-height:44px}[data-view=months] .lcd .moved{line-height:1.35}
+
 /* the display's picture of the year */
 .lcd .yb{padding:0}.lcd .yb>u{left:0;right:0;margin-top:0;background:var(--ink)}.lcd .yb button{height:126px;border-radius:0}.lcd .yb [aria-pressed=true]{background:none}
 .lcd .yb i{left:12%;right:12%;border-radius:0;background:var(--ink);opacity:.5;-webkit-mask:repeating-linear-gradient(#000 0 7px,#0000 7px 9px);mask:repeating-linear-gradient(#000 0 7px,#0000 7px 9px)}
 .lcd .yb i.down{background:var(--down);opacity:.75}.lcd .yb [aria-pressed=true] i{opacity:1}.lcd .yb [aria-pressed=true] i.up{background:var(--up)}
 .lcd .yb span{color:var(--ink);font-weight:500;bottom:3px}.lcd .yb [aria-pressed=true] span{background:var(--ink);color:var(--bg);font-weight:700;left:10%;right:10%;border-radius:3px}
 /* the display's days */
-.lcd .cal{padding:0;gap:3px}.lcd .cal .wd{color:var(--ink)}
+/* always room for six weeks, so the knob under it stays in one place */
+.lcd .cal{padding:0;gap:3px;grid-template-rows:auto repeat(6,46px)}.lcd .cal .wd{color:var(--ink)}
 .lcd .cd{height:46px;padding:2px 0 0;align-items:center;border-radius:4px;background:none;box-shadow:inset 0 0 0 1.5px var(--line);font:600 14px/17px "Barlow Condensed",Barlow,system-ui,sans-serif}
 .lcd .cd.off{color:var(--mute);box-shadow:none}.lcd .cd .heat{background:var(--cell)}
 .lcd .cd .dn{font:700 14px/15px Barlow,system-ui,sans-serif}.lcd .cd .am{margin:0;font:600 13.5px/14px "Barlow Condensed",Barlow,system-ui,sans-serif;white-space:nowrap}
@@ -183,8 +184,8 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .lcd .cd[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}.lcd .cd[aria-pressed=true] .heat{display:none}.lcd .cd[aria-pressed=true] .got{background:var(--bg);color:var(--ink)}
 .lcd .key{padding:6px 0 0;line-height:1.2;font-size:14px;color:var(--ink)}.lcd .key i{background:var(--cell);opacity:1;border-radius:3px}.lcd .key i.got{background:var(--up)}
 /* the display's payslip */
-.lsay{display:flex;align-items:center;gap:10px;width:100%;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 12px;margin:4px 0 8px;font-weight:700;min-height:48px}.lsay span{flex:1;min-width:0}.lsay small{display:block;font-size:14px;font-weight:500}
-.lln{display:flex;align-items:center;gap:9px;min-height:30px;font-size:15.5px}.lln span{flex:1}
+.lsay{display:flex;align-items:center;gap:10px;width:100%;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 12px;margin:4px 0 8px;font-weight:700;line-height:1.3;height:82px;text-align:left}.lsay b{font-weight:700;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.lsay span{flex:1;min-width:0}.lsay small{display:block;font-size:14px;font-weight:500}
+.lln{display:flex;align-items:center;gap:9px;height:37px;line-height:1.25;font-size:15.5px}.lln span{flex:1}.lln.no{opacity:.4}
 /* keys and knob */
 #deck{display:grid;grid-template-columns:minmax(0,158px) minmax(0,1fr);gap:10px;align-items:center;padding:14px 0 14px}
 .keys{display:grid;gap:10px}
@@ -206,7 +207,7 @@ nav [aria-current]{background:#C9D6BC;color:#18220F}
 #view-settings summary>.v{background:#C9D6BC;color:#18220F;border-radius:6px;padding:9px 10px;font-weight:700;max-width:48%;line-height:1.2;text-align:center}#view-settings summary>.v:empty{display:none}#view-settings details details .v{background:none;color:var(--mute);padding:0}
 [data-theme=night] #view-settings .grp>details>summary>.v{background:#16210F;color:#C8EBA0}
 .flat{padding:0}
-@media(max-width:350px){#mach{padding:8px 8px 0}#view-settings{margin:0 8px}#view-settings .grp{margin:0 8px 4px}.disp{padding:7px}.lcd{padding:4px 9px 10px}#lnav{margin-left:-9px}#lnav .ico{width:30px}#lnav .pick{min-width:0;font-size:15px}#deck{grid-template-columns:138px minmax(0,1fr);gap:8px}.keys button{padding:7px 4px 7px 34px;font-size:14px}.keys b{font-size:14px}.keys .gl{width:18px;height:18px;left:9px;margin-top:-9px}nav{left:8px;right:8px}nav button{font-size:14.5px;gap:5px}.lcd .cd{height:48px}.lcd .cd .am{font-size:12px;letter-spacing:0}#goalBar{font-size:13px}.lcd #kicker{font-size:15.5px}#side{font-size:13px}}
+@media(max-width:350px){#mach{padding:8px 8px 0}#view-settings{margin:0 8px}#view-settings .grp{margin:0 8px 4px}.disp{padding:7px}.lcd{padding:4px 9px 10px}#lnav{margin-left:-9px}#lnav .ico{width:30px}#lnav .pick{min-width:0;font-size:15px}#deck{grid-template-columns:138px minmax(0,1fr);gap:8px}.keys button{padding:7px 4px 7px 34px;font-size:14px}.keys b{font-size:14px}.keys .gl{width:18px;height:18px;left:9px;margin-top:-9px}nav{left:8px;right:8px}nav button{font-size:14.5px;gap:5px}.lcd .cd{height:48px}.lcd .cal{grid-template-rows:auto repeat(6,48px)}#bars .row{min-height:44px;line-height:1.25}.lcd .cd .am{font-size:12px;letter-spacing:0}#goalBar{font-size:13px}.lcd #kicker{font-size:15.5px}#side{font-size:13px}}
 @media(min-width:900px){.wrap{max-width:none;display:grid;grid-template-columns:396px minmax(0,560px);grid-template-rows:auto 1fr;justify-content:center;column-gap:20px;padding:20px}#banner{grid-column:1/-1;margin:0 12px 12px}#mach{grid-column:1;grid-row:2;align-self:start;position:sticky;top:min(12px,calc(100vh - var(--mh,0px) - 12px));background:var(--body);border-radius:30px;padding:16px 14px 16px;box-shadow:0 6px 0 var(--edge)}main{grid-column:2;grid-row:2;padding-bottom:40px}nav{position:static}nav div{box-shadow:none}[data-view=settings] .disp{border-radius:22px;padding-bottom:14px}[data-view=settings] nav{margin-top:16px}#view-settings{border-radius:22px;padding-top:14px}body{background:var(--desk)}}
 /* Payslip shows one part at a time (.pane), with tiles to the parts behind it */
 .pback{display:flex;align-items:center;gap:2px;min-height:44px;margin:-4px 12px 4px 8px;font-weight:700}.pback svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -626,7 +627,7 @@ function setView(v) {
   VIEWS.forEach(function (k) { $("view-" + k).hidden = k !== v; });
   $("mach").querySelectorAll("[data-for]").forEach(function (e) { e.hidden = e.dataset.for !== v; });
   document.querySelectorAll("[data-tab]").forEach(function (b) { if (b.dataset.tab === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-  $("gear").setAttribute("aria-pressed", String(v === "settings")); renderAll(); paintSync(); window.scrollTo(0, 0); if (low) jump($("spend"));
+  document.querySelector("main").style.minHeight = ""; $("gear").setAttribute("aria-pressed", String(v === "settings")); renderAll(); paintSync(); window.scrollTo(0, 0); if (low) jump($("spend"));
 }
 document.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () { if (view === b.dataset.tab) { selM = selD = slipM = selB = ""; slipP = "look"; } /* a second tap goes back to today */ setView(b.dataset.tab); }); });
 /* the tab you were on last; the first one if that tab no longer exists */
@@ -706,7 +707,10 @@ function head(t, k) {
 }
 /* the display's top line: the month, with one before, one after, and a window with all of them. home = where the button beside the change leads */
 var navNow = null;
-function lcdNav(m, list, go, home, word) {
+/* a month with less in it makes the page shorter, and the browser would then move it. So the page stays at least as long as what is on the screen, until another tab is opened */
+function hold() { var M = document.querySelector("main"); M.style.minHeight = Math.max(0, innerHeight - M.getBoundingClientRect().top) + "px"; }
+function lcdNav(m, list, to, home, word) {
+  var go = function (k) { hold(); to(k); };
   var i = list.indexOf(m); navNow = { m: m, list: list, go: go };
   $("lnav").innerHTML = !m ? "" : "<button class='ico' data-mon='" + (list[i - 1] || "") + "' aria-label='Earlier'" + (i > 0 ? "" : " disabled") + ">" + ARR(-1) + "</button><button class='pick' data-pick aria-label='" + monName(m, true) + ", choose a month'>" + monName(m, true) + "</button><button class='ico' data-mon='" + (list[i + 1] || "") + "' aria-label='Later'" + (i >= 0 && i < list.length - 1 ? "" : " disabled") + ">" + ARR(1) + "</button>";
   $("lnow").innerHTML = word ? "<button class='now' data-home>" + word + "</button>" : ""; navNow.home = home;
@@ -729,14 +733,14 @@ function jump(el) { if (!el) return; if (el.tagName === "DETAILS") el.open = tru
 var knob = { ticks: [], at: 0 }, turn = null;
 function kAng(i) { return -225 + 270 * i / Math.max(1, knob.ticks.length - 1); }
 function setKnob(o) {
-  knob = o; o.step = function (n) { var to = o.next(o.v, n); if (!to) return false; o.go(to); return true; };
+  var to = o.go; o.go = function (v) { hold(); to(v); }; knob = o; o.step = function (n) { var to = o.next(o.v, n); if (!to) return false; o.go(to); return true; };
   if (turn && turn.view !== view) endTurn(); paintKnob(turn ? turn.v : o.v);
 }
 function paintKnob(v) {
   var o = Object.assign(knob, knob.face(v)), P = function (r, a) { return (118 + r * Math.cos(a * Math.PI / 180)).toFixed(1) + " " + (112 + r * Math.sin(a * Math.PI / 180)).toFixed(1); }, h = "", a = kAng(o.at);
   o.ticks.forEach(function (t, i) {
     var on = i === o.at, b = kAng(i), q = P(106, b).split(" ");
-    h += "<path d='M" + P(82, b) + "L" + P(on ? 91 : 87, b) + "' stroke='" + (on ? "#FF5A1F" : "var(--ink)") + "' stroke-width='" + (on ? 5 : 2.5) + "' stroke-linecap='round'" + (t.v ? "" : " opacity='.3'") + "/>" + (t.t || on && t.n ? "<text x='" + q[0] + "' y='" + (+q[1] + 7) + "'" + (on ? " class='on'" : "") + (t.v ? "" : " opacity='.6'") + ">" + (t.t || t.n) + "</text>" : "");
+    h += "<path d='M" + P(82, b) + "L" + P(on ? 91 : 87, b) + "' stroke='" + (on ? "#FF5A1F" : "var(--ink)") + "' stroke-width='" + (on ? 5 : 2.5) + "' stroke-linecap='round'" + (t.v ? "" : " opacity='.3'") + "/>" + ((o.ticks.length < 20 || on || Math.abs(i - o.at) > 2) && (t.t || on && t.n) ? "<text x='" + q[0] + "' y='" + (+q[1] + 7) + "'" + (on ? " class='on'" : "") + (t.v ? "" : " opacity='.6'") + ">" + (t.t || t.n) + "</text>" : "");
   });
   h += "<circle cx='121' cy='120' r='73' fill='var(--edge)'/><circle cx='118' cy='112' r='73' fill='var(--key)'/><circle cx='118' cy='112' r='64' fill='var(--dial)'/><path id='kPtr' d='M" + P(50, a) + "L" + P(58, a) + "' stroke='#FF5A1F' stroke-width='9' stroke-linecap='round'/><text class='yr' x='118' y='122'>" + o.mid + "</text>";
   $("knobIn").innerHTML = "<svg viewBox='0 0 236 206' aria-hidden='true'>" + h + "</svg><p>" + o.say + "</p>"; if (turn) aimKnob();
@@ -1509,7 +1513,7 @@ function asksOn(d) {
 var DN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 /* what leaves the bank by itself on a day, from this month on */
 function paysOn(d) { var m = d.slice(0, 7), p = m.split("-"), end = new Date(+p[0], +p[1], 0).getDate(); return m < todayKey().slice(0, 7) ? [] : pref().pays.filter(function (x) { return Math.min(x.d, end) === +d.slice(8); }); }
-function dayHead(d, v) { var t = todayKey(), when = DN[dow(d)] + " " + dayText(d); head(fmt(v), d > t ? when + " is still to come" : "Spent " + (d === t ? "today, " : "on ") + when); }
+function dayHead(d, v) { var t = todayKey(), when = DN[dow(d)].slice(0, 3) + " " + dayText(d); head(fmt(v), d > t ? when + " is still to come" : "Spent " + (d === t ? "today, " : "on ") + when); }
 function spentOn(d) { var x = tx.filter(function (q) { return q.id === d.slice(0, 7); })[0]; return x ? x.rows.reduce(function (t, r) { return t + (r.d === d && r.k === "e" ? r.v : 0); }, 0) : 0; }
 function renderCal() {
   var t = todayKey(), list = calMonths(), m = list.indexOf(selM) >= 0 ? selM : t.slice(0, 7), days = {}, doc = tx.filter(function (x) { return x.id === m; })[0], f = flow(m);
@@ -2144,7 +2148,7 @@ function renderSlip() {
   var all = bigOnes(), good = all.good.length, allTile = all.n ? tile("all", all.bad.length || all.maybe.length ? "look" : "ok", all.bad.length ? count(all.bad.length, "mistake") : all.maybe.length ? count(all.maybe.length, "month") + " to look at" : "No mistakes") : "";
   if (!s) {
     if (PANES[slipP] !== "hours" && ["hours", "all", "fav"].indexOf(slipP) < 0) slipP = "look";
-    slipHead(m); $("slipBox").innerHTML = "<button class='lsay' data-key='look'><span>Add the payslip for " + monName(m) + "<small>It is checked at once</small></span>" + gl("slip") + "</button>";
+    slipHead(m); $("slipBox").innerHTML = "<button class='lsay' data-key='look'><span>Add the payslip for " + monName(m) + "<small>It is checked at once</small></span>" + gl("slip") + "</button>" + takenLines([]);
     $("slipKeys").innerHTML = key("cuts", "Your pay", null, "wallet") + key("hours", "Hours", attOf(m) ? hm(workH(attOf(m))) : "Add a report", "hours") + key("off", "Days off", null, "sun") + key("look", "Checks", "Add a payslip", "slip");
     h += pane("look", askPay() + bigSay(all) + "<div class='card' style='padding:20px 16px'><h2 class='st'>" + monName(m, true) + " isn't here yet</h2><p class='mute' style='margin:6px 0 16px'>Choose payslips and attendance reports, many at once if you like. They're read on this device, and only the numbers are saved.</p>" + pick("Add files") + "<button class='btn line wide' data-type style='margin-top:10px'>Type the numbers</button><p id='slipMsg' role='status' style='margin-top:12px' hidden></p></div>" + tiles([allTile, good && tile("fav", "gift", count(good, "month"))]));
     h += pane("all", bigCard(all)) + pane("fav", bigCard(all, true)) + attCard(m);
@@ -2220,11 +2224,21 @@ function slipTime(m) {
     "<h3 class='gh'>Month by month</h3>" + l.slice().reverse().map(function (x) { return line(monName(x.id), "<b>" + fmt(x.v.net) + "</b>", "Total pay " + fmt(x.v.gross) + (x.v.vacLeft != null ? ", " + days(x.v.vacLeft) + " of vacation left" : "")); }).join("") + "</div>";
 }
 /* the payslip on the display: whether something needs a look, and what was taken off; and the four keys */
+/* what was taken off, on the display's payslip */
+function takenOf(v) {
+  var t = payTotals(v);
+  return [["Taxes", t.tax, "tax", t.ins && v.tax ? "income, insurance, health" : t.taxT], ["Pension", t.pen, "pension", t.add ? fmt(t.add) + " added by your work" : "your part"], ["Study fund", v.studyE, "cap"], ["Missing hours", v.lack, "hours"], ["Anything else", v.other, "tag"]].filter(function (q) { return q[1]; });
+}
+/* every month gets as many lines as the longest one, so the knob under them stays in one place */
+function takenLines(l) {
+  var n = Math.max.apply(null, slips.map(function (x) { return takenOf(x.v).length; }).concat(0)), row = function (q, v, cls) { return "<div class='lln" + cls + "'>" + gl(q[2]) + "<span>" + q[0] + (q[3] ? "<span style='display:block;font-size:13px;line-height:1.25;font-weight:500'>" + q[3] + "</span>" : "") + "</span><b>" + v + "</b></div>"; };
+  var o = l.length ? l.map(function (q) { return row(q, fmt(q[1]), ""); }) : [["Taxes", 0, "tax"], ["Pension", 0, "pension"], ["Study fund", 0, "cap"]].slice(0, n).map(function (q) { return row(q, "Nothing yet", " no"); });
+  while (o.length < n) o.push("<div class='lln'></div>"); return o.join("");
+}
 function slipFace(m, s, c, bad) {
   var v = s.v, a = attOf(m), one = bad[0], n = c.filter(function (x) { return x.s !== "skip"; }).length;
-  var t = payTotals(v), l = [["Taxes", t.tax, "tax", t.ins && v.tax ? "income, insurance, health" : t.taxT], ["Pension", t.pen, "pension", t.add ? fmt(t.add) + " added by your work" : "your part"], ["Study fund", v.studyE, "cap"], ["Missing hours", v.lack, "hours"], ["Anything else", v.other, "tag"]].filter(function (q) { return q[1]; });
   $("side").innerHTML = "<span>out of</span><b>" + fmt(v.gross) + "</b>";
-  $("slipBox").innerHTML = "<button class='lsay' data-key='look'" + (one ? " data-one='" + one.id + "'" : "") + "><span>" + (one ? one.t + "<small>" + (bad.length > 1 ? "and " + (bad.length - 1) + " more to look at" : "The one thing to look at") + "</small>" : n ? "Everything checked is right<small>" + count(n, "check") + "</small>" : "Nothing could be checked") + "</span>" + gl(one ? "look" : n ? "ok" : "slip") + "</button>" + l.map(function (q) { return "<div class='lln'>" + gl(q[2]) + "<span>" + q[0] + (q[3] ? "<span style='display:block;font-size:13px;line-height:1.25;font-weight:500'>" + q[3] + "</span>" : "") + "</span><b>" + fmt(q[1]) + "</b></div>"; }).join("");
+  $("slipBox").innerHTML = "<button class='lsay' data-key='look'" + (one ? " data-one='" + one.id + "'" : "") + "><span>" + (one ? "<b>" + one.t + "</b><small>" + (bad.length > 1 ? "and " + (bad.length - 1) + " more to look at" : "The one thing to look at") + "</small>" : n ? "Everything checked is right<small>" + count(n, "check") + "</small>" : "Nothing could be checked") + "</span>" + gl(one ? "look" : n ? "ok" : "slip") + "</button>" + takenLines(takenOf(v));
   $("slipKeys").innerHTML = key("cuts", "Your pay", fmt(v.gross), "wallet") + key("hours", "Hours", a ? hm(workH(a)) : v.hours != null ? hm(v.hours) : "Add a report", "hours") + key("off", v.vacLeft != null ? "Vacation left" : "Days off", v.vacLeft != null ? days(v.vacLeft) : offHas(v) ? "Open" : null, "sun") + key("look", bad.length ? "To look at" : "Checks", bad.length ? bad.length + " of " + (bad.length > 9 ? n : count(n, "check")) : n ? "All right" : "Not checked", bad.length ? "look" : "ok", bad.length ? "hot" : "");
 }
 $("mach").addEventListener("click", function (e) {
