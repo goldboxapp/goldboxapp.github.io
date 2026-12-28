@@ -1349,7 +1349,7 @@ var MARK = { ok: "<path d='M5 12.5l4.5 4.5L19 7.5'/>", look: "<path d='M12 5v9M1
 function mark(s) { return "<i class='ckm " + s + "'><svg viewBox='0 0 24 24' aria-hidden='true'>" + MARK[s] + "</svg></i>"; }
 /* mistakes worth more than BIG shekels, over every saved payslip. Only checks that rest on numbers which prove each other: the payslip has to add up, so a box that was misread doesn't raise one.
    Not counted: rules nobody confirmed, guessed shift starts, and vacation or sick days. w is in shekels, minus = against the owner */
-var BIG = 200;
+var BIG = 150;
 function bigOnes() {
   var out = { bad: [], good: [], open: [], n: 0 }, all = slips.map(function (s) { return s.id; }).sort();
   all.forEach(function (m) {
