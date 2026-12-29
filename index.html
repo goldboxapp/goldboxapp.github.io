@@ -2335,8 +2335,24 @@ function findBig() {
   });
   [out.bad, out.good, out.maybe].forEach(function (l) { l.sort(function (a, b) { return Math.abs(b.w) - Math.abs(a.w); }); }); return out;
 }
-/* the overtime report for Claude, always here, whatever the checks say */
-function otCopy() { return att.length && slips.length ? "<div class='card'><b>Something about the overtime isn't clear?</b><p class='s mute' style='margin:4px 0 12px'>Copies the hours of every month, without your name, your work or amounts of money.</p><button class='btn line wide' data-otall>Copy every month's overtime for Claude</button></div>" : ""; }
+/* the overtime of every month against its attendance report: [{m, s ok, look or skip, why, d}], the newest first */
+function otMonths() {
+  return slips.concat(att).map(function (o) { return o.id; }).filter(function (m, i, l) { return l.indexOf(m) === i; }).sort().reverse().map(function (m) {
+    var s = slipOf(m), a = attOf(m); if (!s) return { m: m, s: "skip", why: "No payslip" }; if (!a) return { m: m, s: "skip", why: "No attendance report" };
+    var x = checkSlip(m).filter(function (q) { return q.id === "att"; })[0]; if (x.s === "skip") return { m: m, s: "skip", why: "The payslip has no overtime hours" }; return { m: m, s: x.s, why: x.s === "ok" ? "Matches" : x.d, old: oldCopy(a) };
+  });
+}
+/* in one sentence, for the owner and at the top of the report for Claude */
+function otSum(l) {
+  var n = function (k) { return l.filter(function (q) { return q.s === k; }).length; }, W = {}; l.forEach(function (q) { if (q.s === "skip") W[q.why] = (W[q.why] || 0) + 1; }); var old = l.filter(function (q) { return q.old; }).length;
+  return count(n("ok"), "month matches", "months match") + ", " + count(n("look"), "month differs", "months differ") + " and " + count(n("skip"), "month", "months") + " can't be checked" + (n("skip") ? " (" + Object.keys(W).map(function (k) { return W[k] + ": " + k.charAt(0).toLowerCase() + k.slice(1); }).join("; ") + ")" : "") + "." + (old ? " " + count(old, "attendance report") + " should be added again, because an older version read " + (old === 1 ? "it" : "them") + "." : "");
+}
+function otTile() { return (att.length || slips.length) && tile("otm", "hours", "Does it match?"); }
+/* only worked out when it is open: it goes over every payslip */
+function otPane() {
+  if (slipP !== "otm") return pane("otm", ""); var l = otMonths(), G = [["look", "Different"], ["skip", "Can't be checked"], ["ok", "Matches"]];
+  return pane("otm", "<div class='card'><p><b id='otSum'>" + otSum(l) + "</b></p><button class='btn wide' data-otall style='margin-top:14px'>Copy every month's overtime for Claude</button><p class='s mute' style='margin-top:8px'>Hours only, without your name, your work or amounts of money.</p>" + G.map(function (g) { var k = l.filter(function (q) { return q.s === g[0]; }); return k.length ? "<h3 class='gh'>" + g[1] + "</h3>" + k.map(function (q) { return q.s === "look" ? "<button class='row ln' style='width:100%;text-align:left' data-otmon='" + q.m + "'><span><b>" + monName(q.m, true) + "</b><br><span class='s mute'>" + q.why + "</span></span><i class='go'>" + ARR(1) + "</i></button>" : line(monName(q.m, true), "", q.s === "skip" ? q.why : ""); }).join("") : ""; }).join("") + "</div>");
+}
 /* every payslip together: what is against the owner, or with fav what is in their favor */
 function bigCard(b, fav) {
   if (!b.n) return ""; var sum = function (l) { return fmt(Math.abs(l.reduce(function (t, x) { return t + x.w; }, 0))); };
@@ -2350,8 +2366,8 @@ function bigCard(b, fav) {
 /* the months to turn through: since the oldest one saved, or January of last year. far = every month a file may be about, for reading and choosing */
 function slipMonths(far) { var now = todayKey().slice(0, 7), a = slips.concat(att).map(function (s) { return s.id; }).concat((+now.slice(0, 4) - (far ? 6 : 1)) + "-01").sort(), out = [], m = a[0]; while (m <= now) { out.push(m); m = monAdd(m, 1); } return out; }
 /* The screen shows one part at a time. The four keys choose look, cuts, hours or off; the others stand behind one of those, reached by a tile. Everything is drawn, and only the chosen part is shown */
-var slipP = "look", PANES = { look: "", cuts: "", hours: "", off: "", all: "look", fav: "look", cant: "look", nums: "cuts", time: "cuts", base: "cuts", ask: "hours", days: "hours", rules: "hours", owed: "hours", test: "hours" };
-var PNAME = { look: "Checks", cuts: "Your pay", hours: "Hours", off: "Days off", all: "All payslips", fav: "In your favor", cant: "What Goldbox can't check", nums: "Everything taken off", time: "Over time", base: "Base salary", ask: "To ask at work", days: "Day by day", rules: "Your overtime rules", owed: "Special days and money owed", test: "Check-ins against work's numbers" };
+var slipP = "look", PANES = { look: "", cuts: "", hours: "", off: "", all: "look", fav: "look", cant: "look", otm: "look", nums: "cuts", time: "cuts", base: "cuts", ask: "hours", days: "hours", rules: "hours", owed: "hours", test: "hours" };
+var PNAME = { look: "Checks", cuts: "Your pay", hours: "Hours", off: "Days off", all: "All payslips", fav: "In your favor", cant: "What Goldbox can't check", otm: "Overtime in every month", nums: "Everything taken off", time: "Over time", base: "Base salary", ask: "To ask at work", days: "Day by day", rules: "Your overtime rules", owed: "Special days and money owed", test: "Check-ins against work's numbers" };
 function pane(id, body) { var up = PANES[id]; return "<div class='pane' data-pane='" + id + "'" + (id === slipP ? "" : " hidden") + ">" + (up ? "<button class='pback' data-go='" + up + "'>" + ARR(-1) + "Back to " + PNAME[up].toLowerCase() + "</button><h2 class='ph'>" + PNAME[id] + "</h2>" : "") + body + "</div>"; }
 function tile(id, icon, small) { return "<button data-go='" + id + "'>" + gl(icon) + "<span>" + PNAME[id] + (small ? "<small>" + small + "</small>" : "") + "</span></button>"; }
 function tiles(l) { l = l.filter(Boolean); return l.length ? "<div class='tiles'>" + l.join("") + "</div>" : ""; }
@@ -2388,15 +2404,15 @@ function renderSlip() {
   var pick = function (t, line) { return "<label class='file'><span class='btn wide" + (line ? " line" : "") + "'>" + t + "</span><input type='file' id='slipFile' multiple accept='.pdf,.xlsx,.csv,application/pdf'></label>"; };
   var all = bigOnes(), good = all.good.length, allTile = all.n && !all.bad.length && !all.maybe.length ? tile("all", all.bad.length || all.maybe.length ? "look" : "ok", all.bad.length ? count(all.bad.length, "mistake") : all.maybe.length ? count(all.maybe.length, "month") + " to look at" : "No mistakes") : "";
   if (!s && isLive(m)) {
-    if (["look", "cuts", "test", "all", "fav"].indexOf(slipP) < 0 && slipP !== "hours" && PANES[slipP] !== "hours") slipP = "look"; slipHead(m); liveFace(m);
-    h += livePanes(m, askPay() + bigSay(all) + "<div class='card' style='padding:20px 16px'><h2 class='st'>When " + monName(m) + "'s payslip comes</h2><p class='mute' style='margin:6px 0 16px'>Add it with the attendance report, and Goldbox shows how close the estimate was.</p>" + pick("Add files", true) + "<button class='btn line wide' data-type style='margin-top:10px'>Type the numbers</button><p id='slipMsg' role='status' style='margin-top:12px' hidden></p></div>" + tiles([allTile, good && tile("fav", "gift", count(good, "month"))]));
-    h += pane("all", bigCard(all) + otCopy()) + pane("fav", bigCard(all, true)) + attCard(m);
+    if (["look", "cuts", "test", "all", "fav", "otm"].indexOf(slipP) < 0 && slipP !== "hours" && PANES[slipP] !== "hours") slipP = "look"; slipHead(m); liveFace(m);
+    h += livePanes(m, askPay() + bigSay(all) + "<div class='card' style='padding:20px 16px'><h2 class='st'>When " + monName(m) + "'s payslip comes</h2><p class='mute' style='margin:6px 0 16px'>Add it with the attendance report, and Goldbox shows how close the estimate was.</p>" + pick("Add files", true) + "<button class='btn line wide' data-type style='margin-top:10px'>Type the numbers</button><p id='slipMsg' role='status' style='margin-top:12px' hidden></p></div>" + tiles([allTile, otTile(), good && tile("fav", "gift", count(good, "month"))]));
+    h += pane("all", bigCard(all)) + otPane() + pane("fav", bigCard(all, true)) + attCard(m);
   } else if (!s) {
-    if (PANES[slipP] !== "hours" && ["hours", "all", "fav"].indexOf(slipP) < 0) slipP = "look";
+    if (PANES[slipP] !== "hours" && ["hours", "all", "fav", "otm"].indexOf(slipP) < 0) slipP = "look";
     slipHead(m); $("slipBox").innerHTML = "<button class='lsay' data-key='look'><span>Add the payslip for " + monName(m) + "<small>It is checked at once</small></span>" + gl("slip") + "</button>" + takenLines([]);
     $("slipKeys").innerHTML = key("cuts", "Your pay", null, "wallet") + key("hours", "Hours", attOf(m) ? hm(workH(attOf(m))) : "Add a report", "hours") + key("off", "Days off", null, "sun") + key("look", "Checks", "Add a payslip", "slip");
-    h += pane("look", askPay() + bigSay(all) + "<div class='card' style='padding:20px 16px'><h2 class='st'>" + monName(m, true) + " isn't here yet</h2><p class='mute' style='margin:6px 0 16px'>Choose payslips and attendance reports, many at once if you like. They're read on this device, and only the numbers are saved.</p>" + pick("Add files") + "<button class='btn line wide' data-type style='margin-top:10px'>Type the numbers</button><p id='slipMsg' role='status' style='margin-top:12px' hidden></p></div>" + tiles([allTile, good && tile("fav", "gift", count(good, "month"))]));
-    h += pane("all", bigCard(all) + otCopy()) + pane("fav", bigCard(all, true)) + attCard(m);
+    h += pane("look", askPay() + bigSay(all) + "<div class='card' style='padding:20px 16px'><h2 class='st'>" + monName(m, true) + " isn't here yet</h2><p class='mute' style='margin:6px 0 16px'>Choose payslips and attendance reports, many at once if you like. They're read on this device, and only the numbers are saved.</p>" + pick("Add files") + "<button class='btn line wide' data-type style='margin-top:10px'>Type the numbers</button><p id='slipMsg' role='status' style='margin-top:12px' hidden></p></div>" + tiles([allTile, otTile(), good && tile("fav", "gift", count(good, "month"))]));
+    h += pane("all", bigCard(all)) + otPane() + pane("fav", bigCard(all, true)) + attCard(m);
   } else {
     var c = checkSlip(m), of = function (k) { return c.filter(function (x) { return x.s === k; }); }, bad = c.filter(against), plus = of("look").filter(function (x) { return favor(x); }), ok = of("ok").length, sk = of("skip").length, v = s.v;
     var ckRow = function (x) { return "<button class='lk' data-ck='" + x.id + "' data-s='look'>" + (against(x) ? mark("look") : "") + "<span>" + x.t + (x.g ? "<small>" + x.g + "</small>" : "") + "</span><i class='go'>" + ARR(1) + "</i></button>"; };
@@ -2404,8 +2420,8 @@ function renderSlip() {
     slipHead(m); slipFace(m, s, c, bad);
     h += pane("look", askPay() + bigSay(all) + "<div class='card verdict' data-v='" + (bad.length ? "look" : ok ? "ok" : "skip") + "'>" +
       bad.map(ckRow).join("") + (ok + sk ? "<div class='oks'" + (bad.length ? " style='border-top:1px solid var(--line)'" : "") + ">" + of("ok").concat(of("skip")).map(function (x) { return "<button data-ck='" + x.id + "' data-s='" + x.s + "'>" + mark(x.s) + ckName(x) + "</button>"; }).join("") + "</div>" : "") + "</div>" + owedNote(m) + payFill(m, v) +
-      tiles([allTile, (plus.length || good) && tile("fav", "gift", count(plus.length || good, plus.length ? "thing" : "month")), tile("cant", "tag", "Yours to check")]));
-    h += pane("all", bigCard(all) + otCopy()) + pane("fav", (plus.length ? "<div class='card'><b>In " + monName(m) + "</b>" + plus.map(ckRow).join("") + "</div>" : "") + bigCard(all, true));
+      tiles([allTile, otTile(), (plus.length || good) && tile("fav", "gift", count(plus.length || good, plus.length ? "thing" : "month")), tile("cant", "tag", "Yours to check")]));
+    h += pane("all", bigCard(all)) + otPane() + pane("fav", (plus.length ? "<div class='card'><b>In " + monName(m) + "</b>" + plus.map(ckRow).join("") + "</div>" : "") + bigCard(all, true));
     h += pane("cant", "<div class='card'><p>These need your contract or your own notes:</p><ul class='nc'><li>Whether your base salary, hours, overtime and travel are what you agreed</li><li>Whether the pay for Shabbat hours is right. Only the hours are compared</li><li>Whether vacation days, sick days and recreation pay are counted right</li><li>Whether the right part of your pay counts for pension</li><li>Whether your credit points are the ones you're entitled to</li><li>Whether the pension fund received the money. Its own site shows that</li></ul></div>");
     var trail = payTrail(), n = slips.filter(function (x) { return x.id <= m; }).length;
     h += pane("cuts", paySplit(s) + tiles([slipTime(m) && tile("time", "months", count(Math.min(12, n), "payslip")), trail.length > 1 && tile("base", "investments", fmt(trail[trail.length - 1].b)), s.cuts && s.cuts.length && tile("nums", "slip", count(s.cuts.length, "line"))]));
@@ -2419,6 +2435,7 @@ function renderSlip() {
   el.querySelectorAll("[data-pay]").forEach(function (b) { b.addEventListener("click", function () { var q = payTrail().filter(function (x) { return x.ch && x.ch.ok == null; })[0]; if (q) answerPay(q.ch, +b.dataset.pay); }); });
   el.querySelectorAll("[data-turn]").forEach(function (b) { b.addEventListener("click", function () { var q = payTrail().filter(function (x) { return x.m === b.dataset.turn; })[0]; if (q) answerPay(q.ch, q.ch.ok ? 0 : 1); }); });
   el.querySelectorAll("[data-big]").forEach(function (b) { b.addEventListener("click", function () { slipM = b.dataset.big; slipP = "look"; renderAll(); window.scrollTo(0, 0); if (b.dataset.for === "ask") goPane("ask"); else openCheck(slipM, b.dataset.for); }); });
+  el.querySelectorAll("[data-otmon]").forEach(function (b) { b.addEventListener("click", function () { openCheck(b.dataset.otmon, "att"); }); });
   el.querySelectorAll("[data-otall]").forEach(function (b) { b.addEventListener("click", openOtReport); });
   el.querySelectorAll("[data-ck]").forEach(function (b) { b.addEventListener("click", function () { openCheck(m, b.dataset.ck); }); });
   el.querySelectorAll("[data-go]").forEach(function (b) { b.addEventListener("click", function () { goPane(b.dataset.go); }); });
@@ -3193,7 +3210,7 @@ function hasOt(v) { return v.h125 != null || v.h150 != null || v.h150s != null; 
 /* overtime in every month, for finding a rule that is missing: hours only. Money is turned into hours of regular pay, so no salary shows, and words are masked */
 function otReport() {
   var r = otRules(), n = function (x) { return x == null ? "-" : String(Math.round(x * 100) / 100); }, bad = 0, mask = function (t) { return t.trim().split(/\s+/).map(function (w) { return /^\d+%$/.test(w) ? w : maskWord(w); }).join(" "); }, ids = slips.concat(att).map(function (o) { return o.id; }).filter(function (m, i, l) { return l.indexOf(m) === i; }).sort().reverse();
-  return "Goldbox overtime report\nRules " + JSON.stringify(r) + "\n" + ids.map(function (m) {
+  return "Goldbox overtime report\n" + (hidden ? "" : otSum(otMonths()) + "\n") + "Rules " + JSON.stringify(r) + "\n" + ids.map(function (m) {
     var s = slipOf(m), v = s && s.v, a = attOf(m), w = v && v.base ? v.base / 182 / (v.job > 0 && v.job <= 100 ? v.job / 100 : 1) : 0, eq = function (x, k) { return x == null || !w ? "-" : n(x / w / k); }, t = m;
     if (v) t += "\n slip 125: " + n(v.h125) + " (pay fits " + eq(v.p125, 1.25) + ") 150: " + n(v.h150) + " (" + eq(v.p150, 1.5) + ") Shabbat: " + n(v.h150s) + " (" + eq(v.p150s, 1.5) + ") 200: " + n(v.h200) + " (" + eq(v.p200, 2) + ") other: " + n(v.otH) + " (" + eq(v.ot, 1) + ") missing: " + n(v.lackH) + " worked: " + n(v.hours) + " days: " + n(v.days) + " job: " + n(v.job) + " vacation used: " + n(v.vacUsed) + (s.lines && w ? "\n lines, in hours: " + linesOf(s, "lines").map(function (q) { return mask(q.n) + " " + n(q.v / w); }).join(" | ") : "") + (w && v.gross ? "\n not explained, in hours: " + n((v.gross - ["base", "travel", "phone", "bonus", "recre"].reduce(function (x, k) { return x + (v[k] || 0); }, 0) - overtime(v).pay - (v.p200 || 0)) / w) : "");
     if (a) { var o = attOt(a, r, true), z = attOt(a, r); t += "\n report 125/150/Shabbat: " + o.slice(0, 3).map(n).join(" / ") + " by the rules: " + z.slice(0, 3).map(n).join(" / ") + " worked: " + n(workH(a)) + " regular: " + n(regH(a)) + " absent: " + n(absH(a)) + " standard: " + n(a.std) + " filled: " + n(a.fill) + " unpaid: " + n(a.un); }
