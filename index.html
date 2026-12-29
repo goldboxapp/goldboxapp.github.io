@@ -181,9 +181,9 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .lcd .yb i.down{background:var(--down);opacity:.75}.lcd .yb [aria-pressed=true] i{opacity:1}.lcd .yb [aria-pressed=true] i.up{background:var(--up)}
 .lcd .yb span{color:var(--ink);font-weight:500;bottom:3px}.lcd .yb [aria-pressed=true] span{background:var(--ink);color:var(--bg);font-weight:700;left:10%;right:10%;border-radius:3px}
 /* the display's days */
-/* always room for six weeks, so the knob under it stays in one place */
-.lcd .cal{padding:0;gap:3px;grid-template-rows:auto repeat(6,46px)}.lcd .cal .wd{color:var(--ink)}
-.lcd .cd{height:46px;padding:2px 0 0;align-items:center;border-radius:4px;background:none;box-shadow:inset 0 0 0 1.5px var(--line);font:600 14px/17px "Barlow Condensed",Barlow,system-ui,sans-serif}
+/* the same height in a month of four, five or six weeks, so the knob under it stays in one place; the weeks share it, so there is no hole under a short month */
+.lcd .cal{padding:0;gap:3px;grid-template-rows:23px;grid-auto-rows:minmax(0,1fr);height:317px}.lcd .cal .wd{color:var(--ink);line-height:19px}
+.lcd .cd{height:100%;padding:2px 0 0;align-items:center;border-radius:4px;background:none;box-shadow:inset 0 0 0 1.5px var(--line);font:600 14px/17px "Barlow Condensed",Barlow,system-ui,sans-serif}
 .lcd .cd.off{color:var(--mute);box-shadow:none}.lcd .cd .heat{background:var(--cell)}
 .lcd .cd .dn{font:700 14px/15px Barlow,system-ui,sans-serif}.lcd .cd .am{margin:0;font:600 13.5px/14px "Barlow Condensed",Barlow,system-ui,sans-serif;white-space:nowrap}
 .lcd .cd .got{position:absolute;left:1.5px;right:1.5px;bottom:1.5px;margin:0;border-radius:0 0 3px 3px;background:var(--up);color:var(--bg);line-height:14px}
@@ -194,7 +194,7 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 #punch .gl{width:26px;height:26px;stroke-width:2.4}#punch span{min-width:0;flex:1}#punch b{display:block;font-size:19px;line-height:1.2}#punch small{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #punch[data-punch=out]{background:#1C1E21;color:#fff;box-shadow:0 4px 0 #0006}#punch[data-punch=day]{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 .lsay{display:flex;align-items:center;gap:10px;width:100%;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 12px;margin:4px 0 8px;font-weight:700;line-height:1.3;height:82px;text-align:left}.lsay b{font-weight:700;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.lsay span{flex:1;min-width:0}.lsay small{display:block;font-size:14px;font-weight:500}
-.lln{display:flex;align-items:center;gap:9px;height:37px;line-height:1.25;font-size:15.5px}.lln span{flex:1}.lln.no{opacity:.4}
+.lln{display:flex;align-items:center;gap:9px;height:41px;line-height:1.25;font-size:15.5px}.lln span{flex:1}.lln.no{opacity:.4}
 /* keys and knob */
 #deck{display:grid;grid-template-columns:minmax(0,158px) minmax(0,1fr);gap:10px;align-items:center;padding:14px 0 14px}
 .keys{display:grid;gap:10px}
@@ -220,7 +220,7 @@ nav [aria-current]{background:#C9D6BC;color:#18220F}
 #view-settings summary>.v{background:#C9D6BC;color:#18220F;border-radius:6px;padding:9px 10px;font-weight:700;max-width:48%;line-height:1.2;text-align:center}#view-settings summary>.v:empty{display:none}#view-settings details details .v{background:none;color:var(--mute);padding:0}
 [data-theme=night] #view-settings .grp>details>summary>.v{background:#16210F;color:#C8EBA0}
 .flat{padding:0}
-@media(max-width:350px){#mach{padding:8px 8px 0}#view-settings{margin:0 8px}#view-settings .grp{margin:0 8px 4px}.disp{padding:7px}.lcd{padding:4px 9px 10px}#lnav{margin-left:-9px}#lnav .ico{width:30px}#lnav .pick{min-width:0;font-size:15px}#deck{grid-template-columns:138px minmax(0,1fr);gap:8px}.keys button{padding:7px 4px 7px 34px;font-size:14px}.keys b{font-size:14px}.keys .gl{width:18px;height:18px;left:9px;margin-top:-9px}nav{left:8px;right:8px}nav button{font-size:14.5px;gap:5px}.lcd .cd{height:48px}.lcd .cal{grid-template-rows:auto repeat(6,48px)}#bars .row{min-height:44px;line-height:1.25}.lcd .cd .am{font-size:12px;letter-spacing:0}#goalBar{font-size:13px}.lcd #kicker{font-size:15.5px}#side{font-size:13px}}
+@media(max-width:350px){#mach{padding:8px 8px 0}#view-settings{margin:0 8px}#view-settings .grp{margin:0 8px 4px}.disp{padding:7px}.lcd{padding:4px 9px 10px}#lnav{margin-left:-9px}#lnav .ico{width:30px}#lnav .pick{min-width:0;font-size:15px}#deck{grid-template-columns:138px minmax(0,1fr);gap:8px}.keys button{padding:7px 4px 7px 34px;font-size:14px}.keys b{font-size:14px}.keys .gl{width:18px;height:18px;left:9px;margin-top:-9px}nav{left:8px;right:8px}nav button{font-size:14.5px;gap:5px}.lcd .cal{height:329px}#bars .row{min-height:44px;line-height:1.25}.lcd .cd .am{font-size:12px;letter-spacing:0}#goalBar{font-size:13px}.lcd #kicker{font-size:15.5px}#side{font-size:13px}}
 @media(min-width:900px){.wrap{max-width:none;display:grid;grid-template-columns:396px minmax(0,560px);grid-template-rows:auto 1fr;justify-content:center;column-gap:20px;padding:20px 20px 12px}#banner{grid-column:1/-1;margin:0 12px 12px}#mach{grid-column:1;grid-row:2;align-self:start;position:sticky;top:min(12px,calc(100vh - var(--mh,0px) - 12px));background:var(--body);border-radius:30px;padding:16px 14px 16px;box-shadow:0 6px 0 var(--edge)}main{grid-column:2;grid-row:2;padding-bottom:40px}nav{position:static}nav div{box-shadow:none}[data-view=settings] .disp{border-radius:22px;padding-bottom:14px}[data-view=settings] nav{margin-top:16px}#view-settings{border-radius:22px;padding-top:14px}body{background:var(--desk)}}
 /* Payslip shows one part at a time (.pane), with tiles to the parts behind it */
 [data-d]+[data-d]>.ln{border-top:1px solid var(--line)!important}[data-d].here{background:#FF5A1F22;box-shadow:inset 4px 0 0 #FF5A1F;margin:0 -10px;padding:0 10px}
@@ -239,6 +239,14 @@ nav [aria-current]{background:#C9D6BC;color:#18220F}
 .keys .on{background:#FF5A1F;color:#1C1E21;transform:translateY(3px);box-shadow:0 2px 0 #B53400}.keys .hot:not(.on) .gl{color:var(--coralT)}
 .ct{display:flex;align-items:center;gap:9px;min-width:0}.ct .gl{width:23px;height:23px}
 @media(prefers-reduced-motion:reduce){summary::after{transition:none}}
+/* spacing. The number beside the growth line is smaller, so its line is lower. A lone tile fills its row. Settings starts with its name, and what is set stands in one column */
+[data-view=months] .lmain{height:78px}[data-view=months] #digits{max-width:250px}#title.big{align-self:center}
+.tiles>:last-child:nth-child(odd),.tiles>[data-go=owed],.tiles>[data-go=days]{grid-column:1/-1}.tiles button{flex-direction:row;align-items:center;justify-content:flex-start;gap:11px;min-height:64px;padding:9px 12px}.tiles button .gl{width:23px;height:23px}.tiles button span{min-width:0;flex:1}.tiles button small{line-height:1.25;margin-top:2px}
+.sec>div>.ln:first-child,.sec>div>div:first-child>.ln:first-child{border-top:0;padding-top:2px}.mf>.s+.ln{margin-top:10px}
+.two2{display:flex;gap:10px}.two2>*{flex:1 1 0;min-width:0}.two2 .btn{width:100%;padding:0 6px;white-space:nowrap}
+[data-view=settings] .lmain{margin-top:-46px;height:46px;align-items:center;pointer-events:none;padding:0 0 0 14px}[data-view=settings] #title{font-size:29px}#view-settings .grp>details>summary{min-height:58px}#view-settings .grp>details>summary>.v{width:120px;flex:none;max-width:none;box-sizing:border-box;padding:7px 6px;font-size:14px;line-height:1.2}
+@media(max-width:350px){.two2 .btn{white-space:normal;line-height:1.15;font-size:15px}#view-settings .grp>details>summary{font-size:15.5px;gap:6px}#view-settings .grp>details>summary>.v{width:98px;font-size:13px}#view-settings .ct{gap:7px}#view-settings .ct .gl{width:20px;height:20px}}
+#dlg #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 </style>
 </head>
 <body>
@@ -362,7 +370,7 @@ function setPref(o) { put("sets", Object.assign(clean(pref()), o, { id: "main" }
 /* ---------- Toast ---------- */
 var toastT = null;
 function toast(msg, undo) {
-  var t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, undo ? 7000 : 3500);
+  var t = $("toast"); (dlg.open ? dlg : document.body).appendChild(t); /* a window lies above everything else on the page */ t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, undo ? 7000 : 3500);
   if (undo) { var b = document.createElement("button"); b.type = "button"; b.textContent = "Undo"; b.addEventListener("click", function () { t.hidden = true; undo(); }); t.appendChild(b); }
 }
 
@@ -897,7 +905,8 @@ $("pots").addEventListener("click", function (e) { var b = e.target.closest("[da
 
 /* ---------- Windows ---------- */
 var dlg = $("dlg");
-function openDlg(html) { $("dlgIn").innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
+function openDlg(html) { $("dlgIn").innerHTML = html; if (!dlg.open) dlg.showModal(); dlg.appendChild($("toast")); dlg.scrollTop = 0; }
+dlg.addEventListener("close", function () { if (!dlg.open) document.body.appendChild($("toast")); });
 function closeDlg() { if (dlg.open) dlg.close(); }
 dlg.addEventListener("click", function (e) { if (e.target === dlg || e.target.closest("[data-close]")) closeDlg(); });
 var X = "<button class='ico' data-close aria-label='Close' style='margin:-8px -10px 0 0'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M6 6l12 12M18 6 6 18'/></svg></button>";
@@ -1328,7 +1337,7 @@ function growSection() {
   if (pen) h += gapCard("pension", pen, since(pen));
   if (cr) h += gapCard("crypto", cr, since(cr)) + (!P.coin && market ? toSet("Choose your coin", "To compare it with its own price") : "");
   h += vsHtml(versus());
-  if (inv) h += "<div>" + fold("growm", "<span>Yours and the market, month by month</span>", inv.l.slice().reverse().map(function (s) { return growRow(monName(s.b), { mine: s.r, idx: s.i }, s.blank ? "No deposit filled in" : ""); }).join(""), { cls: "in" }) + "</div>";
+  if (inv) h += "<div>" + fold("growm", "<span>Month by month</span>", inv.l.slice().reverse().map(function (s) { return growRow(monName(s.b), { mine: s.r, idx: s.i }, s.blank ? "No deposit filled in" : ""); }).join(""), { cls: "in" }) + "</div>";
   h += "<div>" + fold("growhow", "<span>How this is counted</span>", "<p class='s mute' style='padding:4px 0'>Money you put in isn't growth, so deposits don't lift your line. Each one counts only for what it earns once it is in.</p><p class='s mute' style='padding:4px 0'>The bank isn't here, because it changes with pay and spending.</p>" + (cr ? "<p class='s mute' style='padding:4px 0'>" + (bought("crypto").length ? "Crypto is counted without the coins you wrote down as bought." : "Crypto is the whole change, with anything you bought or sold.") + "</p>" : ""), { cls: "in" }) + "</div>";
   return fold("grow", "<span>Your growth and the market</span>", h + "</div>", { open: true });
 }
@@ -1917,7 +1926,7 @@ function billsSum(l) { return (!hidden && l.some(function (x) { return x.about; 
 function billsHtml(M) {
   var B = bills(), now = todayKey().slice(0, 7), n = B.off.length + B.maybe.length; if (!B.on.length && !n) return "";
   var l = billsOf(M), body = "", rest = B.on.filter(function (g) { return !l.some(function (x) { return x.g === g; }); }), soon = l.filter(function (x) { return x.soon; }), extra = billNews(M).filter(function (x) { return !x.g; });
-  if (B.ask.length) body += "<button class='btn wide' data-bill='ask' style='margin:12px 0 8px'>" + (B.ask.length === 1 ? "Is <bdi>" + esc(B.ask[0].n) + "</bdi> a bill?" : "Are these your " + B.ask.length + " bills? Check the list") + "</button>";
+  if (B.ask.length) body += "<button class='btn wide' data-bill='ask' style='margin:12px 0 8px;padding:0 8px'>" + (B.ask.length === 1 ? "Is <bdi>" + esc(B.ask[0].n) + "</bdi> a bill?" : "Are these your " + B.ask.length + " bills? Check the list") + "</button>";
   body += l.length ? l.map(function (x) { return billRow(x.g, x.w, x.none ? "Nothing" : (x.about && !hidden ? "about " : "") + fmt(x.v), x); }).join("") : "<p class='mute' style='padding:12px 0'>" + (M > now ? "No bills are expected in " : "No bills in ") + monName(M) + ".</p>";
   body += extra.map(newsRow).join("");
   if (M === now && soon.length && soon.length < l.length) body += "<p class='s mute' style='padding:8px 0 0'>Paler ones aren't paid yet.</p>";
@@ -2429,8 +2438,8 @@ function madeOf(l) { var o = {}; l.forEach(function (q) { var t = CKN[q.id] || "
 function bigCard(b) {
   if (!b.n) return ""; var sum = function (l) { return fmt(Math.abs(l.reduce(function (t, x) { return t + x.w; }, 0))); };
   var rows = function (l, c) { return few(l.map(function (x) { return "<button class='row ln' style='width:100%;min-height:58px;text-align:left' data-big='" + x.m + "' data-for='" + esc(x.id) + "'><span><b>" + monName(x.m, true) + "</b><br><span class='s'>" + x.t + "</span></span><b class='" + c + "' style='white-space:nowrap'>" + fmt(Math.abs(x.w)) + "</b></button>"; }), 5); };
-  return "<div class='card' id='big' data-n='" + b.bad.length + "' style='padding:16px" + (b.bad.length || b.maybe.length ? ";border:2px solid var(--coralT)" : "") + "'>" + (b.bad.length ? "<h2 class='st down' style='font-weight:900'>" + count(b.bad.length, "mistake") + " over " + BIG + " ₪ against you</h2><p class='mute' style='margin:4px 0 8px'>About " + sum(b.bad) + " in all, over every payslip you saved. Ask at work.</p>" + rows(b.bad, "down") : b.maybe.length ? "" : "<p><b>No mistakes over " + BIG + " ₪ against you</b></p><p class='s mute'>In " + (b.n === 1 ? "the 1 payslip" : "all " + b.n + " payslips") + " you saved" + (b.open.length ? ", as far as could be checked" : "") + ".</p>") +
-    (b.maybe.length ? "<h2 class='st' style='font-weight:900" + (b.bad.length ? ";margin-top:16px" : "") + "'>" + count(b.maybe.length, "month") + " with more than " + BIG + " ₪ that may be against you</h2><p class='mute' style='margin:4px 0 8px'>Not sure enough to call a mistake. Tap a month to see why.</p>" + few(b.maybe.map(function (o) { return "<button class='lk' data-may='" + o.m + "' data-big='" + o.m + "' data-for='" + esc(o.l[0].id) + "'><span>" + monName(o.m, true) + "<small class='mute'>" + madeOf(o.l) + "</small></span><b class='down' style='white-space:nowrap'>" + fmt(-o.w) + "</b><i class='go'>" + ARR(1) + "</i></button>"; }), 5) : "") +
+  return "<div class='card' id='big' data-n='" + b.bad.length + "' style='padding:16px" + (b.bad.length || b.maybe.length ? ";border:2px solid var(--coralT)" : "") + "'>" + (b.bad.length ? "<h2 class='st down' style='font-weight:900'>" + count(b.bad.length, "mistake") + " over " + BIG + NIS + " against you</h2><p class='mute' style='margin:4px 0 8px'>About " + sum(b.bad) + " in all, over every payslip you saved. Ask at work.</p>" + rows(b.bad, "down") : b.maybe.length ? "" : "<p><b>No mistakes over " + BIG + NIS + " against you</b></p><p class='s mute'>In " + (b.n === 1 ? "the 1 payslip" : "all " + b.n + " payslips") + " you saved" + (b.open.length ? ", as far as could be checked" : "") + ".</p>") +
+    (b.maybe.length ? "<h2 class='st' style='font-weight:900" + (b.bad.length ? ";margin-top:16px" : "") + "'>" + count(b.maybe.length, "month") + " with more than " + BIG + NIS + " that may be against you</h2><p class='mute' style='margin:4px 0 8px'>Not sure enough to call a mistake. Tap a month to see why.</p>" + few(b.maybe.map(function (o) { return "<button class='lk' data-may='" + o.m + "' data-big='" + o.m + "' data-for='" + esc(o.l[0].id) + "'><span>" + monName(o.m, true) + "<small class='mute'>" + madeOf(o.l) + "</small></span><b class='down' style='white-space:nowrap'>" + fmt(-o.w) + "</b><i class='go'>" + ARR(1) + "</i></button>"; }), 5) : "") +
     "</div>";
 }
 /* the months to turn through: since the oldest one saved, or January of last year. far = every month a file may be about, for reading and choosing */
@@ -2509,7 +2518,7 @@ function renderSlip() {
       tiles([askTile, allTile, otTile()]) + smallPart());
     h += more;
     h += pane("cuts", paySplit(s)) + attCard(m) + pane("off", offPart(m, v));
-    h += "<div" + (PANES[slipP] || slipP === "hours" ? " hidden" : "") + "><div style='display:flex;gap:10px;padding:4px 12px 16px'><button class='btn line' data-type style='flex:1'>Edit numbers</button><div style='flex:1'>" + pick("Add files", true) + "</div></div><p id='slipMsg' role='status' style='padding:0 20px 12px' hidden></p></div>";
+    h += "<div" + (PANES[slipP] || slipP === "hours" ? " hidden" : "") + "><div class='two2' style='padding:4px 12px 16px'><button class='btn line' data-type>Edit numbers</button><div>" + pick("Add files", true) + "</div></div><p id='slipMsg' role='status' style='padding:0 20px 12px' hidden></p></div>";
   }
   el.innerHTML = h;
   $("slipKeys").querySelectorAll("button").forEach(function (b) { var on = b.dataset.key === (PANES[slipP] || slipP); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
@@ -2537,7 +2546,7 @@ function renderSlip() {
 /* mistakes over the limit in any payslip stand at the top. With none there is nothing here, and what is in the owner's favor is only behind its tile */
 function bigSay(b) {
   if (!b.bad.length && !b.maybe.length) return ""; var l = b.bad.length ? b.bad : b.maybe;
-  return "<div class='card' id='bigSay' style='border:2px solid var(--coralT)'><button class='row' data-go='mis' style='width:100%;min-height:48px'><span><b class='st down' style='display:block'>" + (b.bad.length ? count(b.bad.length, "mistake") + " over " + BIG + " ₪ against you" : count(b.maybe.length, "month") + " may be over " + BIG + " ₪ against you") + "</b><span class='s'>About " + fmt(Math.abs(l.reduce(function (t, x) { return t + x.w; }, 0))) + " in all your payslips</span></span><i class='go'>" + ARR(1) + "</i></button></div>";
+  return "<div class='card' id='bigSay' style='border:2px solid var(--coralT)'><button class='row' data-go='mis' style='width:100%;min-height:48px'><span><b class='st down' style='display:block'>" + (b.bad.length ? count(b.bad.length, "mistake") + " over " + BIG + NIS + " against you" : count(b.maybe.length, "month") + " may be over " + BIG + NIS + " against you") + "</b><span class='s'>About " + fmt(Math.abs(l.reduce(function (t, x) { return t + x.w; }, 0))) + " in all your payslips</span></span><i class='go'>" + ARR(1) + "</i></button></div>";
 }
 /* where the pay went: one bar for the whole of it, and what it is made of */
 /* one total for tax, with National Insurance and health, and one for the pension, with the employer's part and severance. Those come on top of total pay, so they
@@ -3154,7 +3163,7 @@ function owedFold() {
     (specs().length || owes().length ? "" : "<p class='mute'>A day paid differently, such as an election day at 200%, or money your work still has to pay. Goldbox looks for it on the payslip it was promised for.</p>") +
     specs().slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; }).map(function (x) { var o = all.filter(function (q) { return q.id === x.id; })[0]; return row(x.id, "spec", esc(x.n), x.pct + "%", dayText(x.d) + " " + x.d.slice(0, 4) + (o ? o.done ? ", all paid" : ". " + (x.pct - x.got) + "% still owed, " + owedText(o) + ", on " + monName(x.due) + "'s payslip" : ", all paid")); }).join("") +
     owes().map(function (x) { return row(x.id, "owed", esc(x.n), fmt(x.v), x.done ? "Paid" : "Should be on " + monName(x.due) + "'s payslip"); }).join("") +
-    "<div style='display:flex;gap:8px;margin-top:12px'><button class='btn line' style='flex:1' data-owe='' data-kind='spec'>Add a special day</button><button class='btn line' style='flex:1' data-owe='' data-kind='owed'>Add money owed</button></div></div>");
+    "<div class='two2' style='margin-top:12px'><button class='btn line' data-owe='' data-kind='spec'>Add a special day</button><button class='btn line' data-owe='' data-kind='owed'>Add money owed</button></div></div>");
 }
 /* on: {d date, n name} to start a new special day with */
 function openOwe(id, kind, m, on) {
@@ -3928,7 +3937,7 @@ function attCard(m) {
   else {
     var o = attOt(a, r, true), own = a.days.some(function (x) { return x.q; }), lt = lateSum(a, r), vt = vacTaken(a.days, r), tot = workH(a), s = slipOf(m), fl = a.days.filter(function (x) { return fillOf(x, r); }), fh = fl.reduce(function (t, x) { return t + fillOf(x, r); }, 0);
     body = (old ? "<div class='card'><p class='bad'><b>Add this report again.</b> An older version of Goldbox read it, and a day in it has hours but no times or kind.</p>" + pick + "</div>" : "") +
-      "<div class='tiles'>" + stat("At 125%", hm(o[0])) + stat("At 150%", hm(o[1])) + (o[2] > .001 ? stat("Shabbat, at 150%", hm(o[2])) : "") + (vt ? stat("Vacation taken", inDays(vt * r.vd, r), "sun") : "") + (lt.n ? stat("Late", hm(lt.min / 60)) : "") + "</div>";
+      "<div class='tiles'>" + stat("At 125%", hm(o[0]), "hours") + stat("At 150%", hm(o[1]), "hours") + (o[2] > .001 ? stat("Shabbat, at 150%", hm(o[2]), "hours") : "") + (vt ? stat("Vacation taken", inDays(vt * r.vd, r), "sun") : "") + (lt.n ? stat("Late", hm(lt.min / 60), "bell") : "") + "</div>";
     more = (o[2] > .001 ? line("150% line on the payslip", "<b>" + hm(o[1] + o[2]) + "</b>", "Regular days and Shabbat together") + line("Added to your vacation", "<b>" + inDays(o[3], r) + "</b>", "For work on Shabbat, " + hm(o[3]) + "") : "") + 
       (a.std != null ? line("Regular hours", "<b>" + hm(regH(a)) + "</b>") + line("Absences", "<b>" + hm(absH(a)) + "</b>") + absLines(a) + (a.fill != null ? line("Filled up", "<b>" + hm(a.fill) + "</b>", "To reach the month's standard hours") : "") + line("In the monthly total", "<b>" + hm(Math.max(a.std, regH(a) + absH(a))) + "</b>", "The report's standard for this month is " + hm(a.std)) : absLines(a) + (fl.length || a.fill ? line("Filled up to full days", "<b>" + hm(fh) + "</b>", count(fl.length, "short day") + (a.fill != null ? ". The report says " + hm(a.fill) : "") + "") : "") + (r.fill ? line("In the monthly total", "<b>" + hm(monthH(a, r)) + "</b>", "Regular hours, Sunday to Thursday, by your rules" + (vt ? ". Vacation adds " + hm(vt * r.vd) : "")) : "")) +
       (lt.n ? line("Late, after the free " + r.gr + " minutes", "<b>" + hm(lt.cost / 60) + "</b>", "This could be taken off, for " + count(lt.n, "day") + (a.late ? ". The report counts " + count(a.late[0], "day") + ", " + hm(a.late[1]) : "")) : "") +
