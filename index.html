@@ -163,6 +163,9 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 #digits{min-width:0;flex:0 1 auto}#digits svg{display:block;width:100%;height:auto;fill:var(--ink)}
 #side{flex:none;text-align:right;font-size:14px;line-height:1.25;padding-bottom:12px;max-width:44%}#side:empty{display:none}#side b{display:flex;align-items:center;justify-content:flex-end;gap:5px;font-size:15px;overflow:hidden}
 #spark{display:block;width:84px;height:62px;margin:0 -2px -8px 0;padding:0}#spark svg{display:block;width:84px;height:54px;overflow:visible}#spark .sa{fill:var(--cell);stroke:none}#spark .sl{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}#spark circle{fill:#FF5A1F;stroke:var(--bg);stroke-width:2}#ovSvg{display:block;overflow:visible;width:100%;touch-action:pan-y;margin-top:10px}#ovSvg text{font:600 14px Barlow,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px}#ovAt>b{display:block;font-size:26px;font-weight:800}#ovAt>span{display:block;font-size:15px;line-height:1.35;min-height:41px}
+.fx{position:absolute;pointer-events:none;z-index:4}.blinds{left:11px;right:11px;display:flex;flex-direction:column;padding:0 13px}.blinds i{flex:1;background:var(--ink);opacity:.9;transform-origin:50% 0;margin-bottom:-.5px}
+.tcard{left:50%;width:150px;height:112px;margin-left:-75px;background:#FBF6E6;color:#1C1E21;border-radius:6px;padding:9px 12px;box-shadow:0 6px 16px #0006;border-top:7px solid #FF5A1F}.tcard b{display:block;font-size:14px;line-height:18px}.tcard u{display:block;height:1.5px;background:#1c1e2133;margin-top:14px}.tcard em{position:absolute;left:18px;top:42px;padding:1px 9px;border:3px solid #B5281E;border-radius:6px;color:#B5281E;font:800 21px/28px Barlow,system-ui,sans-serif;transform:rotate(-9deg);white-space:nowrap}
+.coin{position:fixed;left:50%;bottom:calc(66px + env(safe-area-inset-bottom));width:96px;height:270px;margin-left:-48px;overflow:hidden;z-index:12}.coin s{position:absolute;left:8px;right:8px;bottom:0;height:7px;border-radius:4px;background:#1C1E21;box-shadow:0 0 0 2px #8E949A}.coin i{position:absolute;left:20px;bottom:3px;width:56px;height:56px;perspective:300px}.coin b{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:#FFC21A;color:#7A4B00;box-shadow:inset 0 0 0 4px #E09A00,inset 0 0 0 6px #FFDF7A;font-size:27px;font-style:normal;font-weight:800}
 .gl{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lsub{display:flex;align-items:center;justify-content:space-between;gap:8px;height:44px;line-height:1.25}.lcd #kicker{color:var(--ink);font-size:16px;font-weight:500;margin:0}.lcd .moved{margin:0;min-height:38px;font-size:15px;line-height:1.3;gap:0}.lcd .moved .go svg{width:18px}.lcd .moved b,.lcd .moved span{font-weight:700}
 .now{height:44px;margin:-7px -8px -7px 0;padding:0 8px;font-weight:700;text-decoration:underline;text-underline-offset:3px;flex:none}
@@ -644,24 +647,24 @@ function dueNow() {
 /* the calendar and the spending were tabs of their own until the machine; both lead to Days, and "spending" to its lower part */
 var VIEWS = ["months", "days", "slip", "settings"], OLDV = { calendar: "days", spending: "days" };
 function setView(v) {
-  var low = v === "spending"; v = OLDV[v] || v; view = v; document.body.dataset.view = v; $("lcd").className = v === "settings" ? "flat" : "lcd"; if (v !== "settings") lsSet("gb-tab", v); else $("view-settings").querySelectorAll("details[open]").forEach(function (d) { d.open = false; });
+  var low = v === "spending", was = view; v = OLDV[v] || v; view = v; document.body.dataset.view = v; $("lcd").className = v === "settings" ? "flat" : "lcd"; if (v !== "settings") lsSet("gb-tab", v); else $("view-settings").querySelectorAll("details[open]").forEach(function (d) { d.open = false; });
   VIEWS.forEach(function (k) { $("view-" + k).hidden = k !== v; });
   $("mach").querySelectorAll("[data-for]").forEach(function (e) { e.hidden = e.dataset.for !== v; });
   document.querySelectorAll("[data-tab]").forEach(function (b) { if (b.dataset.tab === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-  document.querySelector("main").style.minHeight = ""; $("gear").setAttribute("aria-pressed", String(v === "settings")); renderAll(); paintSync(); window.scrollTo(0, 0); if (low) goDay("spent");
+  document.querySelector("main").style.minHeight = ""; $("gear").setAttribute("aria-pressed", String(v === "settings")); renderAll(); paintSync(); window.scrollTo(0, 0); if (low) goDay("spent"); play(v === "settings" || was === "settings" ? "flip" : "digits"); if (v === "months") play("bars", "spark", "rows"); if (v === "days") play("days");
 }
 document.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () { if (view === b.dataset.tab) { selM = selD = slipM = selB = weekS = ""; slipP = "look"; dayP = "spent"; } /* a second tap goes back to today */ setView(b.dataset.tab); }); });
 /* the tab you were on last; the first one if that tab no longer exists */
 function homeTab() { var t = lsGet("gb-tab", ""); t = OLDV[t] || t; return VIEWS.indexOf(t) >= 0 ? t : VIEWS[0]; }
 $("gear").addEventListener("click", function () { setView(view === "settings" ? homeTab() : "settings"); });
-$("eye").addEventListener("click", function () { hidden = !hidden; lsSet("gb-hide", hidden); renderAll(); });
+$("eye").addEventListener("click", function () { hidden = !hidden; lsSet("gb-hide", hidden); renderAll(); play("blinds"); });
 document.addEventListener("keydown", function (e) { if (/^(Tab|Arrow)/.test(e.key)) document.documentElement.classList.add("kb"); }, true);
 document.addEventListener("pointerdown", function () { document.documentElement.classList.remove("kb"); }, true);
 function renderAll() {
   $("eye").innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>' + (hidden ? '<path d="M4 4l16 16"/>' : "") + "</svg>";
   $("eye").setAttribute("aria-label", hidden ? "Show amounts" : "Hide amounts");
   if (view === "days") { renderCal(); renderSpending(); } if (view === "months") renderMonths(); if (view === "slip") renderSlip(); if (view === "settings") renderSettings();
-  setTimeout(autoCrypto, 0);
+  replay(); setTimeout(autoCrypto, 0);
 }
 
 /* ---------- Folding sections ----------
@@ -723,7 +726,7 @@ function segs(t) {
   t.split("").forEach(function (c) {
     if (c === ",") { o += "<path d='M" + (x - 2) + " " + (y + h - 3) + "h10l-5 15h-8z'/>"; x += 12; return; }
     var P = { a: H(x, y), g: H(x, y + h / 2), d: H(x, y + h), f: V(x, y), e: V(x, y + h / 2), b: V(x + w, y), c: V(x + w, y + h / 2) };
-    o += "<g opacity='.07'>" + Object.keys(P).map(function (q) { return P[q]; }).join("") + "</g>" + SEGS[c].split("").map(function (q) { return P[q]; }).join(""); x += w + 14;
+    o += "<g class='gst' opacity='.07'>" + Object.keys(P).map(function (q) { return P[q]; }).join("") + "</g>" + "<g class='dg'>" + SEGS[c].split("").map(function (q) { return P[q]; }).join("") + "</g>"; x += w + 14;
   });
   var W = x + 30; return "<svg viewBox='0 0 " + W + " 78' style='width:" + W + "px;max-width:100%'>" + o + "<text x='" + (x - 2) + "' y='66' font-size='30' font-weight='700'>₪</text></svg>";
 }
@@ -735,7 +738,7 @@ var navNow = null;
 /* a month with less in it makes the page shorter, and the browser would then move it. So the page stays at least as long as what is on the screen, until another tab is opened */
 function hold() { var M = document.querySelector("main"); M.style.minHeight = Math.max(0, innerHeight - M.getBoundingClientRect().top) + "px"; }
 function lcdNav(m, list, to, home, word) {
-  var go = function (k) { hold(); to(k); };
+  var go = function (k) { hold(); to(k); play("digits", view === "days" ? "days" : "rows"); if (k.slice(0, 4) !== m.slice(0, 4)) play("bars"); };
   var i = list.indexOf(m); navNow = { m: m, list: list, go: go };
   $("lnav").innerHTML = !m ? "" : "<button class='ico' data-mon='" + (list[i - 1] || "") + "' aria-label='Earlier'" + (i > 0 ? "" : " disabled") + ">" + ARR(-1) + "</button><button class='pick' data-pick aria-label='" + monName(m, true) + ", choose a month'>" + monName(m, true) + "</button><button class='ico' data-mon='" + (list[i + 1] || "") + "' aria-label='Later'" + (i >= 0 && i < list.length - 1 ? "" : " disabled") + ">" + ARR(1) + "</button>";
   $("lnow").innerHTML = word ? "<button class='now' data-home>" + word + "</button>" : ""; navNow.home = home;
@@ -760,7 +763,7 @@ var knob = { ticks: [], at: 0 }, turn = null;
 function kAng(i) { return -90 + kGap() * (i + 1); }
 function kGap() { return 360 / Math.max(1, knob.ticks.length); }
 function setKnob(o) {
-  var to = o.go; o.go = function (v) { hold(); to(v); }; knob = o; o.step = function (n) { var to = o.next(o.v, n); if (!to) return false; o.go(to); return true; };
+  var to = o.go; o.go = function (v) { hold(); to(v); play("rows"); }; knob = o; o.step = function (n) { var to = o.next(o.v, n); if (!to) return false; o.go(to); return true; };
   if (turn && turn.view !== view) endTurn(); paintKnob(turn ? turn.v : o.v);
 }
 function paintKnob(v) {
@@ -911,7 +914,7 @@ function saveCells(list) {
     if (c.a.parts) { if (c.parts) o.parts = c.parts; else if (c.v == null || !was[id] || was[id].val !== c.v) delete o.parts; }
   });
   Object.keys(now).forEach(function (id) { var o = now[id]; if (o.val != null || o.paid != null) set.push(o); else if (was[id]) del.push(id); });
-  putMany("nums", set); delMany("nums", del);
+  putMany("nums", set); delMany("nums", del); if (set.length) coinIn();
   return function () { var back = [], gone = []; Object.keys(was).forEach(function (id) { if (was[id]) back.push(was[id]); else gone.push(id); }); putMany("nums", back); delMany("nums", gone.filter(function (id) { return nums.some(function (n) { return n.id === id; }); })); };
 }
 /* one question at a time. The bank is asked in its two halves */
@@ -1626,7 +1629,7 @@ function renderMonths() {
     $("bars").innerHTML = "<div class='row'><p class='s'>" + (e.d ? "In " + y + ": " + diff(e.all - (a.d ? a.all - a.dAll : a.all)) + (a.d ? "" : " since " + monName(a.m).split(" ")[0]) : "What you started with") + "</p>" + dueChip() + "</div>" + yearBars(ys, y, x.m);
     h += "<div class='card' id='monCard'>" + (x.d ? "<b style='font-size:20px'>What changed in " + monName(x.m) + "</b>" + stepRows(x) + aside(x) : "<b style='font-size:20px'>Your first month, " + monName(x.m) + "</b>") + "<button class='btn line wide' data-m='" + x.m + "' style='margin-top:12px'>Edit numbers</button></div>";
   } else { var t = todayKey().slice(0, 7); lcdNav(t, [], go, null, ""); $("bars").innerHTML = dueChip(); monKnob(t, [], go, "Turns once there are two months", function () {}); }
-  $("months").innerHTML = h + growSection(); var gc = compare("investments"); if (gc) { also(gc); growChartOn(gc); } gc = versus(); if (gc) growChartOn(gc);
+  $("months").innerHTML = h + growSection(); var gc = compare("investments"); if (gc) { also(gc); growChartOn(gc); } gc = versus(); if (gc) growChartOn(gc); replay();
 }
 /* Growth over time: a small line beside the big number, from the first month to the last, with a dot on the month the display shows (it moves along while the knob turns). A tap opens it large */
 function spark(s, at) {
@@ -1651,7 +1654,7 @@ function openGrow() {
   }, at = function (e) { var b = $("ovSvg").getBoundingClientRect(); show(Math.max(0, Math.min(n, Math.round((e.clientX - b.left) / b.width * n)))); };
   $("ovSvg").addEventListener("pointermove", at); $("ovSvg").addEventListener("pointerdown", at); show(n);
 }
-$("side").addEventListener("click", function (e) { if (e.target.closest("#spark")) { growPot = ""; openGrow(); } });
+$("side").addEventListener("click", function (e) { if (e.target.closest("#spark")) { growPot = ""; openGrow(); play("grow"); } });
 dlg.addEventListener("click", function (e) { var b = e.target.closest("[data-growpot]"); if (!b) return; growPot = growPot === b.dataset.growpot ? "" : b.dataset.growpot; openGrow(); b = dlg.querySelector("[data-growpot='" + growPot + "']"); if (b) b.focus({ preventScroll: true }); });
 /* how much of a pot's change was put in, the rest is the market. Moving money to investments also lowers the bank, so the total counts it once */
 function inOut(x, id) { return x.paid[id] ? ": " + fmt(x.paid[id]) + (id === "pension" ? " paid in, " : " moved in, ") + chg(x.d[id] - x.paid[id]) + " market" : ""; }
@@ -1746,7 +1749,7 @@ function renderCal() {
   $("calen").innerHTML = dayP === "spent" ? h : "";
   var in3 = " in " + MN[p[1] - 1].slice(0, 3), kept = f ? f.i - f.e : 0, bl = billsOf(m), anyB = bills().on.length || bills().off.length || bills().maybe.length;
   $("dayKeys").innerHTML = key("spent", "Spent" + in3, f ? selD ? fmt(f.e) : "Where it went" : null, "out") + key("earned", "Earned" + in3, f ? fmt(f.i) : null, "in") + key("kept", kept < 0 ? "Overspent" : "Kept" + in3, f ? fmt(Math.abs(kept)) : null, "wallet") + key("bills", "Bills" + in3, anyB ? bl.length ? billsSum(bl) : "None" : null, "again");
-  $("dayKeys").querySelectorAll("button").forEach(function (b) { var on = b.dataset.key === dayP; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+  $("dayKeys").querySelectorAll("button").forEach(function (b) { var on = b.dataset.key === dayP; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }); replay();
 }
 /* Spending shows one part at a time, chosen by its key, like Work: what you spent (with the day on the display), what you earned, what you kept (how the month went) and your bills */
 var dayP = "spent";
@@ -3547,12 +3550,12 @@ function putBack(id, was) { if (was) put("shifts", was); else delMany("shifts", 
 function saveShift(doc, msg) {
   var was = shiftOf(doc.id); was = was && clean(was); put("shifts", doc); toast(msg, function () { putBack(doc.id, was); });
 }
-function checkIn() { var t = todayKey(), o = clean(shiftOf(t) || { id: t }), n = nowT(); delete o.x; o.s = (o.s || []).concat([{ a: n }]); slipM = ""; slipP = "look"; saveShift(o, "Checked in at " + n); }
+function checkIn() { var t = todayKey(), o = clean(shiftOf(t) || { id: t }), n = nowT(); delete o.x; o.s = (o.s || []).concat([{ a: n }]); slipM = ""; slipP = "look"; saveShift(o, "Checked in at " + n); stampIn("In", n); }
 function checkOut() {
   var on = openShift(); if (!on) return; if (on.min < 1) { openDay(on.o.id); return; } var o = clean(on.o), n = nowT(); o.s[o.s.length - 1].b = n;
   /* the guess of this moment, to compare with the payslip when it comes */
   var was = shifts, m = payM(o.id); if (m < homeSlip()) m = homeSlip(); shifts = was.filter(function (q) { return q.id !== o.id; }).concat([o]); var e = estimate(m), z = madeOn(o.id); shifts = was; if (e.base) o.g = { m: m, v: Math.round(e.all) };
-  slipM = ""; slipP = "look"; saveShift(o, "Checked out at " + n + ". " + hm(z.x.h) + (z.all >= 1 ? ", about " + fmt(z.all) + " before tax" : ""));
+  slipM = ""; slipP = "look"; saveShift(o, "Checked out at " + n + ". " + hm(z.x.h) + (z.all >= 1 ? ", about " + fmt(z.all) + " before tax" : "")); stampIn("Out", n);
 }
 $("mach").addEventListener("click", function (e) {
   var b = e.target.closest("[data-punch]"); if (!b || Date.now() - punched < 1500) return; /* a double tap doesn't check in and out */
@@ -4171,9 +4174,52 @@ function newer(reg) {
   document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - last > 6e4) ask(); }); setInterval(function () { if (!document.hidden) ask(); }, 9e5);
 }
 
+/* ---------- Animations ----------
+   Ten small ones, all of them short and once. The rules: the knob is never animated and nothing on the display moves because of it; nothing waits for them (the numbers and buttons are there from the start, what lies on top lets taps through); only elements inside a part move, never the layout; none when the phone asks for less motion.
+   play(name) runs one of FX. A tab can be drawn again in the middle of one, when the account answers for example: replay() then goes on at the same moment on the new elements */
+var calm = matchMedia("(prefers-reduced-motion:reduce)"), fxAt = {}, OUT = "cubic-bezier(.2,.8,.3,1)";
+function ani(el, k, o, t) { if (!el || !el.animate || el.getAnimations && el.getAnimations().length) return; var a = el.animate(k, Object.assign({ fill: "backwards", easing: OUT }, o)); if (t) a.currentTime = t; }
+function each(q, f) { document.querySelectorAll(q).forEach(f); }
+var FX = {
+  /* 1. the display switches on: every segment lights up for a moment */
+  on: [700, function (t) { each("#digits .gst", function (e) { ani(e, [{ opacity: .07 }, { opacity: .85, offset: .25 }, { opacity: .85, offset: .55 }, { opacity: .07 }], { duration: 650, easing: "linear" }, t); }); }],
+  /* 2. the digits click into place, one after another */
+  digits: [600, function (t) { each("#digits .dg", function (e, i) { ani(e, [{ transform: "translateY(-16px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 190, delay: i * 38 }, t); }); }],
+  /* 3. the months stack up block by block */
+  bars: [900, function (t) { each("#bars .yb i", function (e, i) { ani(e, [{ clipPath: e.className === "down" ? "inset(0 0 100% 0)" : "inset(100% 0 0 0)" }, { clipPath: "inset(0)" }], { duration: 380, delay: i * 35, easing: "steps(6)" }, t); }); }],
+  /* 4. the growth line draws itself, small and large */
+  spark: [1000, function (t) { var q = function (c) { return $("side").querySelector(c); }; ani(q(".sl"), [{ strokeDasharray: "1 1", strokeDashoffset: 1 }, { strokeDasharray: "1 1", strokeDashoffset: 0 }], { duration: 750, easing: "ease-in-out" }, t); ani(q(".sa"), [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 450 }, t); ani(q("circle"), [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 700 }, t); }],
+  grow: [900, function (t) { each("#ovSvg polygon", function (e) { ani(e, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }], { duration: 800, easing: "ease-in-out" }, t); }); ani($("ovDot"), [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 700 }, t); }],
+  /* 5. what changed fills up in blocks */
+  rows: [900, function (t) { each("#monCard .wb i", function (e, i) { ani(e, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }], { duration: 480, delay: i * 90, easing: "steps(14)" }, t); }); }],
+  /* 6. the days of the calendar light up in a wave */
+  days: [700, function (t) { each("#calBox .cd", function (e, i) { ani(e, [{ opacity: .1, transform: "scale(.82)" }, { opacity: 1, transform: "none" }], { duration: 220, delay: (i % 7 + Math.floor(i / 7)) * 32 }, t); }); }],
+  /* 7. the machine turns around: Settings is its back */
+  flip: [450, function (t) { var a = view === "settings" ? 80 : -80, k = [{ transform: "perspective(1100px) rotateY(" + a + "deg)", opacity: .3 }, { transform: "perspective(1100px) rotateY(0deg)", opacity: 1 }]; ani($("mach").querySelector(".disp"), k, { duration: 400 }, t); if (view === "settings") ani($("view-settings"), k, { duration: 400 }, t); }]
+};
+function play() { if (calm.matches || turn) return; [].forEach.call(arguments, function (n) { if (n === "blinds") { blinds(); return; } fxAt[n] = performance.now(); FX[n][1](0); }); }
+function replay() { if (calm.matches || turn) return; Object.keys(fxAt).forEach(function (n) { var t = performance.now() - fxAt[n]; if (t < FX[n][0]) FX[n][1](t); else delete fxAt[n]; }); }
+/* something on top for a moment. It lets every tap through and takes itself away */
+function over(box, cls, html, ms) { if (calm.matches || !box.animate) return null; var o = document.createElement("div"); o.className = "fx " + cls; o.setAttribute("aria-hidden", "true"); o.innerHTML = html; box.appendChild(o); setTimeout(function () { o.remove(); }, ms); return o; }
+/* 8. hiding or showing the amounts opens blinds over the number */
+function blinds() { var L = $("lcd").querySelector(".lmain"), o = over($("mach").querySelector(".disp"), "blinds", "<i></i><i></i><i></i><i></i><i></i><i></i>", 420); if (!o) return; o.style.cssText = "top:" + L.offsetTop + "px;height:" + L.offsetHeight + "px"; o.childNodes.forEach(function (e, i) { ani(e, [{ transform: "scaleY(1)" }, { transform: "scaleY(0)" }], { duration: 230, delay: 30 + i * 28, fill: "both", easing: "ease-in" }); }); }
+/* 9. checking in or out stamps a time card */
+function stampIn(w, time) {
+  var o = over($("mach").querySelector(".disp"), "tcard", "<b>Time card</b><u></u><u></u><u></u><em>" + w + " " + esc(time) + "</em>", 1500), p = $("punch"); if (!o || !p) return; o.style.top = Math.max(8, p.offsetTop - 118) + "px";
+  ani(o, [{ transform: "translateY(-50px) rotate(-5deg)", opacity: 0 }, { transform: "rotate(-3deg)", opacity: 1, offset: .16 }, { transform: "rotate(-3deg)", opacity: 1, offset: .8 }, { transform: "translateY(70px) scale(.9)", opacity: 0 }], { duration: 1450, fill: "both", easing: "linear" }); ani(o.querySelector("em"), [{ transform: "rotate(-9deg) scale(2.4)", opacity: 0 }, { transform: "rotate(-9deg)", opacity: 1 }], { duration: 170, delay: 380, easing: "ease-in" });
+}
+/* 10. a saved number drops into the machine as a coin */
+function coinIn() { setTimeout(function () {
+  var o = over(dlg.open ? dlg : document.body, "coin", "<s></s><i><b>₪</b></i>", 1150); if (!o) return; var i = o.querySelector("i");
+  ani(o.querySelector("s"), [{ transform: "scaleX(0)" }, { transform: "scaleX(1)", offset: .2 }, { transform: "scaleX(1)", offset: .8 }, { transform: "scaleX(0)" }], { duration: 1100, fill: "both", easing: "linear" });
+  ani(i, [{ transform: "translateY(-170px)", opacity: 0 }, { transform: "translateY(-185px)", opacity: 1, offset: .2, easing: "ease-in" }, { transform: "translateY(0)", opacity: 1, offset: .75 }, { transform: "translateY(64px)", opacity: 1 }], { duration: 1000, fill: "both", easing: "linear" }); ani(i.firstChild, [{ transform: "rotateY(0deg)" }, { transform: "rotateY(720deg)" }], { duration: 760, easing: "ease-out" });
+}, 0); }
+/* switched on again after a while away */
+var awayAt = 0; document.addEventListener("visibilitychange", function () { if (document.hidden) awayAt = Date.now(); else if (awayAt && Date.now() - awayAt > 6e5 && view !== "settings") play("on", "digits"); });
+
 /* ---------- Start ---------- */
 (function start() {
-  backToPlace(); paintTheme();
+  backToPlace(); paintTheme(); play("on");
   try { if (sessionStorage.getItem("gb-signedout")) { sessionStorage.removeItem("gb-signedout"); toast("Signed out. Your numbers are safe in your account."); } } catch (e) {}
   startSync(); takeShared();
   if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").then(newer).catch(function () {});
