@@ -2179,13 +2179,14 @@ function pct(x) { return (Math.round(x * 1000) / 10) + "%"; }
 function checkSlip(m) {
   var v = slipOf(m).v, out = [], has = function () { return Array.prototype.every.call(arguments, function (k) { return v[k] != null; }); };
   var add = function (id, s, t, d, g) { var z = /data-w='(-?[\d.]+)'/.exec(g || ""); out.push({ id: id, s: s, t: t, d: d, g: g || "", w: z ? +z[1] : 0 }); }, miss = function (ks) { return "Needs " + ks.filter(function (k) { return v[k] == null; }).map(function (k) { return SLIPF.filter(function (f) { return f[0] === k; })[0][1].toLowerCase(); }).join(" and ") + "."; };
-  var tr = ruleOf(TAX, m), nr = ruleOf(NI, m), late = "Goldbox doesn't have the official rates for " + monName(m, true) + ".", x, d;
+  var tr = ruleOf(TAX, m), nr = ruleOf(NI, m), late = "Goldbox doesn't have the official rates for " + monName(m, true) + ".", x, d, twin;
   /* the payslip's own sum */
   x = v.gross - ["tax", "ni", "health", "penE", "studyE", "other"].reduce(function (a, k) { return a + (v[k] || 0); }, 0); d = v.net - x;
   /* missing hours, sick days and the recreation pay reduction may be a minus inside total pay, or taken off after it. Counted once */
   if (Math.abs(d) > 1.5) ["lack", "sickCut", "recCut"].reduce(function (a, k) { return a.concat(a.map(function (n) { return n + (v[k] || 0); })); }, [0]).some(function (n) { if (!n || Math.abs(d + n) > 1.5) return false; x -= n; d = v.net - x; return true; });
   if (!has("tax", "ni", "health")) add("sum", "skip", "The payslip adds up", miss(["tax", "ni", "health"]));
   else if (Math.abs(d) <= 1.5) add("sum", "ok", "The payslip adds up", "Total pay minus everything taken off is what you were paid.");
+  else if (twin = ["penE", "penR", "sev", "studyE", "studyR", "tax", "ni", "health", "lack", "sickCut", "recCut", "travel", "phone"].filter(function (k) { return v[k] && Math.abs(v[k] - Math.abs(d)) <= 1.5; })[0]) add("sum", "look", "The payslip doesn't add up", "The difference is " + fmt(Math.abs(d)) + ", the same as " + SLIPF.filter(function (f) { return f[0] === twin; })[0][1] + ". So that number was probably read wrong or counted twice, and it isn't pay you lost. Compare it with the payslip under Edit numbers.");
   else add("sum", "look", "The payslip doesn't add up", "Total pay minus what was taken off gives " + fmt(x) + ", but " + fmt(v.net) + " was paid. " + (d < 0 ? "There may be another deduction of " + fmt(-d) + "." : "A deduction may be typed twice, or " + fmt(d) + " of pay is missing above."), side(d, m, 1));
   /* National Insurance and health */
   [["ni", "National Insurance", "ni"], ["health", "Health tax", "he"]].forEach(function (k) {
@@ -2331,7 +2332,7 @@ function findBig() {
       if (sure(x)) { if (Math.abs(x.w) > BIG) (x.w < 0 ? out.bad : out.good).push(q); else if (x.w < 0) small.push(q); return; }
       if (x.w < 0 && !(x.id === "tax" && evened()) && !(x.id === "in" && S.sum !== "ok")) { q.why = doubt(x); maybe.push(q); }
     });
-    if (a) askWork(a, otRules()).forEach(function (q) { var w = q.g * wageOf(m); if (w < -.5) maybe.push({ m: m, id: "ask", t: q.t, w: w, why: doubt({ id: "ask" }) }); });
+    if (a) asksOf(m).forEach(function (q) { var w = q.g * wageOf(m); if (w < -.5) maybe.push({ m: m, id: "ask", t: q.t, w: w, why: doubt({ id: "ask" }) }); });
     var total = function (l) { return l.reduce(function (t, q) { return t + q.w; }, 0); };
     if (total(small) < -BIG) out.bad.push({ m: m, id: small[0].id, t: small.map(function (q) { return q.t + " (" + fmt(-q.w) + ")"; }).join("; "), w: total(small) });
     else if (total(small) + total(maybe) < -BIG) out.maybe.push({ m: m, w: total(small) + total(maybe), l: small.concat(maybe).sort(function (x, y) { return x.w - y.w; }) });
@@ -2370,12 +2371,14 @@ function otPane() {
   return pane("otm", "<div class='card'><p><b id='otSum'>" + otSum(l) + "</b></p><button class='btn wide' data-otall style='margin-top:14px'>Copy every month's overtime for Claude</button><p class='s mute' style='margin-top:8px'>Hours only, without your name, your work or amounts of money.</p>" + G.map(function (g) { var k = l.filter(function (q) { return q.s === g[0]; }); return k.length ? "<h3 class='gh'>" + g[1] + "</h3>" + k.map(function (q) { return q.s === "look" ? "<button class='row ln' style='width:100%;text-align:left' data-otmon='" + q.m + "'><span><b>" + monName(q.m, true) + "</b><br><span class='s mute'>" + q.why + "</span></span><i class='go'>" + ARR(1) + "</i></button>" : line(monName(q.m, true), "", q.s === "skip" ? q.why : ""); }).join("") : ""; }).join("") + "</div>" + lateCard());
 }
 /* every payslip together: what is against the owner, or with fav what is in their favor */
+/* what an amount is made of: each kind once, with its own amount */
+function madeOf(l) { var o = {}; l.forEach(function (q) { var t = q.id === "ask" ? "Questions about your hours" : CKN[q.id] || "Money owed"; o[t] = (o[t] || 0) + q.w; }); return Object.keys(o).map(function (t) { return t + " " + fmt(-o[t]); }).join(", "); }
 function bigCard(b, fav) {
   if (!b.n) return ""; var sum = function (l) { return fmt(Math.abs(l.reduce(function (t, x) { return t + x.w; }, 0))); };
   var rows = function (l, c) { return l.map(function (x) { return "<button class='row ln' style='width:100%;min-height:58px;text-align:left' data-big='" + x.m + "' data-for='" + esc(x.id) + "'><span><b>" + monName(x.m, true) + "</b><br><span class='s'>" + x.t + "</span></span><b class='" + c + "' style='white-space:nowrap'>" + fmt(Math.abs(x.w)) + "</b></button>"; }).join(""); };
   if (fav) return b.good.length ? "<div class='card'><b>In all your payslips</b><p class='s mute'>Work may ask for this back.</p>" + rows(b.good, "up") + "</div>" : "";
   return "<div class='card' id='big' data-n='" + b.bad.length + "' style='padding:16px" + (b.bad.length || b.maybe.length ? ";border:2px solid var(--coralT)" : "") + "'>" + (b.bad.length ? "<h2 class='st down' style='font-weight:900'>" + count(b.bad.length, "mistake") + " over " + BIG + " ₪ against you</h2><p class='mute' style='margin:4px 0 8px'>About " + sum(b.bad) + " in all, over every payslip you saved. Ask at work.</p>" + rows(b.bad, "down") : b.maybe.length ? "" : "<p><b>No mistakes over " + BIG + " ₪ against you</b></p><p class='s mute'>In " + (b.n === 1 ? "the 1 payslip" : "all " + b.n + " payslips") + " you saved" + (b.open.length ? ", as far as could be checked" : "") + ".</p>") +
-    (b.maybe.length ? "<h2 class='st' style='font-weight:900" + (b.bad.length ? ";margin-top:16px" : "") + "'>" + count(b.maybe.length, "month") + " with more than " + BIG + " ₪ that may be against you</h2><p class='mute' style='margin:4px 0 8px'>Not sure enough to call a mistake. Tap a month to see why.</p>" + b.maybe.map(function (o) { return "<button class='lk' data-may='" + o.m + "' data-big='" + o.m + "' data-for='" + esc((o.l.filter(function (q) { return q.id !== "ask"; })[0] || { id: "ask" }).id) + "'><span>" + monName(o.m, true) + "<small class='mute'>" + o.l.map(function (q) { return q.id === "ask" ? "Questions about your hours" : CKN[q.id] || "Money owed"; }).filter(function (t, i, l) { return l.indexOf(t) === i; }).join(", ") + "</small></span><b class='down' style='white-space:nowrap'>" + fmt(-o.w) + "</b><i class='go'>" + ARR(1) + "</i></button>"; }).join("") : "") +
+    (b.maybe.length ? "<h2 class='st' style='font-weight:900" + (b.bad.length ? ";margin-top:16px" : "") + "'>" + count(b.maybe.length, "month") + " with more than " + BIG + " ₪ that may be against you</h2><p class='mute' style='margin:4px 0 8px'>Not sure enough to call a mistake. Tap a month to see why.</p>" + b.maybe.map(function (o) { return "<button class='lk' data-may='" + o.m + "' data-big='" + o.m + "' data-for='" + esc((o.l.filter(function (q) { return q.id !== "ask"; })[0] || { id: "ask" }).id) + "'><span>" + monName(o.m, true) + "<small class='mute'>" + madeOf(o.l) + "</small></span><b class='down' style='white-space:nowrap'>" + fmt(-o.w) + "</b><i class='go'>" + ARR(1) + "</i></button>"; }).join("") : "") +
     "</div>";
 }
 /* the months to turn through: since the oldest one saved, or January of last year. far = every month a file may be about, for reading and choosing */
@@ -3192,31 +3195,32 @@ function sickDay(x) { return !x.a && !x.p && /מחלה/.test(x.x || ""); }
 /* sick days of a month, from the attendance reports. A weekend between two of them may count as days of the illness or not, and may even start the count again, so what was lost is a range, in days of pay.
    {n days, all with the weekends between them, lo, hi, miss? the month whose report is needed to know how long the first ones had lasted} */
 function sickOf(m) {
-  var a = attOf(m), by = {}, o = { n: 0, all: 0, lo: 0, hi: 0, l: [] }; if (!a) return null; att.forEach(function (q) { mend(q).days.forEach(function (x) { by[x.d] = x; }); });
+  var a = attOf(m), by = {}, o = { n: 0, all: 0, lo: 0, hi: 0, cLo: 0, cHi: 0, l: [] }; if (!a) return null; att.forEach(function (q) { mend(q).days.forEach(function (x) { by[x.d] = x; }); });
   var off = function (d) { return dow(d) > 4 && !(by[d] && (by[d].a || by[d].p)); };
   a.days.filter(sickDay).sort(function (x, y) { return x.d < y.d ? -1 : 1; }).forEach(function (x) {
     var d = x.d, marks = 1, days = 1, week = 1, split = false, gap = 0, seen = a.days.some(function (y) { return y.d < d; });
     for (;;) { d = dayAdd(d, -1); if (by[d] && sickDay(by[d])) { marks++; days += gap + 1; if (gap) split = true; if (!split) week++; if (d < x.d && o.l.length && d === o.l[o.l.length - 1]) o.all += gap; gap = 0; continue; } if (off(d)) { gap++; continue; } break; }
     if (payMonth(d) !== m && !attOf(payMonth(d))) o.miss = payMonth(d);
-    o.n++; o.all++; o.l.push(x.d); if (dow(x.d) > 4) return; /* not a workday, so no pay is lost */
-    var lost = [marks, days, week].map(function (n) { return 1 - sickPct(n) / 100; }); o.lo += Math.min.apply(null, lost); o.hi += Math.max.apply(null, lost);
+    o.n++; o.all++; o.l.push(x.d);
+    var lost = [marks, days, week].map(function (n) { return 1 - sickPct(n) / 100; }); o.cLo += Math.min.apply(null, lost); o.cHi += Math.max.apply(null, lost); /* work that counts a day as 1/30 of the month counts every day of the week */
+    if (dow(x.d) > 4) return; /* else a day that isn't a workday costs nothing */ o.lo += Math.min.apply(null, lost); o.hi += Math.max.apply(null, lost);
   }); return o;
 }
 /* pay taken for sick days against the rule, and the days taken from the balance. A day's pay is 9 hours at base salary over 182, or base salary over the workdays, of this month or on average: payroll programs differ */
 function checkSickPay(m, v, add) {
-  var o = sickOf(m), took = v.sickCut ? v.sickCut - (v.sickPay || 0) : 0; if (!v.sickCut && !v.sickUsed && !(o && o.n)) return;
+  var o = sickOf(m), third = v.base ? v.base / 30 : 0, found = !third || !(o && o.n) ? 0 : linesOf(slipOf(m), "lines").reduce(function (t, q) { return t + (q.v < 0 && q.v !== -v.lack && q.v !== -v.recCut && [1, .5].some(function (k) { return Math.abs(-q.v - third * k) <= 1; }) ? -q.v : 0); }, 0), cutS = !v.sickCut || found > v.sickCut && found <= o.cHi * third + 2 ? found : v.sickCut, took = cutS ? cutS - (v.sickPay || 0) : 0; if (!v.sickCut && !v.sickUsed && !(o && o.n)) return;
   if (!o) { add("skpay", "skip", "Pay for sick days", "Add the attendance report from " + span(m) + "."); return; }
   var r = otRules(), rule = "Your rule pays " + [1, 2, 3, 4].map(function (n) { return sickPct(n) + "%"; }).join(", ") + " for the first four sick days in a row, and the same as the fourth after that.", had = "Your attendance has " + (o.n ? count(o.n, "sick day") : "no sick days") + ". ", bw = v.base ? v.base / 182 / (v.job > 0 && v.job <= 100 ? v.job / 100 : 1) : 0;
   if (v.sickUsed != null && (o.n || v.sickUsed > 0)) {
     var hi = Math.max(o.n, o.all), g = v.sickUsed > hi ? hi - v.sickUsed : v.sickUsed < o.n ? o.n - v.sickUsed : 0, txt = had + "The payslip took " + days(v.sickUsed) + " from your balance. Every sick day counts there, the unpaid first one too.";
     if (Math.abs(g) < .05) add("skday", "ok", "Sick days used are right", txt); else add("skday", "look", g < 0 ? "More sick days were used than you were sick" : "Fewer sick days were used than you were sick", txt, sideD(g, "sick leave"));
   }
-  if (!v.sickCut && !o.n) return;
+  if (!cutS && !o.n) return;
   if (o.miss) return add("skpay", "skip", "Pay for sick days", "The first sick day here may continue an illness from before. Add the attendance report from " + span(o.miss) + " to know.");
   if (!bw) return add("skpay", "skip", "Pay for sick days", "Needs base salary.");
-  var wd = dayRange(m + "-01", monEnd(m)).filter(weekday).length, day = [bw * r.vd, v.base / wd, v.base / 21.67], lo = o.lo * Math.min.apply(null, day), top = o.hi * Math.max.apply(null, day), should = top - lo < 1 ? fmt(top) : "between " + fmt(lo) + " and " + fmt(top);
-  if (!v.sickCut) { if (top > 1) add("skpay", "skip", "Pay for sick days", had + rule + " So " + should + " should have been taken, but the payslip has no number for it here. Add the payslip again, or type it under Edit numbers."); return; }
-  var say = had + rule + " That takes " + (top < 1 ? "nothing" : should) + ", depending on how work counts a day's pay" + (o.hi - o.lo > .01 ? " and a weekend inside an illness" : "") + ". The payslip took " + fmt(took) + (v.sickPay ? ", after the sick pay it added" : "") + ".", tol = 2 + top * .01;
+  var wd = dayRange(m + "-01", monEnd(m)).filter(weekday).length, day = [bw * r.vd, v.base / wd, v.base / 21.67], lo = Math.min(o.cLo * third, o.lo * Math.min.apply(null, day)), top = Math.max(o.cHi * third, o.hi * Math.max.apply(null, day)), should = top - lo < 1 ? fmt(top) : "between " + fmt(lo) + " and " + fmt(top);
+  if (!cutS) { if (top > 1) add("skpay", "skip", "Pay for sick days", had + rule + " So " + should + " should have been taken, but the payslip has no number for it here. Add the payslip again, or type it under Edit numbers."); return; }
+  var say = had + rule + " That takes " + (top < 1 ? "nothing" : should) + ", depending on how work counts a day's pay" + (o.hi - o.lo > .01 ? " and a weekend inside an illness" : "") + ". The payslip took " + fmt(took) + (v.sickPay ? ", after the sick pay it added" : "") + "." + (cutS === found && found ? " That is a line in its list of payments that fits a sick day, counted as 1/30 of base salary." : ""), tol = 2 + top * .01;
   if (took > top + tol) add("skpay", "look", "More was taken for sick days than your rule gives", say, side(top - took, m, 1));
   else if (took < lo - tol) add("skpay", "look", "Less was taken for sick days than your rule gives", say, side(lo - took, m, 1));
   else add("skpay", "ok", "Pay taken for sick days fits your rule", say);
@@ -3328,6 +3332,12 @@ function lost(x, r) { return x.p != null && !(fillOf(x, r) && x.h < (dow(x.d) ==
 function unfair(x, r) { return lost(x, r) ? Math.max(0, x.p - x.h - Math.max(0, lateOf(x) - r.gr) / 60) : 0; }
 /* what the reports leave open: [{t, g for (+) or against (-) the owner in hours of pay, or 0 when neither}]. Nothing here says that anyone made a mistake */
 /* Shabbat is 150% for every hour, however long the shift: the owner's rule, so nothing asks for more */
+function asksOf(m) {
+  var a = attOf(m), s = slipOf(m), r = otRules(), l = askWork(a, r), neg = l.reduce(function (t, q) { return t + Math.min(0, q.g); }, 0); if (!neg || !s || !hasOt(s.v)) return l;
+  /* the salary is monthly, so hours only cost money when the payslip has less overtime than the rules give for all the time at work. Never more than what is short */
+  var v = s.v, o = a.days.filter(function (x) { return x.a; }).reduce(function (t, x) { var q = dayOt(Object.assign({}, x, { h: x.h + unfair(x, r) }), r, x.q2 || specOf(x.d)); return [t[0] + q[0], t[1] + q[1] + q[2]]; }, [0, 0]);
+  var short = Math.max(0, 1.25 * o[0] + 1.5 * o[1] - 1.25 * (v.h125 || 0) - 1.5 * ((v.h150 || 0) + (v.h150s || 0))), f = short < .1 ? 0 : Math.min(1, short / -neg); l.forEach(function (q) { if (q.g < 0) q.g *= f; }); return l;
+}
 function askWork(a, r) {
   var q = [], ask = function (t, g) { q.push({ t: t, g: g || 0 }); }, sum = function (l, f) { return l.reduce(function (t, x) { return t + f(x); }, 0); }, day = function (l) { return dayText(l[0].d) + (l.length > 1 ? " and " + count(l.length - 1, "more day") : ""); }, D = a.days.filter(function (x) { return x.a; });
   var off = offDays(a, r).map(function (y) { return y.x; }), good = off.filter(function (x) { return gainOf(x, r) > .025; }), poor = off.filter(function (x) { return gainOf(x, r) <= .025; }), G = function (x) { return gainOf(x, r); };
@@ -3337,7 +3347,9 @@ function askWork(a, r) {
   var bare6 = poor.filter(function (x) { return dow(x.d) === 5 && sixth(x.d); }); poor = poor.filter(function (x) { return bare6.indexOf(x) < 0; });
   if (bare6.length) ask("I worked on Friday " + day(bare6) + " with no free day that week, and it wasn't paid as a 6th day. Why?", sum(bare6, G));
   var lt = lateSum(a, r); if (a.un === 0 && lt.cost) ask("Being late cost nothing in this report, though " + hm(lt.cost / 60) + " went past the free " + r.gr + " minutes. It lists no unpaid hours.", lt.cost / 60);
-  var fh = a.days.reduce(function (t, x) { return t + fillOf(x, r); }, 0); if (a.std != null && a.fill != null) { if (Math.abs(topUp(a) - a.fill) > .1) ask("The report fills up the month by " + hm(a.fill) + ". Up to its standard of " + hm(a.std) + ", " + hm(topUp(a)) + " are missing. Why is it different?", a.fill - topUp(a)); }
+  var fh = a.days.reduce(function (t, x) { return t + fillOf(x, r); }, 0); if (a.std != null && a.fill != null) { var gap = topUp(a) - a.fill, sickH = a.days.filter(sickDay).reduce(function (t, x) { return t + Math.max(0, fullDay(x, r) - (x.h || 0)); }, 0), known = (a.un || 0) + sickH;
+    /* hours the report calls unpaid, and sick days it gives no hours, are rightly not filled up. Filling up only completes the hours, the monthly pay is the same, so this is never an amount for or against */
+    if (gap < -1 || gap > known + 1) ask("The report fills up the month by " + hm(a.fill) + ". Up to its standard of " + hm(a.std) + ", " + hm(topUp(a)) + " are missing" + (known > .1 ? ", of which " + hm(known) + " are unpaid hours or sick days" : "") + ". What happened to the rest?"); }
   else if (a.fill != null && r.fill && Math.abs(fh - a.fill) > .1) ask("The report fills up short days by " + hm(a.fill) + ", and by my rules it should be " + hm(fh) + "." + " Which one counts for my pay?");
   if (poor.length) ask("Why was the overtime on " + day(poor) + " split differently from the usual rule?", sum(poor, G));
   var U = function (x) { return -unfair(x, r); }, bite = D.filter(function (x) { return lateOf(x) > r.gr && lost(x, r); }); bite.slice(0, 3).forEach(function (x) { ask("On " + dayText(x.d) + " I came about " + lateOf(x) + " minutes late, and " + hm(x.p - x.h) + " less than the clock shows was counted. If only the time after the first " + r.gr + " minutes counts, why?", U(x)); });
@@ -3796,7 +3808,7 @@ function rulesForm() {
 }
 /* what the attendance report leaves open, for Checks: {n questions for work, h}, or null */
 function workAsks(m) {
-  var a = attOf(m), r = otRules(), s = slipOf(m); if (!a) return null; var ask = askWork(a, r), own = a.days.some(function (x) { return x.q; }), fits = (own ? offDays(a, r).some(function (y) { return gainOf(y.x, r) <= .025; }) : s && hasOt(s.v) && !fitsSlip(s.v, a, r)) ? otFits() : null;
+  var a = attOf(m), r = otRules(), s = slipOf(m); if (!a) return null; var ask = asksOf(m), own = a.days.some(function (x) { return x.q; }), fits = (own ? offDays(a, r).some(function (y) { return gainOf(y.x, r) <= .025; }) : s && hasOt(s.v) && !fitsSlip(s.v, a, r)) ? otFits() : null;
   var h = [["To ask at work", ask.filter(function (q) { return q.g <= 0; }), ""], ["In your favor", ask.filter(function (q) { return q.g > 0; }), "Raise these at work only if you want to."]].map(function (g) { return g[1].length ? "<h3 class='gh'>" + g[0] + "</h3>" + (g[2] ? "<p class='s mute'>" + g[2] + "</p>" : "") + "<ul class='nc' style='margin-top:0'>" + g[1].map(function (q) { var s = side(q.g, m); return "<li>" + q.t + (s ? "<br><span class='s'>" + s + "</span>" : "") + "</li>"; }).join("") + "</ul>" : ""; }).join("") +
       (ask.some(function (q) { return q.g; }) ? "<p class='s mute'>For overtime, only the extra 25% or 50% is counted. With a fixed monthly salary it can be more.</p>" : "") +
       (fits ? "<h3 class='gh'>Rules that would fit</h3>" + (fits.length ? "<p class='s mute'>Everything you added fits exactly with these. Ask at work which one is right.</p>" + fits.map(function (f, i) { return line(ruleText(f), "<button class='btn line' data-fit='" + i + "' style='height:44px'>Use</button>"); }).join("") : "<p class='s mute'>No simple rule explains the difference. Day by day can help you ask at work.</p>") : "") +
