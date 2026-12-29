@@ -161,6 +161,7 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .lmain{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;height:90px;padding-top:10px}
 #digits{min-width:0;flex:0 1 auto}#digits svg{display:block;width:100%;height:auto;fill:var(--ink)}
 #side{flex:none;text-align:right;font-size:14px;line-height:1.25;padding-bottom:12px;max-width:44%}#side:empty{display:none}#side b{display:flex;align-items:center;justify-content:flex-end;gap:5px;font-size:15px;overflow:hidden}
+#spark{display:block;width:84px;height:62px;margin:0 -2px -8px 0;padding:0}#spark svg{display:block;width:84px;height:54px;overflow:visible}#spark .sa{fill:var(--cell);stroke:none}#spark .sl{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}#spark circle{fill:#FF5A1F;stroke:var(--bg);stroke-width:2}#ovSvg{display:block;overflow:visible;width:100%;touch-action:pan-y;margin-top:10px}#ovSvg text{font:600 14px Barlow,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px}#ovAt>b{display:block;font-size:26px;font-weight:800}#ovAt>span{display:block;font-size:15px;line-height:1.35;min-height:41px}
 .gl{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lsub{display:flex;align-items:center;justify-content:space-between;gap:8px;height:44px;line-height:1.25}.lcd #kicker{color:var(--ink);font-size:16px;font-weight:500;margin:0}.lcd .moved{margin:0;min-height:38px;font-size:15px;line-height:1.3;gap:0}.lcd .moved .go svg{width:18px}.lcd .moved b,.lcd .moved span{font-weight:700}
 .now{height:44px;margin:-7px -8px -7px 0;padding:0 8px;font-weight:700;text-decoration:underline;text-underline-offset:3px;flex:none}
@@ -1610,29 +1611,37 @@ function renderMonths() {
   renderTop(x);
   if (x) {
     var y = x.m.slice(0, 4), ys = s.filter(function (q) { return q.m.slice(0, 4) === y; }), a = ys[0], e = ys[ys.length - 1], list = s.map(function (q) { return q.m; });
-    lcdNav(x.m, list, go, function () { go(""); }, x === z ? "" : "Latest"); monKnob(x.m, list, go, "Turn for another month", function (k) { head(fmt(s[list.indexOf(k)][lens]), "At the end of " + monName(k)); });
+    spark(s, list.indexOf(x.m)); lcdNav(x.m, list, go, function () { go(""); }, x === z ? "" : "Latest"); monKnob(x.m, list, go, "Turn for another month", function (k) { var i = list.indexOf(k); head(fmt(s[i][lens]), "At the end of " + monName(k)); spark(s, i); });
     $("bars").innerHTML = "<div class='row'><p class='s'>" + (e.d ? "In " + y + ": " + diff(e.all - (a.d ? a.all - a.dAll : a.all)) + (a.d ? "" : " since " + monName(a.m).split(" ")[0]) : "What you started with") + "</p>" + dueChip() + "</div>" + yearBars(ys, y, x.m);
     h += "<div class='card' id='monCard'>" + (x.d ? "<b style='font-size:20px'>What changed in " + monName(x.m) + "</b>" + stepRows(x) + aside(x) : "<b style='font-size:20px'>Your first month, " + monName(x.m) + "</b>") + "<button class='btn line wide' data-m='" + x.m + "' style='margin-top:12px'>Edit numbers</button></div>";
   } else { var t = todayKey().slice(0, 7); lcdNav(t, [], go, null, ""); $("bars").innerHTML = dueChip(); monKnob(t, [], go, "Turns once there are two months", function () {}); }
-  $("months").innerHTML = h + growSection() + growthChart(s); var gc = compare("investments"); if (gc) { also(gc); growChartOn(gc); } gc = versus(); if (gc) growChartOn(gc);
+  $("months").innerHTML = h + growSection(); var gc = compare("investments"); if (gc) { also(gc); growChartOn(gc); } gc = versus(); if (gc) growChartOn(gc);
 }
-/* the total over time, split by pot. A small pot is a thin strip there, true to its share, so tapping its name shows it alone on its own scale, from 0 */
+/* Growth over time: a small line beside the big number, from the first month to the last, with a dot on the month the display shows (it moves along while the knob turns). A tap opens it large */
+function spark(s, at) {
+  if (s.length < 2) return; var v = s.map(function (x) { return hidden ? 1 : x[lens]; }), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), X1 = function (i) { return (4 + i * 76 / (s.length - 1)).toFixed(1); }, Y = function (i) { return (hi > lo ? 46 - (v[i] - lo) / (hi - lo) * 38 : 27).toFixed(1); };
+  var l = v.map(function (n, i) { return X1(i) + " " + Y(i); }).join("L");
+  $("side").innerHTML = "<button id='spark' aria-label='Growth over time, open the graph'><svg viewBox='0 0 84 54' aria-hidden='true'><path class='sa' d='M" + l + "V52H4Z'/><path class='sl' pathLength='1' d='M" + l + "'/><circle cx='" + X1(at) + "' cy='" + Y(at) + "' r='4'/></svg></button>";
+}
+/* the same, large: split by kind, each kind also alone on its own scale from 0, because a small one is only a thin strip among the others. A finger on it reads a month */
 var growPot = "";
-function growthChart(s) {
-  var l = s.slice(-36), h = "", one = growPot && potOf(growPot); if (l.length < 2) return ""; if (one) l = l.filter(function (x) { return x.has[growPot]; }); if (l.length < 2) { l = s.slice(-36); one = null; }
-  var val = function (x) { return one ? x.v[one.id] : x.all; }, a = l[0], z = l[l.length - 1];
-  var mx = Math.max.apply(null, l.map(val)) * 1.05 || 1, base = l.map(function () { return 0; }), X1 = function (i) { return (i * 390 / (l.length - 1)).toFixed(1); };
+function openGrow() {
+  var s = series(), l = s, h = "", one = growPot && potOf(growPot); if (l.length < 2) return; if (one) l = l.filter(function (x) { return x.has[growPot]; }); if (l.length < 2) { l = s; one = null; }
+  var val = function (x) { return one ? x.v[one.id] : x.all; }, a = l[0], z = l[l.length - 1], n = l.length - 1, mx = Math.max.apply(null, l.map(val)) || 1, st = Math.pow(10, Math.floor(Math.log10(mx)));
+  st = mx / st < 2 ? st / 2 : mx / st < 5 ? st : st * 2; var top = mx * 1.12, base = l.map(function () { return 0; }), X1 = function (i) { return (i * 350 / n).toFixed(1); }, Y = function (v) { return (240 - v / top * 236).toFixed(1); };
   (one ? [one.id] : ["pension", "investments", "bank", "crypto"]).forEach(function (p) {
-    var up = l.map(function (x, i) { return base[i] + x.v[p]; }), Y = function (v) { return (190 - v / mx * 186).toFixed(1); };
-    h += '<polygon fill="var(--' + p + ')" points="' + up.map(function (v, i) { return X1(i) + "," + Y(v); }).join(" ") + " " + base.map(function (v, i) { return X1(i) + "," + Y(v); }).reverse().join(" ") + '"/>'; base = up;
+    var up = l.map(function (x, i) { return base[i] + x.v[p]; }); h += '<polygon fill="var(--' + p + ')" points="' + up.map(function (v, i) { return X1(i) + "," + Y(v); }).join(" ") + " " + base.map(function (v, i) { return X1(i) + "," + Y(v); }).reverse().join(" ") + '"/>'; base = up;
   });
-  h = "<p style='padding-bottom:10px'>" + (one ? one.name + ", on its own scale" : "Everything, split by kind") + (!one && a.m >= monAdd(z.m.slice(0, 4) + "-01", -1) ? "" : ". " + diff(val(z) - val(a)) + " since " + monName(a.m, true)) + "</p><div style='margin:0 calc(var(--p) * -1)'>" + '<svg viewBox="0 0 390 190" preserveAspectRatio="none" style="display:block;width:100%;height:190px" role="img" aria-label="' + (one ? one.name + " by month" : "Your total by month, split by pot") + '">' + h + "</svg></div><div class='row s mute' style='padding:6px 0'><span>" + monName(a.m, true) + "</span><span>" + monName(z.m, true) + "</span></div>";
-  h += "<div class='gpk' role='group' aria-label='What to show'>" + [{ id: "", name: "Everything" }].concat(POTS).map(function (p) { return "<button data-growpot='" + p.id + "' aria-pressed='" + ((one ? one.id : "") === p.id) + "'>" + (p.id ? "<i style='background:var(--" + p.id + ")'></i>" : "") + p.name + "</button>"; }).join("") + "</div>";
-  return fold("chart", "<span>Growth over time</span>", h);
+  if (!hidden) for (var g = st; g <= mx; g += st) h += "<path d='M0 " + Y(g) + "H350' stroke='var(--ink)' opacity='.25'/><text x='3' y='" + (Y(g) - 5) + "'>" + fmt(g) + "</text>";
+  openDlg("<div class='row' style='align-items:flex-start'><h2>Growth over time</h2>" + X + "</div><div id='ovAt' aria-live='polite'></div><svg id='ovSvg' viewBox='0 0 350 240' role='img' aria-label='" + (one ? one.name + " by month" : "Your total by month, split by kind") + "'>" + h + "<g id='ovDot'></g></svg><div class='row s mute' style='padding:6px 0 10px'><span>" + monName(a.m, true) + "</span><span>" + monName(z.m, true) + "</span></div><div class='gpk' role='group' aria-label='What to show'>" + [{ id: "", name: "Everything" }].concat(POTS).map(function (p) { return "<button data-growpot='" + p.id + "' aria-pressed='" + ((one ? one.id : "") === p.id) + "'>" + (p.id ? "<i style='background:var(--" + p.id + ")'></i>" : "") + p.name + "</button>"; }).join("") + "</div>");
+  var show = function (i) {
+    var x = l[i], d = val(x) - val(a); $("ovAt").innerHTML = "<b>" + fmt(val(x)) + "</b><span>" + (one ? one.name + " in " : "") + monName(x.m, true) + (i ? ", " + diff(d) + " since " + monName(a.m, true) : ", the first month") + "</span>";
+    $("ovDot").innerHTML = "<path d='M" + X1(i) + " 0V240' stroke='var(--ink)' stroke-width='1.5'/><circle cx='" + X1(i) + "' cy='" + Y(val(x)) + "' r='5.5' fill='#FF5A1F' stroke='var(--card)' stroke-width='2'/>";
+  }, at = function (e) { var b = $("ovSvg").getBoundingClientRect(); show(Math.max(0, Math.min(n, Math.round((e.clientX - b.left) / b.width * n)))); };
+  $("ovSvg").addEventListener("pointermove", at); $("ovSvg").addEventListener("pointerdown", at); show(n);
 }
-$("months").addEventListener("click", function (e) {
-  var b = e.target.closest("[data-growpot]"); if (!b) return; growPot = growPot === b.dataset.growpot ? "" : b.dataset.growpot; renderMonths(); var n = $("months").querySelector("[data-growpot='" + growPot + "']"); if (n) n.focus({ preventScroll: true });
-});
+$("side").addEventListener("click", function (e) { if (e.target.closest("#spark")) { growPot = ""; openGrow(); } });
+dlg.addEventListener("click", function (e) { var b = e.target.closest("[data-growpot]"); if (!b) return; growPot = growPot === b.dataset.growpot ? "" : b.dataset.growpot; openGrow(); b = dlg.querySelector("[data-growpot='" + growPot + "']"); if (b) b.focus({ preventScroll: true }); });
 /* how much of a pot's change was put in, the rest is the market. Moving money to investments also lowers the bank, so the total counts it once */
 function inOut(x, id) { return x.paid[id] ? ": " + fmt(x.paid[id]) + (id === "pension" ? " paid in, " : " moved in, ") + chg(x.d[id] - x.paid[id]) + " market" : ""; }
 /* one row for each kind of money: its picture, how much more or less, and a bar. All bars start at the same place and share one scale, so the longest one changed the most */
