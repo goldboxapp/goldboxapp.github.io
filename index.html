@@ -3422,18 +3422,20 @@ function sickPart(d) {
   if (!isSick(d)) return 1; var a = d, p = dayAdd(d, -1), n = 0;
   while (n++ < 60) { if (isSick(p)) a = p; else if (shiftOf(p) || weekday(p) && planOf(p) !== 0) break; p = dayAdd(p, -1); } return sickPct(dayRange(a, d).length) / 100;
 }
-/* the part of the day's monthly pay that is earned, 0 to 1. Today's grows while you are at work */
+/* what work takes off for a sick day: 1/30 of base salary for a day without pay, as on the payslips, on any day of the week */
+function sickOff(d) { var b = isSick(d) && payBase(d.slice(0, 7)); return b ? (1 - sickPart(d)) * b.v.base / 30 : 0; }
+/* the part of the day's monthly pay that is earned, 0 to 1, before sickOff. Today's grows while you are at work */
 function payPart(d) {
   var t = todayKey(), x = shiftDay(d), r = otRules(); if (d > t) return 0; if (dow(d) === 5) return freeFor(d) ? 1 : 0; if (!weekday(d)) return 0;
   if ((!x || !x.a) && dow(d) < 5 && freeFor(dayAdd(d, 5 - dow(d))) === d) return 0;
-  return d < t ? sickPart(d) : !x ? 0 : x.live ? Math.min(1, x.h / fullDay(x, r)) : sickPart(d);
+  return d < t ? 1 : !x ? 0 : x.live ? Math.min(1, x.h / fullDay(x, r)) : 1;
 }
 /* overtime of a day in hours of ordinary pay: 125% and 150% are paid whole, on top of the monthly pay */
 function otHours(q) { return 1.25 * q[0] + 1.5 * (q[1] + q[2]); }
 /* what a day brought: {x, q split, n hours of pay, fix, ot, all} */
 function madeOn(d) {
   var x = shiftDay(d), m = d.slice(0, 7), q = x && x.a ? dayOt(x, otRules()) : [0, 0, 0, 0], sp = specOf(d), n = otHours(q) + (x && x.a && sp ? x.h * Math.max(0, sp.got - 100) / 100 : 0);
-  var fix = payPart(d) * fixOf(m) / dayRange(m + "-01", monEnd(m)).filter(weekday).length, ot = n * hourOf(payM(d)); return { x: x, q: q, n: n, fix: fix, ot: ot, all: fix + ot };
+  var fix = payPart(d) * fixOf(m) / dayRange(m + "-01", monEnd(m)).filter(weekday).length - (d > todayKey() ? 0 : sickOff(d)), ot = n * hourOf(payM(d)); return { x: x, q: q, n: n, fix: fix, ot: ot, all: fix + ot };
 }
 /* workdays of the report's month until yesterday with nothing filled in (a day the plan shows as off or away is known, and so is one in a saved report), and shifts without a check-out */
 function toFill(m) { var W = payWin(m), t = todayKey(); return dayRange(W[0], W[1] < t ? W[1] : t).filter(function (d) { var x = shiftDay(d); if (x) return x.bad; if (d >= t || attOf(payM(d))) return false; var p = planOf(d); return p === null ? weekday(d) : !!p && !p.x; }); }
@@ -3444,8 +3446,8 @@ function usualOt(m) {
 }
 /* a payslip's month: what is made so far, and a guess of the whole. The guess for the days that aren't known goes by your check-ins, and leans on the last reports while there are few of them (as if those were 5 days) */
 function estimate(m) {
-  var t = todayKey(), W = payWin(m), all = dayRange(W[0], W[1]), cal = dayRange(m + "-01", monEnd(m)), r = otRules(), w = hourOf(m), fix = fixOf(m), was = usualOt(m), e = { base: payBase(m), w: w, fix: fix, wd: cal.filter(weekday).length, q: [0, 0, 0], h: 0, n: 0, k: 0, gone: 0, cut: 0 }, left = 0, now = 0, pl = 0;
-  cal.forEach(function (d) { e.gone += payPart(d); if (weekday(d)) e.cut += 1 - sickPart(d); }); e.cut *= fix / e.wd;
+  var t = todayKey(), W = payWin(m), all = dayRange(W[0], W[1]), cal = dayRange(m + "-01", monEnd(m)), r = otRules(), w = hourOf(m), fix = fixOf(m), was = usualOt(m), e = { base: payBase(m), w: w, fix: fix, wd: cal.filter(weekday).length, q: [0, 0, 0], h: 0, n: 0, k: 0, gone: 0, cut: 0 }, left = 0, now = 0, pl = 0, lost = 0;
+  cal.forEach(function (d) { var c = sickOff(d); e.gone += payPart(d); e.cut += c; if (d <= t) lost += c; });
   all.forEach(function (d) {
     var x = shiftDay(d), z; if (x && x.a) { z = madeOn(d); e.n += z.n; e.h += x.h; [0, 1, 2].forEach(function (i) { e.q[i] += z.q[i]; }); if (x.live && weekday(d)) now = z.n + 1e-9; }
     /* a planned shift says more than an average. Today's counts for what is left of it */
@@ -3453,7 +3455,7 @@ function estimate(m) {
     if (!weekday(d)) return; if (!x || x.bad) left++; else if (x.a && !x.live) e.k++;
   });
   e.rate = was != null ? (e.n + was * 5) / (e.k + 5) : e.k ? e.n / e.k : 0; e.left = left;
-  e.more = (e.rate * left + (now ? Math.max(0, e.rate - now) : 0)) * w; e.ot = e.n * w; e.made = fix * e.gone / e.wd; e.soFar = e.made + e.ot;
+  e.more = (e.rate * left + (now ? Math.max(0, e.rate - now) : 0)) * w; e.ot = e.n * w; e.made = fix * e.gone / e.wd - lost; e.soFar = e.made + e.ot;
   e.owed = owedAll().reduce(function (s, o) { return s + (o.due === m && !o.done ? o.v : 0); }, 0); e.plan = pl * w; e.low = fix - e.cut + e.ot + e.owed; e.all = e.low + e.more + e.plan; return e;
 }
 /* what may reach the bank, by the newest official rates and the last payslip's own deductions. null when that payslip lacks a number */
