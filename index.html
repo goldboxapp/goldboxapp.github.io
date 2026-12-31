@@ -73,6 +73,7 @@ dialog::backdrop{background:#000a}
 .dlg h2{font-size:26px;line-height:1.15;font-weight:900}
 .num{width:100%;height:64px;border:2px solid var(--gold);border-radius:14px;background:var(--field);padding:0 14px;font-size:30px;font-weight:800;margin-top:14px}
 .mf{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px}.mf .fld{border:0}.mf select{font-size:16px}
+.slide{display:block;padding:10px 0 2px;border-bottom:1px solid var(--line)}.slide input{display:block;width:100%;height:44px;margin:0;accent-color:var(--accent);touch-action:pan-y}.sw{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:8px;vertical-align:-1px}
 .fld{display:grid;grid-template-columns:1fr 150px;align-items:center;min-height:58px;border-bottom:1px solid var(--line)}
 .u{position:relative;display:block;min-width:0}.u[data-u=""]::after{content:none}.u::after{content:attr(data-u);position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:15px;font-weight:700;pointer-events:none}
 .row>.u{flex:none}.u input{padding-right:32px!important}.u[data-u=""] input{padding-right:12px!important}.u:has(.num)::after{font-size:26px;top:calc(100% - 32px);right:16px}.u .num{padding-right:52px!important}.u[data-u=days] input,.u[data-u=hours] input,.u[data-u=years] input,.u[data-u=units] input,.u[data-u=coins] input{padding-right:62px!important}.u[data-u=points] input,.u[data-u=minutes] input{padding-right:74px!important}
@@ -139,7 +140,7 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .yb button{flex:1;min-width:0;height:222px;border-radius:10px;position:relative}.yb button:disabled{opacity:.4}.yb [aria-pressed=true]{background:var(--card)}
 .yb i{position:absolute;left:18%;right:18%;border-radius:5px 5px 0 0;background:var(--mute);opacity:.6}.yb i.up{background:var(--up)}.yb i.down{background:var(--down);border-radius:0 0 5px 5px}.yb [aria-pressed=true] i{opacity:1}
 .yb span{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:14px;font-weight:700;color:var(--mute)}.yb [aria-pressed=true] span{color:var(--ink);font-weight:800}
-.mb{display:flex;margin-top:14px}.mb button{flex:1;min-width:0;height:134px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}.mb i{width:72%;border-radius:4px}.mb button:hover i,.mb button:active i{filter:brightness(1.15)}.go svg,[data-back] svg,[data-bk] svg,[data-safe=bank] svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.moved{display:flex;align-items:center;gap:6px;min-height:44px;margin:0 0 -6px;text-align:left}.go{display:flex;flex:none;color:var(--mute);margin-right:-6px}
+.mb{display:flex;margin-top:14px}.mb button{flex:1;min-width:0;height:134px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}.mb i{width:72%;border-radius:4px}.mb button:hover i,.mb button:active i{filter:brightness(1.15)}.go svg,#whatBack svg,[data-back] svg,[data-bk] svg,[data-safe=bank] svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.moved{display:flex;align-items:center;gap:6px;min-height:44px;margin:0 0 -6px;text-align:left}.go{display:flex;flex:none;color:var(--mute);margin-right:-6px}
 .stn{flex:1;gap:0;margin:-8px 0 0 -12px;justify-content:flex-start}.stn h2{font-size:21px;white-space:nowrap}.stn .ico:disabled{opacity:.25}
 @media(max-width:350px){.stn .ico{width:36px}.huge{font-size:28px}}
 .wch{display:grid;gap:8px;margin-top:12px}.wc{display:grid;grid-template-columns:44px 1fr;gap:0 12px;align-items:center;background:var(--bg);border-radius:14px;padding:10px 14px 12px 10px}.wc>.gl{width:44px;height:44px;padding:10px;border-radius:12px;background:var(--card);box-sizing:border-box}
@@ -1032,9 +1033,10 @@ function goalPlan(ln, goal) {
     q.put = mean(pen ? l.filter(function (x) { return x.paid[id] != null; }) : l, function (x) { return x.paid[id] || 0; }); q.from = g.length ? g[0].a : ""; q.t = t;
     q.r = t ? Math.pow(Math.max(0, g.reduce(function (a, x) { return a * (1 + x.r); }, 1)), 1 / t) - 1 : 0;
   });
-  o.at = function (f) {
-    if (o.v >= goal) return 0; var v = o.pots.map(function (q) { return q.v; });
-    for (var k = 1; k <= 600; k++) { v = v.map(function (a, i) { var q = o.pots[i]; a = a * (1 + q.r * f) + q.put + q.up * f; return q.p.id === "bank" ? a : Math.max(0, a); }); if (v.reduce(function (a, b) { return a + b; }, 0) >= goal) return k; }
+  /* more = that much extra in every month, once = extra at the start. Both go into investments and grow like them */
+  o.at = function (f, more, once) {
+    var x = once || 0, xr = (o.pots.filter(function (q) { return q.p.id === "investments"; })[0] || { r: 0 }).r * f; if (o.v + x >= goal) return 0; var v = o.pots.map(function (q) { return q.v; });
+    for (var k = 1; k <= 600; k++) { x = x * (1 + xr) + (more || 0); v = v.map(function (a, i) { var q = o.pots[i]; a = a * (1 + q.r * f) + q.put + q.up * f; return q.p.id === "bank" ? a : Math.max(0, a); }); if (v.reduce(function (a, b) { return a + b; }, x) >= goal) return k; }
     return null;
   };
   o.k = o.n < 3 ? null : o.at(1); return o;
@@ -1048,7 +1050,7 @@ function openGoal() {
   var P = pref(), o = goalPlan(lens, P.goal), h = "<div class='row' style='align-items:flex-start'><div><div class='mute'>Your goal</div><h2>" + (!o ? "No goal yet" : o.v >= o.goal ? "You reached it" : o.k ? "Around " + monName(monAdd(o.m, o.k), true) : o.n < 3 ? "Too early to say" : "Not at this pace") + "</h2></div>" + X + "</div>";
   if (o && o.k) h += "<p style='margin-top:6px'>That is " + inYears(o.k) + " after the end of " + monName(o.m, true) + ", an estimate from your own averages. You have " + fmt(o.v) + ", so " + fmt(o.goal - o.v) + " to go.</p>";
   else if (o && o.v < o.goal) h += "<p style='margin-top:6px'>" + (o.n < 3 ? "It takes at least 3 months of numbers to work out an average." : "Going on like your average month, you don't get there within 50 years.") + "</p>";
-  h += "<label class='fld' style='margin-top:10px'><span>Your goal<br><span class='s mute'>" + (lens === "all" ? "Counts everything you have" : "Counts long-term money only, without the bank") + "</span></span>" + unit("<input id='goalV' inputmode='numeric' enterkeyhint='done' placeholder='None' value='" + (P.goal ? P.goal.toLocaleString("en-US") : "") + "'>", "₪") + "</label>";
+  h += "<label class='fld' style='margin-top:10px'><span>Your goal<br><span class='s mute'>" + (lens === "all" ? "Counts everything you have" : "Counts long-term money only, without the bank") + "</span></span>" + unit("<input id='goalV' inputmode='numeric' enterkeyhint='done' placeholder='None' value='" + (P.goal ? P.goal.toLocaleString("en-US") : "") + "'>", "₪") + "</label><button class='btn wide' id='goalWhat' style='margin-top:14px'>What if?</button>";
   if (o && o.n >= 3 && o.v < o.goal) {
     var when = function (f) { var k = o.at(f); return "<b>" + (k ? monName(monAdd(o.m, k), true) : "Not in 50 years") + "</b>"; };
     var k0 = o.at(0); if (o.k && (k0 == null || k0 > o.k)) h += "<h3 class='gh'>If markets do worse</h3>" + line("Half of your average growth", when(.5)) + line("No growth at all", when(0), "Only what you put in and keep");
@@ -1060,8 +1062,58 @@ function openGoal() {
   }
   openDlg(h);
   $("goalV").addEventListener("change", function () { var v = this.value.trim() ? parseAmt(this.value) : 0; if (v == null || v < 0) { toast("Type a number, or leave it empty"); return; } if (v === pref().goal) return; setPref({ goal: v }); openGoal(); });
+  $("goalWhat").addEventListener("click", function () { openWhat("goal"); });
 }
 $("goalBtn").addEventListener("click", openGoal);
+
+/* ---------- What if ----------
+   Two parts, opened from the goal's window. Goal: extra money every month or once, and how much sooner that gets you there (goalPlan's own sum).
+   Compound investing: any amounts, a yearly return and a number of years. It is a calculator: nothing in it is saved or changes a total.
+   whatIf keeps what was chosen until the app is closed. start and month are yours (null) until you type others */
+var whatIf = { more: 500, once: 0, start: null, month: null, rate: 7, years: 20 };
+/* a return of rate % a year, spread evenly over 12 months, with the deposit at the end of each. One entry a year: {paid, all} */
+function compound(start, month, rate, years) {
+  var g = Math.pow(1 + rate / 100, 1 / 12), v = start, out = [{ paid: start, all: start }];
+  for (var i = 1; i <= years * 12; i++) { v = v * g + month; if (i % 12 === 0) out.push({ paid: start + month * i, all: v }); }
+  return out;
+}
+/* what you type or slide here isn't yours, so it shows also when amounts are hidden */
+function plainNis(n) { return Math.round(n).toLocaleString("en-US") + NIS; }
+function slide(id, name, min, max, step, v) { return "<label class='slide'><span class='row'><span>" + name + "</span><b id='" + id + "Say'></b></span><input type='range' id='" + id + "' min='" + min + "' max='" + max + "' step='" + step + "' value='" + v + "'></label>"; }
+function openWhat(part) {
+  var w = whatIf, o = goalPlan(lens, pref().goal), mine = goalPlan("all", 1), inv = mine && mine.pots.filter(function (q) { return q.p.id === "investments"; })[0], own = { start: inv ? Math.round(inv.v) : 0, month: inv && inv.n ? Math.max(0, Math.round(inv.put)) : 0 };
+  var h = "<button class='row' id='whatBack' style='justify-content:flex-start;gap:4px;min-height:44px;margin:-10px 0 6px -6px;padding-right:12px;font-weight:700'>" + ARR(-1) + "Back to your goal</button><div class='row' style='align-items:flex-start'><h2>What if?</h2>" + X + "</div><div class='chips' id='whatSeg' style='margin-top:12px'><button data-w='goal' aria-pressed='" + (part === "goal") + "'>Your goal</button><button data-w='grow' aria-pressed='" + (part === "grow") + "'>Compound investing</button></div>", draw;
+  if (part === "goal") {
+    if (!o || o.n < 3 || o.v >= o.goal) h += "<p style='margin-top:16px'>" + (!o ? "Set a goal first, then see here what gets you there sooner." : o.v >= o.goal ? "You reached your goal. Set a higher one to try things out here." : "This shows after 3 months of numbers.") + "</p>";
+    else {
+      h += "<div id='whatOut' aria-live='polite'></div>" + slide("wMore", "Extra every month", 0, 5000, 100, w.more) + slide("wOnce", "Extra once, now", 0, 100000, 1000, w.once) + "<p class='s mute' style='padding-top:10px'>On top of your average month. It counts as put into investments, growing as yours did on average. Use money you would have spent: moving it from your bank adds nothing to everything you have. This is an estimate.</p>";
+      draw = function () {
+        w.more = +$("wMore").value; w.once = +$("wOnce").value; $("wMoreSay").textContent = plainNis(w.more); $("wOnceSay").textContent = plainNis(w.once);
+        var k = o.at(1, w.more, w.once), was = o.k, at = function (n) { return monName(monAdd(o.m, n), true); };
+        $("whatOut").innerHTML = "<div class='big' style='margin-top:16px;font-size:30px'>" + (k == null ? "Not in 50 years" : k ? "Around " + at(k) : "Right away") + "</div><p style='margin-top:4px;min-height:44px'>" + (!w.more && !w.once ? "This is your average pace. Move a slider." : k == null ? "It takes more than this to reach " + fmt(o.goal) + "." : was == null ? "Without it, you don't get there within 50 years." : was > k ? "<b class='up'>" + inYears(was - k) + " sooner</b> than " + at(was) + "." : "The same month as without it.") + "</p>";
+      };
+    }
+  } else {
+    var box = function (id, name, small, k) { var v = w[k] == null ? own[k] : w[k], hide = hidden && w[k] == null; return "<label class='fld'><span>" + name + "<br><span class='s mute'>" + small + "</span></span>" + unit("<input id='" + id + "' inputmode='numeric' enterkeyhint='done' placeholder='" + (hide ? "•••" : "0") + "' value='" + (hide ? "" : v.toLocaleString("en-US")) + "'>", "₪") + "</label>"; };
+    /* the sliders are right under the graph, so what they change stays in sight */
+    h += "<div id='whatOut' aria-live='polite'></div>" + slide("wYears", "Years", 1, 50, 1, w.years) + slide("wRate", "Return a year", 0, 15, .5, w.rate) + box("wStart", "You start with", w.start == null ? "Your investments now" : "Your own number", "start") + box("wMonth", "You add every month", w.month == null ? "Your average month" : "Your own number", "month") +
+      "<p id='whatOver' style='padding-top:12px'></p><p class='s mute' style='padding-top:10px'>7% a year is only a guess to start from." + (inv && inv.t ? " Your investments " + (inv.r < 0 ? "lost " : "grew ") + pcU(Math.pow(1 + inv.r, 12) - 1) + " a year on average since " + monName(inv.from, true) + (inv.t < 24 ? ", which is too short to count on" : "") + "." : "") + " Real years go up and down. Fees, tax and rising prices aren't taken off.</p>";
+    draw = function () {
+      w.rate = +$("wRate").value; w.years = +$("wYears").value; $("wRateSay").textContent = w.rate + "%"; $("wYearsSay").textContent = count(w.years, "year");
+      var l = compound(w.start == null ? own.start : w.start, w.month == null ? own.month : w.month, w.rate, w.years), e = l[l.length - 1], up = e.all - e.paid, mx = e.all || 1, n = l.length, W = 350 / n;
+      var over = l.map(function (q, i) { return i && q.all - l[i - 1].all - (q.paid - l[i - 1].paid) > q.paid - l[i - 1].paid && q.paid > l[i - 1].paid; }).indexOf(true);
+      $("whatOut").innerHTML = "<div class='mute' style='margin-top:16px'>After " + count(w.years, "year") + "</div><div class='big' style='font-size:34px'>" + fmt(e.all) + "</div><svg viewBox='0 0 350 120' style='display:block;width:100%;margin-top:10px' role='img' aria-label='How it grows, year by year'>" + l.map(function (q, i) { var a = q.paid / mx * 116, b = q.all / mx * 116, x = (i * W + W * .12).toFixed(1), t = "' width='" + (W * .76).toFixed(1) + "' height='"; return "<rect x='" + x + "' y='" + (118 - a).toFixed(1) + t + a.toFixed(1) + "' fill='var(--investments)'/><rect x='" + x + "' y='" + (118 - b).toFixed(1) + t + Math.max(0, b - a).toFixed(1) + "' fill='var(--pension)'/>"; }).join("") + "</svg><div class='row s mute'><span>Now</span><span>" + count(w.years, "year") + "</span></div>" +
+        "<div class='row' style='align-items:flex-start;margin-top:8px'><span><i class='sw' style='background:var(--investments)'></i>You put in<b style='display:block'>" + fmt(e.paid) + "</b></span><span style='text-align:right'><i class='sw' style='background:var(--pension)'></i>Growth<b style='display:block'>" + (up >= .5 ? chg(up) : fmt(0)) + "</b></span></div>";
+      $("whatOver").textContent = (over > 0 ? "From year " + over + " on, a year's growth is more than what you add in that year." : "Growth earns growth of its own, so the later years add the most.");
+    };
+  }
+  openDlg(h); $("whatBack").addEventListener("click", openGoal);
+  $("whatSeg").addEventListener("click", function (e) { var b = e.target.closest("[data-w]"); if (b && b.dataset.w !== part) openWhat(b.dataset.w); });
+  if (!draw) return; draw(); $("dlgIn").querySelectorAll("input[type=range]").forEach(function (q) { q.addEventListener("input", draw); });
+  [["wStart", "start"], ["wMonth", "month"]].forEach(function (q) { var b = $(q[0]); if (b) b.addEventListener("change", function () {
+    var v = b.value.trim() ? parseAmt(b.value) : null; if (b.value.trim() && (v == null || v < 0)) { toast("Type a number, or leave it empty for your own"); return; } w[q[1]] = v; var y = dlg.scrollTop; openWhat("grow"); dlg.scrollTop = y;
+  }); });
+}
 
 /* ---------- Emergency money ----------
    The money market fund grows from interest only and isn't touched, so it has its own card. It stays a part of the bank, and of the total.
