@@ -167,6 +167,9 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 #spark{display:block;width:84px;height:62px;margin:0 -2px -8px 0;padding:0}#spark svg{display:block;width:84px;height:54px;overflow:visible}#spark .sa{fill:var(--cell);stroke:none}#spark .sl{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}#spark circle{fill:#FF5A1F;stroke:var(--bg);stroke-width:2}#ovSvg{display:block;overflow:visible;width:100%;touch-action:pan-y;margin-top:10px}#ovSvg text{font:600 14px Barlow,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px}#ovAt>b{display:block;font-size:26px;font-weight:800}#ovAt>span{display:block;font-size:15px;line-height:1.35;min-height:41px}
 .fx{position:absolute;pointer-events:none;z-index:4}.blinds{left:11px;right:11px;display:flex;flex-direction:column;padding:0 13px}.blinds i{flex:1;background:var(--ink);opacity:.9;transform-origin:50% 0;margin-bottom:-.5px}
 .tcard{left:50%;width:150px;height:112px;margin-left:-75px;background:#FBF6E6;color:#1C1E21;border-radius:6px;padding:9px 12px;box-shadow:0 6px 16px #0006;border-top:7px solid #FF5A1F}.tcard b{display:block;font-size:14px;line-height:18px}.tcard u{display:block;height:1.5px;background:#1c1e2133;margin-top:14px}.tcard em{position:absolute;left:18px;top:42px;padding:1px 9px;border:3px solid #B5281E;border-radius:6px;color:#B5281E;font:800 21px/28px Barlow,system-ui,sans-serif;transform:rotate(-9deg);white-space:nowrap}
+.prn{left:50%;top:58px;width:204px;margin-left:-102px}.prn s{position:absolute;left:0;right:0;top:0;height:9px;border-radius:5px;background:#0F1113;box-shadow:0 0 0 2px #8E949A;z-index:1}.prn div{overflow:hidden;margin:5px 12px 0;height:270px}.prn i{display:block;height:176px;padding:18px 16px;background:linear-gradient(#FFFDF5,#FFFDF5) top/100% calc(100% - 7px) no-repeat,conic-gradient(from -45deg at 50% 100%,#FFFDF5 90deg,#0000 0) 0 100%/14px 7px repeat-x;color:#1C1E21;font-style:normal;filter:drop-shadow(0 4px 6px #0006)}.prn b,.prn em{display:block;font-style:normal;font-size:18px;line-height:22px;font-weight:800}.prn em{font-size:15px;font-weight:600}.prn u{display:block;height:7px;margin-top:12px;background:linear-gradient(90deg,#1c1e2140 52%,#0000 52% 74%,#1c1e2180 74%)}
+.sky{position:fixed;left:0;right:0;top:0;height:300px;overflow:hidden;z-index:12}.sky i{position:absolute;left:50%;top:20px;width:92px;height:92px;margin-left:-46px;border-radius:50%;background:#FFC21A;box-shadow:0 0 0 12px #FFC21A44,0 0 0 26px #FFC21A22}.sky.moon i{background:none;box-shadow:inset -24px -8px 0 0 #E9EDF2}
+.fw{inset:11px;border-radius:12px;overflow:hidden}.fw i{position:absolute;left:0;top:0;width:9px;height:9px}.fw s{position:absolute;inset:0;background:#0C1109}.fw b{position:absolute;left:0;right:0;top:150px;text-align:center;color:#fff;padding:0 8px;font-size:27px;font-weight:800;line-height:1.2}
 .coin{position:fixed;left:50%;bottom:calc(66px + env(safe-area-inset-bottom));width:96px;height:270px;margin-left:-48px;overflow:hidden;z-index:12}.coin s{position:absolute;left:8px;right:8px;bottom:0;height:7px;border-radius:4px;background:#1C1E21;box-shadow:0 0 0 2px #8E949A}.coin i{position:absolute;left:20px;bottom:3px;width:56px;height:56px;perspective:300px}.coin b{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:#FFC21A;color:#7A4B00;box-shadow:inset 0 0 0 4px #E09A00,inset 0 0 0 6px #FFDF7A;font-size:27px;font-style:normal;font-weight:800}
 .gl{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .lsub{display:flex;align-items:center;justify-content:space-between;gap:8px;height:44px;line-height:1.25}.lcd #kicker{color:var(--ink);font-size:16px;font-weight:500;margin:0}.lcd .moved{margin:0;min-height:38px;font-size:15px;line-height:1.3;gap:0}.lcd .moved .go svg{width:18px}.lcd .moved b,.lcd .moved span{font-weight:700}
@@ -661,7 +664,7 @@ function setView(v) {
   VIEWS.forEach(function (k) { $("view-" + k).hidden = k !== v; });
   $("mach").querySelectorAll("[data-for]").forEach(function (e) { e.hidden = e.dataset.for !== v; });
   document.querySelectorAll("[data-tab]").forEach(function (b) { if (b.dataset.tab === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-  document.querySelector("main").style.minHeight = ""; $("gear").setAttribute("aria-pressed", String(v === "settings")); renderAll(); paintSync(); window.scrollTo(0, 0); if (low) goDay("spent"); play(v === "settings" || was === "settings" ? "flip" : "digits"); if (v === "months") play("bars", "spark", "rows"); if (v === "days") play("days");
+  document.querySelector("main").style.minHeight = ""; $("gear").setAttribute("aria-pressed", String(v === "settings")); renderAll(); paintSync(); window.scrollTo(0, 0); if (low) goDay("spent"); play(v === "settings" || was === "settings" ? "flip" : "digits"); if (v === "months") play("bars", "spark", "rows", "goal"); if (v === "days") play("days"); if (v === "slip") play("checks");
 }
 document.querySelectorAll("[data-tab]").forEach(function (b) { b.addEventListener("click", function () { if (view === b.dataset.tab) { selM = selD = slipM = selB = weekS = ""; slipP = "look"; dayP = "spent"; } /* a second tap goes back to today */ setView(b.dataset.tab); }); });
 /* the tab you were on last; the first one if that tab no longer exists */
@@ -748,7 +751,7 @@ var navNow = null;
 /* a month with less in it makes the page shorter, and the browser would then move it. So the page stays at least as long as what is on the screen, until another tab is opened */
 function hold() { var M = document.querySelector("main"); M.style.minHeight = Math.max(0, innerHeight - M.getBoundingClientRect().top) + "px"; }
 function lcdNav(m, list, to, home, word) {
-  var go = function (k) { hold(); to(k); play("digits", view === "days" ? "days" : "rows"); if (k.slice(0, 4) !== m.slice(0, 4)) play("bars"); };
+  var go = function (k) { hold(); to(k); play("digits", view === "days" ? "days" : view === "slip" ? "checks" : "rows"); if (k.slice(0, 4) !== m.slice(0, 4)) play("bars"); };
   var i = list.indexOf(m); navNow = { m: m, list: list, go: go };
   $("lnav").innerHTML = !m ? "" : "<button class='ico' data-mon='" + (list[i - 1] || "") + "' aria-label='Earlier'" + (i > 0 ? "" : " disabled") + ">" + ARR(-1) + "</button><button class='pick' data-pick aria-label='" + monName(m, true) + ", choose a month'>" + monName(m, true) + "</button><button class='ico' data-mon='" + (list[i + 1] || "") + "' aria-label='Later'" + (i >= 0 && i < list.length - 1 ? "" : " disabled") + ">" + ARR(1) + "</button>";
   $("lnow").innerHTML = word ? "<button class='now' data-home>" + word + "</button>" : ""; navNow.home = home;
@@ -925,7 +928,7 @@ function saveCells(list) {
     if (c.a.parts) { if (c.parts) o.parts = c.parts; else if (c.v == null || !was[id] || was[id].val !== c.v) delete o.parts; }
   });
   Object.keys(now).forEach(function (id) { var o = now[id]; if (o.val != null || o.paid != null) set.push(o); else if (was[id]) del.push(id); });
-  putMany("nums", set); delMany("nums", del); if (set.length) coinIn();
+  var g0 = goalTens(); putMany("nums", set); delMany("nums", del); if (set.length) { coinIn(); play("goal"); goalParty(g0); }
   return function () { var back = [], gone = []; Object.keys(was).forEach(function (id) { if (was[id]) back.push(was[id]); else gone.push(id); }); putMany("nums", back); delMany("nums", gone.filter(function (id) { return nums.some(function (n) { return n.id === id; }); })); };
 }
 /* one question at a time. The bank is asked in its two halves */
@@ -2699,7 +2702,7 @@ function openSlip(m, got) {
     if (o.gross == null || o.net == null) { $("slipS").textContent = "Fill in total pay and what was paid to your bank."; return; }
     var was = slipOf(to), old = was && clean(was), moved = s && !got && to !== m ? clean(s) : null; if (got) learnSlip(got.page, o, to, got.v);
     if (moved) delMany("slips", [m]); slipM = to; var doc = { id: to, v: o }, src = got || s || {}, adds = function (l, t) { return l && Math.abs(l.reduce(function (a, q) { return a + q.v; }, 0) - t) <= 1.5; };
-    if (adds(src.lines, o.gross)) doc.lines = src.lines; if (adds(src.cuts, o.gross - o.net)) doc.cuts = src.cuts; if (got) got.saved = to; put("slips", doc); closeDlg(); window.scrollTo(0, 0);
+    if (adds(src.lines, o.gross)) doc.lines = src.lines; if (adds(src.cuts, o.gross - o.net)) doc.cuts = src.cuts; if (got) got.saved = to; put("slips", doc); closeDlg(); window.scrollTo(0, 0); printSlip(to);
     toast("Saved " + monName(to), function () { if (old) put("slips", old); else delMany("slips", [to]); if (moved) put("slips", moved); });
   });
   if (got) $("slipRep").addEventListener("click", function () { var typed = {}; $("slipF").querySelectorAll("[data-s]").forEach(function (i) { var x = i.value.trim() ? parseAmt(i.value) : null; if (x != null) typed[i.dataset.s] = x; }); slipReport(got.page, "", { read: got.v, typed: typed }); });
@@ -2778,7 +2781,7 @@ function keepAtt(q, st) {
   var a = clean(q.a), id = q.m; if (id !== a.id) { var by = +id.slice(0, 4) - +a.id.slice(0, 4); a.days.forEach(function (x) { x.d = (+x.d.slice(0, 4) + by) + x.d.slice(4); }); a.id = id; } delete a.year;
   a.days = a.days.filter(function (x) { return x.h > 0 || x.x; }); attRead[id] = q.words; put("att", a); st.done.push({ k: "att", m: id }); if (!st.slip) slipM = id; slipP = "hours";
 }
-function keepSlip(q, st) { var o = { id: q.m, v: q.g.v }; if (q.g.lines) o.lines = q.g.lines; if (q.g.cuts) o.cuts = q.g.cuts; put("slips", o); st.done.push({ k: "slips", m: q.m }); st.slip = true; if (!(slipM > q.m && st.done.some(function (d) { return d.k === "slips" && d.m === slipM; }))) slipM = q.m; }
+function keepSlip(q, st) { var o = { id: q.m, v: q.g.v }; if (q.g.lines) o.lines = q.g.lines; if (q.g.cuts) o.cuts = q.g.cuts; put("slips", o); printSlip(q.m); st.done.push({ k: "slips", m: q.m }); st.slip = true; if (!(slipM > q.m && st.done.some(function (d) { return d.k === "slips" && d.m === slipM; }))) slipM = q.m; }
 function undoFiles(st) {
   ["slips", "att"].forEach(function (k) { var ids = st.done.filter(function (d) { return d.k === k; }).map(function (d) { return d.m; }), old = st.was[k].filter(function (o) { return ids.indexOf(o.id) >= 0; }); if (!ids.length) return; delMany(k, ids.filter(function (id) { return !old.some(function (o) { return o.id === id; }); })); if (old.length) putMany(k, old); });
 }
@@ -4223,7 +4226,7 @@ function paintTheme() {
   var t = lsRaw("gb-look") || "day"; if (t === "auto") t = matchMedia("(prefers-color-scheme: light)").matches ? "day" : "night";
   document.documentElement.dataset.theme = t; document.querySelector('meta[name="theme-color"]').setAttribute("content", "#24272B");
 }
-$("themeSeg").addEventListener("click", function (e) { var b = e.target.closest("[data-th]"); if (!b) return; try { localStorage.setItem("gb-look", b.dataset.th); } catch (x) {} paintTheme(); renderSettings(); });
+$("themeSeg").addEventListener("click", function (e) { var b = e.target.closest("[data-th]"); if (!b) return; try { localStorage.setItem("gb-look", b.dataset.th); } catch (x) {} var was = document.documentElement.dataset.theme; paintTheme(); renderSettings(); if (document.documentElement.dataset.theme !== was) sky(); });
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", paintTheme);
 
 /* ---------- Backup ---------- */
@@ -4295,7 +4298,7 @@ function newer(reg) {
 }
 
 /* ---------- Animations ----------
-   Ten small ones, all of them short and once. The rules: the knob is never animated and nothing on the display moves because of it; nothing waits for them (the numbers and buttons are there from the start, what lies on top lets taps through); only elements inside a part move, never the layout; none when the phone asks for less motion.
+   Fifteen small ones, all of them short and once. The rules: the knob is never animated and nothing on the display moves because of it; nothing waits for them (the numbers and buttons are there from the start, what lies on top lets taps through); only elements inside a part move, never the layout; none when the phone asks for less motion.
    play(name) runs one of FX. A tab can be drawn again in the middle of one, when the account answers for example: replay() then goes on at the same moment on the new elements */
 var calm = matchMedia("(prefers-reduced-motion:reduce)"), fxAt = {}, OUT = "cubic-bezier(.2,.8,.3,1)";
 function ani(el, k, o, t) { if (!el || !el.animate || el.getAnimations && el.getAnimations().length) return; var a = el.animate(k, Object.assign({ fill: "backwards", easing: OUT }, o)); if (t) a.currentTime = t; }
@@ -4315,7 +4318,11 @@ var FX = {
   /* 6. the days of the calendar light up in a wave */
   days: [700, function (t) { each("#calBox .cd", function (e, i) { ani(e, [{ opacity: .1, transform: "scale(.82)" }, { opacity: 1, transform: "none" }], { duration: 220, delay: (i % 7 + Math.floor(i / 7)) * 32 }, t); }); }],
   /* 7. the machine turns around: Settings is its back */
-  flip: [450, function (t) { var a = view === "settings" ? 80 : -80, k = [{ transform: "perspective(1100px) rotateY(" + a + "deg)", opacity: .3 }, { transform: "perspective(1100px) rotateY(0deg)", opacity: 1 }]; ani($("mach").querySelector(".disp"), k, { duration: 400 }, t); if (view === "settings") ani($("view-settings"), k, { duration: 400 }, t); }]
+  flip: [450, function (t) { var a = view === "settings" ? 80 : -80, k = [{ transform: "perspective(1100px) rotateY(" + a + "deg)", opacity: .3 }, { transform: "perspective(1100px) rotateY(0deg)", opacity: 1 }]; ani($("mach").querySelector(".disp"), k, { duration: 400 }, t); if (view === "settings") ani($("view-settings"), k, { duration: 400 }, t); }],
+  /* 11. the goal fills up */
+  goal: [800, function (t) { ani(document.querySelector("#goalBar i"), [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }], { duration: 700, easing: "steps(16)" }, t); }],
+  /* 12. the check marks are stamped one after another */
+  checks: [1100, function (t) { each("#slip [data-pane=look] .ckm", function (e, i) { ani(e, [{ transform: "scale(0) rotate(-40deg)" }, { transform: "scale(1.3)", offset: .65 }, { transform: "none" }], { duration: 240, delay: Math.min(i, 24) * 32 }, t); }); }]
 };
 function play() { if (calm.matches || turn) return; [].forEach.call(arguments, function (n) { if (n === "blinds") { blinds(); return; } fxAt[n] = performance.now(); FX[n][1](0); }); }
 function replay() { if (calm.matches || turn) return; Object.keys(fxAt).forEach(function (n) { var t = performance.now() - fxAt[n]; if (t < FX[n][0]) FX[n][1](t); else delete fxAt[n]; }); }
@@ -4334,12 +4341,44 @@ function coinIn() { setTimeout(function () {
   ani(o.querySelector("s"), [{ transform: "scaleX(0)" }, { transform: "scaleX(1)", offset: .2 }, { transform: "scaleX(1)", offset: .8 }, { transform: "scaleX(0)" }], { duration: 1100, fill: "both", easing: "linear" });
   ani(i, [{ transform: "translateY(-170px)", opacity: 0 }, { transform: "translateY(-185px)", opacity: 1, offset: .2, easing: "ease-in" }, { transform: "translateY(0)", opacity: 1, offset: .75 }, { transform: "translateY(64px)", opacity: 1 }], { duration: 1000, fill: "both", easing: "linear" }); ani(i.firstChild, [{ transform: "rotateY(0deg)" }, { transform: "rotateY(720deg)" }], { duration: 760, easing: "ease-out" });
 }, 0); }
+$("slipKeys").addEventListener("click", function () { setTimeout(function () { if (slipP === "look") play("checks"); }, 0); });
+/* waits until no window lies on top */
+function whenClear(ms, f) { setTimeout(function () { if (!dlg.open) f(); else dlg.addEventListener("close", function () { whenClear(200, f); }, { once: true }); }, ms); }
+/* 13. a saved payslip comes out of the machine on paper. Many at once are one paper. No amounts on it, so nothing shows that is hidden */
+var prints = [];
+function printSlip(m) {
+  prints.push(m); if (prints.length > 1) return;
+  whenClear(150, function () {
+    var l = prints, o; prints = []; o = over($("mach").querySelector(".disp"), "prn", "<s></s><div><i><b>" + (l.length > 1 ? l.length + " payslips" : "Payslip") + "</b><em>" + (l.length > 1 ? "Saved" : monName(l[0], true)) + "</em><u></u><u></u><u></u><u></u></i></div>", 1900); if (!o) return;
+    ani(o.querySelector("i"), [{ transform: "translateY(-101%)", easing: "steps(12)" }, { transform: "none", offset: .55 }, { transform: "none", opacity: 1, offset: .82, easing: "ease-in" }, { transform: "translateY(60px) rotate(5deg)", opacity: 0 }], { duration: 1850, fill: "both", easing: "linear" });
+  });
+}
+/* 14. the sun rises for the day, the moon for the night */
+function sky() {
+  var n = document.documentElement.dataset.theme === "night", o = over(document.body, "sky" + (n ? " moon" : ""), "<i></i>", 1250); if (!o) return;
+  ani(o.firstChild, [{ transform: "translate(-46vw,230px)" }, { transform: "translate(-20vw,60px)", offset: .35 }, { transform: "translate(6vw,30px)", opacity: 1, offset: .65 }, { transform: "translate(20vw,24px)", opacity: 0 }], { duration: 1200, fill: "both", easing: "ease-out" });
+}
+/* 15. fireworks on the display: on the year's first opening, and when a saved number takes you past another tenth of your goal */
+function party(say) {
+  var C = ["#FF5A1F", "#FFC21A", "#B08CF5", "#45C97F"], h = "", o; for (var i = 0; i < 80; i++) h += "<i style='background:" + C[(i >> 4) % 4] + "'></i>"; o = over($("mach").querySelector(".disp"), "fw", "<s></s>" + h + "<b>" + say + "</b>", 2700); if (!o) return;
+  var W = o.offsetWidth, at = [[.24, 90], [.76, 75], [.5, 250], [.2, 270], [.8, 255]];
+  o.querySelectorAll("i").forEach(function (e, i) {
+    var b = i >> 4, a = i % 16 * Math.PI / 8, R = i % 2 ? 88 : 50, x = at[b][0] * W, y = at[b][1], T = function (q, d) { return "translate(" + Math.round(x + R * q * Math.cos(a)) + "px," + Math.round(y + R * q * Math.sin(a) + d) + "px)"; };
+    ani(e, [{ transform: T(0, 0), opacity: 0 }, { transform: T(.1, 0), opacity: 1, offset: .02, easing: OUT }, { transform: T(1, 0), opacity: 1, offset: .55 }, { transform: T(1, 5), opacity: 1, offset: .75 }, { transform: T(1.05, 30), opacity: 0 }], { duration: 1100, delay: 150 + b * 320, fill: "both", easing: "linear" });
+  });
+  ani(o.querySelector("s"), [{ opacity: 0 }, { opacity: .93, offset: .08 }, { opacity: .93, offset: .85 }, { opacity: 0 }], { duration: 2650, fill: "both", easing: "linear" });
+  ani(o.querySelector("b"), [{ transform: "scale(.6)", opacity: 0 }, { transform: "none", opacity: 1, offset: .12 }, { transform: "none", opacity: 1, offset: .85 }, { transform: "none", opacity: 0 }], { duration: 2650, fill: "both", easing: "linear" });
+}
+function goalTens() { var g = pref().goal, s = series(); return g > 0 && s.length ? Math.floor(s[s.length - 1].all / g * 10) : -1; }
+function goalParty(was) { var n = goalTens(); if (was < 0 || n <= was || n > 10 && was >= 10 || hidden) return; whenClear(1150, function () { party(n >= 10 ? "You reached your goal!" : n * 10 + "% of your goal!"); }); }
+/* the year is kept on the device. Without one, only the first week of January counts as its first opening */
+function newYear() { var y = todayKey().slice(0, 4), was = lsGet("gb-year", ""); if (was === y || dlg.open || document.hidden || scrollY > 250) return; /* only where it is seen */ lsSet("gb-year", y); if (was || todayKey().slice(5) < "01-08") party("Happy " + y + "!"); }
 /* switched on again after a while away */
-var awayAt = 0; document.addEventListener("visibilitychange", function () { if (document.hidden) awayAt = Date.now(); else if (awayAt && Date.now() - awayAt > 6e5 && view !== "settings") play("on", "digits"); });
+var awayAt = 0; document.addEventListener("visibilitychange", function () { if (document.hidden) awayAt = Date.now(); else if (awayAt && Date.now() - awayAt > 6e5 && view !== "settings") { play("on", "digits"); newYear(); } });
 
 /* ---------- Start ---------- */
 (function start() {
-  backToPlace(); paintTheme(); play("on");
+  backToPlace(); paintTheme(); play("on"); setTimeout(newYear, 800);
   try { if (sessionStorage.getItem("gb-signedout")) { sessionStorage.removeItem("gb-signedout"); toast("Signed out. Your numbers are safe in your account."); } } catch (e) {}
   startSync(); takeShared();
   if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").then(newer).catch(function () {});
