@@ -287,10 +287,10 @@ nav [aria-current]{background:#C9D6BC;color:#18220F}
 <section id="view-settings" hidden>
 <div class="grp"><details name="set"><summary><span class="ct" data-gl="shield">Account</span><span class="v" id="syncState"></span></summary><div><p id="acct"></p><p id="syncMsg" class="s mute" role="status"></p><p style="margin-top:12px"><button class="btn" data-signin id="signInBtn">Sign in with Google</button><button class="btn line" id="signOutBtn">Sign out</button></p></div></details>
  <details name="set"><summary><span class="ct" data-gl="in">Import</span><span class="v" id="impState"></span></summary><div><p class="mute">Files are read on this device and saved only to your own account. Importing the same file again adds nothing twice.</p>
-  <label class="file" style="margin-top:12px"><span class="btn wide">MoneyManager file (.xlsx)</span><input type="file" id="mmFile" accept=".xlsx,.csv,.tsv"></label>
-  <label class="file" style="margin-top:10px"><span class="btn wide">Finance sheet (.xlsx or .csv)</span><input type="file" id="shFile" accept=".xlsx,.csv,.tsv"></label>
+  <label class="file" style="margin-top:12px"><span class="btn wide">MoneyManager file (.xlsx)</span><input type="file" id="mmFile"></label>
+  <label class="file" style="margin-top:10px"><span class="btn wide">Finance sheet (.xlsx or .csv)</span><input type="file" id="shFile"></label>
   <p id="impMsg" role="status" style="margin-top:12px;white-space:pre-line"></p></div></details>
- <details name="set"><summary><span class="ct" data-gl="out">Backup</span><span class="v">Everything in one file</span></summary><div><p class="mute">The file holds your real numbers. Keep it somewhere private.</p><p style="margin-top:12px"><button class="btn wide" id="bkDown">Download backup</button></p><label class="file" style="margin-top:10px"><span class="btn line wide">Restore a backup</span><input type="file" id="bkFile" accept=".json"></label><p id="bkMsg" role="status" style="margin-top:12px"></p></div></details></div>
+ <details name="set"><summary><span class="ct" data-gl="out">Backup</span><span class="v">Everything in one file</span></summary><div><p class="mute">The file holds your real numbers. Keep it somewhere private.</p><p style="margin-top:12px"><button class="btn wide" id="bkDown">Download backup</button></p><label class="file" style="margin-top:10px"><span class="btn line wide">Restore a backup</span><input type="file" id="bkFile"></label><p id="bkMsg" role="status" style="margin-top:12px"></p></div></details></div>
 <div class="grp"><details name="set"><summary><span class="ct" data-gl="flag">Goal</span><span class="v" id="goalState"></span></summary><div><label class="fld"><span>Your goal<br><span class="s mute">Wealth shows how close you are</span></span><span class="u" data-u="₪"><input id="goal" inputmode="numeric" placeholder="None"></span></label></div></details>
  <details name="set" id="invSet"><summary><span class="ct" data-gl="investments">Your investments</span><span class="v" id="invState"></span></summary><div id="invForm"></div></details>
  <details name="set"><summary><span class="ct" data-gl="card">Bank payments</span><span class="v" id="paysState"></span></summary><div><p class="mute">What leaves your bank by itself, such as rent and credit cards. You see them in Bank's window, under Wealth. They're reminders only and aren't counted as spending.</p><div id="pays" style="margin-top:8px"></div></div></details>
@@ -927,7 +927,7 @@ function closeDlg() { if (dlg.open) dlg.close(); }
 dlg.addEventListener("click", function (e) { if (e.target === dlg || e.target.closest("[data-close]")) closeDlg(); });
 var X = "<button class='ico' data-close aria-label='Close' style='margin:-8px -10px 0 0'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M6 6l12 12M18 6 6 18'/></svg></button>";
 function openMM() {
-  openDlg("<div class='row' style='align-items:flex-start'><h2>Add your MoneyManager file</h2>" + X + "</div><p style='margin-top:10px'>In MoneyManager, export everything to Excel, then choose the file here.</p><p class='mute' style='margin-top:6px'>It can overlap the last one. Every day in the file is replaced, so nothing counts twice, and what you changed or deleted there changes here too.</p><label class='file' style='margin-top:16px'><span class='btn wide'>Choose the file (.xlsx)</span><input type='file' id='mmFile2' accept='.xlsx,.csv,.tsv'></label><p id='impMsg2' role='status' style='margin-top:12px;white-space:pre-line'></p>");
+  openDlg("<div class='row' style='align-items:flex-start'><h2>Add your MoneyManager file</h2>" + X + "</div><p style='margin-top:10px'>In MoneyManager, export everything to Excel, then choose the file here.</p><p class='mute' style='margin-top:6px'>It can overlap the last one. Every day in the file is replaced, so nothing counts twice, and what you changed or deleted there changes here too.</p><label class='file' style='margin-top:16px'><span class='btn wide'>Choose the file (.xlsx)</span><input type='file' id='mmFile2'></label><p id='impMsg2' role='status' style='margin-top:12px;white-space:pre-line'></p>");
   onFile("mmFile2", mmTake);
 }
 /* writes numbers [{a, x month, v, parts?}] in one go and returns what undoes it. v null = empty it */
@@ -2477,7 +2477,7 @@ function readText(t) {
   for (var i = 0; i < t.length; i++) { var c = t[i]; if (q) { if (c === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; } else if (c === '"') q = true; else if (c === sep) { rows[rows.length - 1].push(cell); cell = ""; } else if (c === "\n") { rows[rows.length - 1].push(cell.replace(/\r$/, "")); cell = ""; rows.push([]); } else cell += c; }
   rows[rows.length - 1].push(cell); return rows;
 }
-function readTable(f) { return f.arrayBuffer().then(function (b) { var u = new Uint8Array(b, 0, Math.min(2, b.byteLength)); return u[0] === 80 && u[1] === 75 ? readXlsx(b) : readText(new TextDecoder().decode(b)); }); }
+function readTable(f) { return f.arrayBuffer().then(function (b) { var u = new Uint8Array(b, 0, Math.min(2, b.byteLength)); if (u[0] === 0xD0 && u[1] === 0xCF) throw { say: "That's an old Excel file (.xls). Open it in Excel or Google Sheets, save it as .xlsx and choose that one." }; return u[0] === 80 && u[1] === 75 ? readXlsx(b) : readText(new TextDecoder().decode(b)); }); }
 /* Excel counts days from 30 December 1899. Text dates: 2026-12-28 or 12/28/2026 (MoneyManager's order) */
 function dateOf(v) {
   if (typeof v === "number") { var d = new Date(Math.round((v - 25569) * 864e5)); return v > 20000 && v < 80000 ? d.toISOString().slice(0, 19) : null; }
@@ -2517,7 +2517,8 @@ function mmImport(p) {
 /* the account gives fields back in another order, so compare them sorted */
 function canon(rows) { return JSON.stringify(rows.map(function (r) { return ["d", "t", "a", "c", "s", "n", "x", "v", "k"].map(function (k) { return r[k] == null ? "" : r[k]; }); })); }
 function importMsg(t, bad) { ["impMsg", "impMsg2"].forEach(function (id) { var e = $(id); if (e) { e.textContent = t; e.className = bad ? "bad" : ""; } }); }
-function onFile(id, fn) { $(id).addEventListener("change", function () { var f = $(id).files[0]; $(id).value = ""; if (!f) return; importMsg("Reading…"); readTable(f).then(fn).catch(function () { importMsg("Couldn't read that file. Choose the .xlsx you exported.", true); }); }); }
+/* No accept on any file button: Google Drive and other apps report types of their own, and the phone then greys out a good file. What is inside decides. */
+function onFile(id, fn) { $(id).addEventListener("change", function () { var f = $(id).files[0]; $(id).value = ""; if (!f) return; importMsg("Reading…"); readTable(f).then(fn).catch(function (e) { importMsg(e && e.say || "Couldn't read that file. Choose the .xlsx you exported.", true); }); }); }
 function mmTake(rows) {
   var p = mmParse(rows); if (!p || !p.rows.length) { importMsg("That doesn't look like a MoneyManager export.", true); return; }
   var r = mmImport(p), n = { e: 0, i: 0, t: 0 }; p.rows.forEach(function (x) { n[x.k]++; }); setPref({ mmAt: todayKey() });
@@ -2870,7 +2871,7 @@ function slipHead(m) { var s = slipOf(m); if (s) head(fmt(s.v.net), "Paid for " 
 function renderSlip() {
   document.body.dataset.work = workP; $("workSeg").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.work === workP)); }); if (workP === "shifts") { renderShifts(); return; }
   var list = slipMonths(), home = homeSlip(); if (tracked().length && lastLive() > list[list.length - 1]) list.push(lastLive()); var m = list.indexOf(slipM) >= 0 ? slipM : home, s = slipOf(m), h = "", el = $("slip"), go = function (k) { slipM = k; renderAll(); };
-  var pick = function (t, line) { return "<label class='file'><span class='btn wide" + (line ? " line" : "") + "'>" + t + "</span><input type='file' id='slipFile' multiple accept='.pdf,.xlsx,.csv,application/pdf'></label>"; };
+  var pick = function (t, line) { return "<label class='file'><span class='btn wide" + (line ? " line" : "") + "'>" + t + "</span><input type='file' id='slipFile' multiple></label>"; };
   var all = bigOnes(), allTile = slips.length && tile("all", "slip", "Your " + slipYear(m) + ", " + count(slips.length, "payslip")), W = openAsks(), askTile = W.length && tile("ask", "bell", count(W.map(function (q) { return q.n; }).filter(function (n, i, l) { return l.indexOf(n) === i; }).length, "question")), more = pane("mis", bigCard(all)) + pane("all", yearPart(m, all)) + otPane() + (W.length ? pane("ask", askPart(W)) : "");
   if (slipP === "ask" && !W.length || slipP === "mis" && !bigSay(all)) slipP = "look"; if (slipP === "days" && !attOf(m)) slipP = "hours";
   if (!s && isLive(m)) {
@@ -3053,7 +3054,7 @@ function gotOf(page) { var v = findSlip(page), left = slipLeft, l = fromLines(v,
    Attendance reports are saved at once. Payslips are listed first, and so is anything with an unclear month or a month that already has one */
 function readFile(f, pass) {
   return f.slice(0, 4).text().then(function (t) {
-    if (t !== "%PDF" && /\.(xlsx|csv)$/i.test(f.name)) return readTable(f).then(function (rows) { var w = rowsToWords(rows), a = attParse(w, false); return { f: f, words: w, a: a, kind: a ? "att" : "" }; });
+    if (t !== "%PDF" && (t.slice(0, 2) === "PK" || /\.(xlsx?|csv)$/i.test(f.name))) return readTable(f).then(function (rows) { var w = rowsToWords(rows), a = attParse(w, false); return { f: f, words: w, a: a, kind: a ? "att" : "" }; });
     return pdfPage(f, pass).then(function (items) {
       var copy = function () { return items.map(function (q) { return Object.assign({}, q); }); }, page = cells(pieces(copy())), w = words(copy()), g = gotOf(page), a = attParse(w, true), v = g.v, named = function (re) { return page.some(function (c) { return says(c).some(function (s) { return re.test(s); }); }); };
       var kind = v.gross && v.net && (v.tax != null || v.ni != null) ? "slip" : a && a.days.length > 4 ? "att" : named(/תלוש|ברוטו|נטו|מסהכנסה/) ? "slip" : a || named(/נוכחות/) ? "att" : "slip"; return { odd: kind === "slip" && !v.gross && !v.net, f: f, page: page, words: w, g: g, a: a, kind: kind };
@@ -4357,7 +4358,7 @@ function smallPart() {
   return fold("small", "<span>Days under " + DAYMIN + " ₪</span><span class='v'>" + sum(l) + "</span>", "<p class='s mute'>Small things against you, to go over with work one day. No check mentions them.</p>" + ms.map(function (m) { var q = l.filter(function (x) { return x.m === m; }); return "<details class='in'><summary><span style='flex:1'>" + monName(m, true) + "</span><b>" + sum(q) + "</b></summary><div>" + q.map(function (x) { return "<button class='row ln' style='width:100%;min-height:52px;text-align:left' data-small='" + x.d + "' data-m='" + m + "'><span><b>" + (x.d ? DAYN[dow(x.d)] + ", " + dayText(x.d) : "The whole month") + "</b><br><span class='s mute'>" + x.t + "</span></span><b>" + fmt(x.w) + "</b></button>"; }).join("") + "</div></details>"; }).join(""));
 }
 function attCard(m) {
-  var a = attOf(m), r = otRules(), old = !!a && oldCopy(a), pick = "<label class='file' style='margin-top:12px'><span class='btn wide" + (a && !old ? " line" : "") + "'>" + (old ? "Add this report again" : a ? "Replace this report" : "Add the attendance report") + "</span><input type='file' id='attFile' multiple accept='.pdf,.xlsx,.csv,application/pdf'></label><p id='attMsg' role='status' style='margin-top:10px' hidden></p>", body, more = "", list = "", weeks = "", H = "";
+  var a = attOf(m), r = otRules(), old = !!a && oldCopy(a), pick = "<label class='file' style='margin-top:12px'><span class='btn wide" + (a && !old ? " line" : "") + "'>" + (old ? "Add this report again" : a ? "Replace this report" : "Add the attendance report") + "</span><input type='file' id='attFile' multiple></label><p id='attMsg' role='status' style='margin-top:10px' hidden></p>", body, more = "", list = "", weeks = "", H = "";
   if (!a) body = "<div class='card'><h2 class='st'>No attendance report yet</h2><p class='mute' style='margin-top:6px'>PDF or Excel, from " + span(m) + ". It is read on this device, and only the days and hours are saved.</p>" + pick + "</div>";
   else {
     var o = attOt(a, r, true), own = a.days.some(function (x) { return x.q; }), lt = lateSum(a, r), vt = vacTaken(a.days, r), tot = workH(a), s = slipOf(m), fl = a.days.filter(function (x) { return fillOf(x, r); }), fh = fl.reduce(function (t, x) { return t + fillOf(x, r); }, 0);
