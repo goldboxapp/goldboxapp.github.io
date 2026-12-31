@@ -252,6 +252,14 @@ nav [aria-current]{background:#C9D6BC;color:#18220F}
 .two2{display:flex;gap:10px}.two2>*{flex:1 1 0;min-width:0}.two2 .btn{width:100%;padding:0 6px;white-space:nowrap}
 [data-view=settings] .lmain{margin-top:-46px;height:46px;align-items:center;pointer-events:none;padding:0 0 0 14px}[data-view=settings] #title{font-size:29px}#view-settings .grp>details>summary{min-height:58px}#view-settings .grp>details>summary>.v{width:120px;flex:none;max-width:none;box-sizing:border-box;padding:7px 6px;font-size:14px;line-height:1.2}
 @media(max-width:350px){.two2 .btn{white-space:normal;line-height:1.15;font-size:15px}#view-settings .grp>details>summary{font-size:15.5px;gap:6px}#view-settings .grp>details>summary>.v{width:98px;font-size:13px}#view-settings .ct{gap:7px}#view-settings .ct .gl{width:20px;height:20px}}
+/* quests and trophies */
+.qc{display:flex;align-items:center;gap:10px;width:calc(100% - 24px);text-align:left;box-shadow:0 3px 0 var(--edge)}.qc:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}.qt{flex:1;min-width:0}.qt b,.qt span{display:block;line-height:1.3}.qs{display:flex;gap:5px}
+.qb,.md{display:grid;place-items:center;border-radius:50%;flex:none}.qb{width:32px;height:32px;color:var(--mute);box-shadow:inset 0 0 0 2px var(--line)}.qb .gl{width:18px;height:18px}.qb.on{background:var(--up);color:var(--card);box-shadow:none}.qb.no{opacity:.5}.wc>.qb{width:44px;height:44px}.wc>.qb .gl{width:24px;height:24px}.wb .at{background:var(--gold)}.wn b.s{font-size:15px}
+.th{margin:20px 0 4px;font-size:20px;font-weight:900}.tg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.tg button{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 2px 8px;border-radius:14px;line-height:1.25;font-size:15px}.tg [aria-pressed=true]{background:var(--bg)}
+.md{width:58px;height:58px;margin-bottom:6px;color:var(--mute);border:2px dashed var(--line)}.md .gl{width:27px;height:27px}.md.t1,.md.t2,.md.t3{border:0;color:#2A1A06}.md.t1{background:#D08A54;box-shadow:inset 0 0 0 4px #A8642F,inset 0 0 0 6px #E9B48A}.md.t2{background:#C6CDD3;box-shadow:inset 0 0 0 4px #8C969F,inset 0 0 0 6px #EEF1F3}.md.t3{background:#FFC21A;box-shadow:inset 0 0 0 4px #E09A00,inset 0 0 0 6px #FFDF7A}
+#tropAt{background:var(--bg);border-radius:14px;padding:12px 14px;margin-top:8px;min-height:112px}#tropAt>*{display:block;line-height:1.35}#tropAt b{font-size:17px}
+.won{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));width:190px;margin-left:-95px;padding:18px 12px 14px;border-radius:20px;background:#24272B;color:#fff;box-shadow:0 10px 30px #0007;text-align:center;z-index:12}.won .md{margin:0 auto 8px;width:76px;height:76px}.won .md .gl{width:36px;height:36px}.won b,.won span{display:block}.won b{font-size:19px}
+@media(max-width:350px){.qs{gap:3px}.qb{width:26px;height:26px}.qb .gl{width:15px;height:15px}.tg button{font-size:14px}}
 #dlg #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 </style>
 </head>
@@ -710,6 +718,7 @@ function pickMon(m, list, y, go) {
    The display (#lcd) shows the month, day or payslip you're on, four keys open or jump to its parts, and the knob goes to the one before or after.
    Each tab fills them again on every drawing: head, lcdNav, setKnob and its own face (.face) and keys (.keys). */
 var GLY = {
+  book: '<path d="M12 6.5C9.5 4.5 6 4.5 3 5v14c3-.5 6.5-.5 9 1.5 2.5-2 6-2 9-1.5V5c-3-.5-6.5-.5-9 1.5zM12 6.5V20"/>', star: '<path d="M12 3l2.7 5.8 6.300.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300 7.600 14 3 9.600l6.300-.8z"/>',
   bolt: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>', drop: '<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 01-13 0C5.5 10 12 3 12 3zM9 15a3 3 0 003 3"/>', flame: '<path d="M12 2.5c.5 4 5.5 6 5.5 11.5a5.5 5.5 0 01-11 0c0-2.5 1.5-4 2.5-5.5.5 1.5 1.5 2 2 2C11.5 8 10.5 5 12 2.5z"/>', wifi: '<path d="M2.5 9.5a14 14 0 0119 0M5.5 13a9.5 9.5 0 0113 0M8.7 16.3a5 5 0 016.6 0M12 19.5v.1"/>',
   block: '<path d="M5 21V3.5h14V21M3 21h18M9 7.5h1M14 7.5h1M9 11.5h1M14 11.5h1M10 21v-5h4v5"/>', note: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>', cloud: '<path d="M7 19a4.5 4.5 0 01-.5-9A6 6 0 0118 11.5a3.8 3.8 0 01-.5 7.5z"/>', again: '<path d="M4 11a8 8 0 0114-4.5L20 9M20 4v5h-5M20 13a8 8 0 01-14 4.5L4 15M4 20v-5h5"/>',
   job: '<path d="M3 8h18v11.5H3zM9 8V4.5h6V8M3 13h7.5M13.5 13H21M10.5 11.5h3v3h-3z"/>',
@@ -1695,7 +1704,7 @@ function renderMonths() {
     $("bars").innerHTML = "<div class='row'><p class='s'>" + (e.d ? "In " + y + ": " + diff(e.all - (a.d ? a.all - a.dAll : a.all)) + (a.d ? "" : " since " + monName(a.m).split(" ")[0]) : "What you started with") + "</p>" + dueChip() + "</div>" + yearBars(ys, y, x.m);
     h += "<div class='card' id='monCard'>" + (x.d ? "<b style='font-size:20px'>What changed in " + monName(x.m) + "</b>" + stepRows(x) + aside(x) : "<b style='font-size:20px'>Your first month, " + monName(x.m) + "</b>") + "<button class='btn line wide' data-m='" + x.m + "' style='margin-top:12px'>Edit numbers</button></div>"; var yc = yearCard(y); h = yearSeason() ? yc + h : h + yc;
   } else { var t = todayKey().slice(0, 7); lcdNav(t, [], go, null, ""); $("bars").innerHTML = dueChip(); monKnob(t, [], go, "Turns once there are two months", function () {}); }
-  $("months").innerHTML = h + growSection(); var gc = compare("investments"); if (gc) { also(gc); growChartOn(gc); } gc = versus(); if (gc) growChartOn(gc); replay();
+  $("months").innerHTML = h + questCard() + growSection(); var gc = compare("investments"); if (gc) { also(gc); growChartOn(gc); } gc = versus(); if (gc) growChartOn(gc); replay(); setTimeout(cheer, 900);
 }
 /* Growth over time: a small line beside the big number, from the first month to the last, with a dot on the month the display shows (it moves along while the knob turns). A tap opens it large */
 function spark(s, at) {
@@ -2209,6 +2218,111 @@ $("spend").addEventListener("click", function (e) {
   var b = e.target.closest("[data-c]"); if (!b) return; var c = b.dataset.c, M = $("spend").dataset.m, f = flow(M), l = f.rows.filter(function (r) { return r.k === "e" && r.c === c; });
   openDlg("<div class='row' style='align-items:flex-start'><div><div class='mute'>" + monName(M, true) + "</div><h2 dir='auto'>" + esc(c) + "</h2></div>" + X + "</div><p style='margin:4px 0 10px'><b>" + fmt(f.c[c]) + "</b> in " + count(l.length, "entry", "entries") + "</p>" + l.map(function (r) { return entryLine(r, dayText(r.d) + (r.s && r.n ? ", <bdi>" + esc(r.s) + "</bdi>" : "")); }).join(""));
 });
+
+/* ---------- Quests and trophies ----------
+   Rewards for what you do yourself, never for what the markets did. Nothing of it is saved: both are worked out from the numbers, the entries, the check-ins and the payslips, so they are the same on every device and earlier months count too.
+   A month has four quests (questsOf). A trophy comes in bronze, silver and gold (TROPHY.at), and once earned it stays, because "in a row" counts the longest row.
+   Only on the device: gb-won = {trophy: the best kind you have seen}, gb-quest = the last finished month whose quests you looked at. */
+var METAL = ["", "Bronze", "Silver", "Gold"];
+var TROPHY = [
+  { id: "books", n: "Full books", g: "book", at: [3, 12, 24], one: "month", row: 1, say: "Fill in everything about a month, several months in a row." },
+  { id: "less", n: "Light months", g: "card", at: [1, 6, 12], one: "month", say: "Spend clearly less than usual in a month." },
+  { id: "inv", n: "Steady investor", g: "investments", at: [3, 12, 24], one: "month", row: 1, say: "Move money to investments, several months in a row." },
+  { id: "fifth", n: "One fifth", g: "shield", at: [1, 6, 12], one: "month", say: "Keep or invest at least 20% of what you earned in a month." },
+  { id: "quiet", n: "Quiet days", g: "moon", at: [10, 50, 150], one: "day", say: "Days without spending anything." },
+  { id: "back", n: "Comeback", g: "again", at: [1, 3, 6], one: "month", say: "Spend clearly less than usual right after a month that was higher than usual." },
+  { id: "all", n: "Clean sweep", g: "star", at: [1, 3, 12], one: "month", say: "Finish all four quests of a month." },
+  { id: "shift", n: "On the clock", g: "hours", at: [5, 50, 200], one: "day", say: "Check in at work." },
+  { id: "pay", n: "Paper trail", g: "slip", at: [3, 12, 36], one: "payslip", say: "Add your payslips." }
+];
+/* what a month has to have to be filled in: every number that was ever filled in before, and its MoneyManager file */
+function booksOf(m) {
+  var o = { n: 0, of: 0, nums: 0 }; ASKS.forEach(function (a) { var on = nums.some(function (n) { return n.pot === a.pot && n[a.f] != null && n.m <= rowOf(a.f, m); }), has = cellVal(a, m) != null; if (!on) return; o.of++; if (has) o.n++; else o.nums++; });
+  var first = txMonths()[0]; if (first && first <= m) { o.of++; if (wholeMonth(m) && tx.some(function (x) { return x.id === m; })) o.n++; } return o;
+}
+/* the days of a month without spending, as far as the entries go: from the first one ever to the last day the file covers */
+function quietIn(m) {
+  var f = flow(m), cov = covered(), n = 0, by = {}, first = txMonths()[0], from = ""; if (!f) return 0; if (m === first) from = f.rows.reduce(function (a, r) { return !a || r.d < a ? r.d : a; }, "");
+  f.rows.forEach(function (r) { if (r.k === "e") by[r.d] = 1; }); for (var i = 1, d; (d = m + "-" + pad(i)) <= onDay(m, 31) && d <= cov && d < todayKey(); i++) if (d >= from && !by[d]) n++; return n;
+}
+/* the four quests of a month: {id, g picture, n name, done, v what stands beside it, part 0 to 1 for the bar, over: it can't be finished any more} */
+function questsOf(m) {
+  var out = [], b = booksOf(m), whole = wholeMonth(m), ms = txMonths(), i = ms.indexOf(m), t = todayKey().slice(0, 7), paid = cellVal(ASKS[1], m);
+  out.push({ id: "books", g: "book", n: "Fill in " + MN[m.slice(5) - 1], done: b.of > 0 && b.n === b.of, v: b.n + " of " + b.of, part: b.of ? b.n / b.of : 0 });
+  if (i >= 0 ? i > 1 : ms.length > 1 && m === t) {
+    var had = i >= 0, r = had ? against6(m) : null, bf = ms.slice(had ? Math.max(0, i - 6) : -6, had ? i : undefined), u = had ? r.u : bf.reduce(function (a, k) { return a + even(k).e / bf.length; }, 0), top = u - Math.max(100, .05 * u), e = had ? r.x.e : 0;
+    if (top > 0) out.push({ id: "less", g: "card", n: "Spend " + fmt(Math.floor(top)) + " or less", done: whole && e <= top, over: e > top, v: e > top ? fmt(e - top) + " over" : whole ? "" : fmt(top - e) + " left", part: hidden ? 0 : Math.min(1, e / top) });
+    var q = quietIn(m), goal = Math.max(1, Math.min(20, Math.round(bf.reduce(function (a, k) { return a + quietIn(k) / bf.length; }, 0)) + 1));
+    out.push({ id: "quiet", g: "moon", n: count(goal, "day") + " without spending", done: q >= goal, over: whole && q < goal, v: q + " of " + goal, part: Math.min(1, q / goal) });
+  }
+  out.push({ id: "inv", g: "investments", n: "Move money to investments", done: paid > 0, over: paid === 0 && m < t, v: "", part: paid > 0 ? 1 : 0 }); return out;
+}
+/* the first month anything is known about. A count says how the month before its row ended */
+function firstMonth() { return nums.map(function (n) { return n.val != null ? monAdd(n.m, -1) : n.m; }).concat(txMonths()).sort()[0] || ""; }
+/* every trophy with how many you have: n the most so far, now the row you are in, tier 0 to 3 */
+var tropMemo = null;
+function trophies() {
+  var t = todayKey(); if (tropMemo && tropMemo.at === changes && tropMemo.t === t && tropMemo.nums === nums && tropMemo.tx === tx) return tropMemo.l;
+  var now = t.slice(0, 7), ms = txMonths(), n = {}, run = {}, wasOver = false; TROPHY.forEach(function (x) { n[x.id] = run[x.id] = 0; });
+  var row = function (id, ok) { run[id] = ok ? run[id] + 1 : 0; n[id] = Math.max(n[id], run[id]); };
+  for (var m = firstMonth(); m && m <= now; m = monAdd(m, 1)) {
+    var q = questsOf(m), did = function (id) { return q.some(function (x) { return x.id === id && x.done; }); }, open = m === now || m === monAdd(now, -1); /* a month that can still be filled in doesn't end a row */
+    ["books", "inv"].forEach(function (id) { if (did(id) || !open) row(id, did(id)); });
+    if (did("less")) { n.less++; if (wasOver) n.back++; } if (q.length === 4 && q.every(function (x) { return x.done; })) n.all++; n.quiet += quietIn(m);
+    var f = wholeMonth(m) && ms.indexOf(m) >= 0 ? even(m) : null, r = f && ms.indexOf(m) > 1 ? against6(m) : null; if (f && f.i > 0 && (f.kept + f.inv) / f.i >= .2) n.fifth++; wasOver = !!r && r.x.e - r.u >= Math.max(100, .05 * r.u);
+  }
+  n.shift = shifts.filter(function (x) { return x.s && x.s.length; }).length; n.pay = slips.length;
+  var l = TROPHY.map(function (x) { var k = n[x.id]; return Object.assign({ have: k, now: x.row ? run[x.id] : k, tier: x.at.filter(function (a) { return k >= a; }).length }, x); });
+  tropMemo = { at: changes, t: t, nums: nums, tx: tx, l: l }; return l;
+}
+/* the month whose quests are on: the last one while it still misses something, and in its first days after that until you have seen how it went */
+function questMonth() {
+  var t = todayKey(), now = t.slice(0, 7), p = monAdd(now, -1), b = booksOf(p); if (!b.of || nums.concat(tx).every(function (x) { return (x.m || x.id) > p; })) return now;
+  return b.n < b.of || +t.slice(8) <= 10 && lsGet("gb-quest", "") < p ? p : now;
+}
+function qMark(q) { return "<i class='qb" + (q.done ? " on" : q.over ? " no" : "") + "'>" + gl(q.g) + "</i>"; }
+function newTrophies() { var w = lsGet("gb-won", null); return w ? trophies().filter(function (x) { return x.tier > (w[x.id] || 0); }) : []; }
+function seenTrophies() { var w = {}; trophies().forEach(function (x) { w[x.id] = x.tier; }); lsSet("gb-won", w); }
+/* one line on Wealth. Everything else is in its window */
+function questCard() {
+  if (!nums.length && !tx.length) return ""; if (!lsGet("gb-won", null)) seenTrophies();
+  var m = questMonth(), q = questsOf(m), nw = newTrophies()[0], d = q.filter(function (x) { return x.done; }).length;
+  return "<button class='card qc' id='questBtn'><span class='qt'><b>" + MN[m.slice(5) - 1] + " quests</b><span class='s" + (nw ? " good" : " mute") + "'>" + (nw ? "New trophy: " + nw.n : d + " of " + q.length + " done") + "</span></span><span class='qs' aria-hidden='true'>" + q.map(qMark).join("") + "</span><span class='go'>" + ARR(1) + "</span></button>";
+}
+function medal(x) { return "<i class='md t" + x.tier + "'>" + gl(x.g) + "</i>"; }
+function tropSay(x) {
+  var nx = x.at[x.tier], u = function (n) { return count(n, x.one) + (x.row ? " in a row" : ""); };
+  return "<b>" + x.n + (x.tier ? ", " + METAL[x.tier].toLowerCase() : "") + "</b><span>" + x.say + "</span><span class='mute'>" + (nx ? METAL[x.tier + 1] + " at " + u(nx) + ". " + (x.now ? "You're at " + x.now.toLocaleString("en-US") + "." : "None yet.") : "You have the highest one, with " + u(x.have) + ".") + "</span>";
+}
+function openQuests(m) {
+  var now = todayKey().slice(0, 7), first = firstMonth() || now, q = questsOf(m), l = trophies(), nw = newTrophies(), b = booksOf(m);
+  var go = function (k, w) { return "<button class='ico' data-quests='" + k + "' aria-label='" + w + "'" + (k < first || k > now ? " disabled" : "") + ">" + ARR(k < m ? -1 : 1) + "</button>"; };
+  var small = function (x) { return x.id === "books" && !x.done && m === now ? "From " + dayText(dueDate(ASKS[0], m)) : x.done ? "Done" : x.over ? "Not this time" : ""; };
+  openDlg("<div class='row'><div class='row stn'>" + go(monAdd(m, -1), "Month before") + "<h2>" + monName(m) + "</h2>" + go(monAdd(m, 1), "Month after") + "</div>" + X + "</div><div class='wch'>" + q.map(function (x) {
+    var s = small(x); return "<button class='wc tap' data-quest='" + x.id + "' data-qm='" + m + "'>" + qMark(x) + "<span><span class='wn'><span>" + x.n + "</span>" + (x.v || s ? "<b class='s'>" + (x.done || !x.v ? s : x.v) + "</b>" : "") + "</span><span class='wb'><i class='" + (x.done ? "up" : x.over ? "down" : "at") + "' style='width:" + (x.done ? 100 : x.part * 100).toFixed(0) + "%'></i></span>" + (!x.done && x.v && s ? "<span class='s mute'>" + s + "</span>" : "") + "</span><span class='go'>" + ARR(1) + "</span></button>";
+  }).join("") + "</div><h3 class='th'>Trophies</h3><div class='tg' role='group' aria-label='Trophies'>" + l.map(function (x) { return "<button data-trophy='" + x.id + "'>" + medal(x) + "<b>" + x.n + "</b><span class='s mute'>" + (x.tier ? METAL[x.tier] : "Not yet") + "</span></button>"; }).join("") + "</div><div id='tropAt' aria-live='polite'></div>");
+  /* it starts at the new one, else at the one that is closest to its next kind */
+  var near = nw[0] || l.filter(function (x) { return x.tier < 3; }).sort(function (a, c) { return c.now / c.at[c.tier] - a.now / a.at[a.tier]; })[0] || l[0]; showTrophy(near.id);
+  seenTrophies(); if (b.of && b.n === b.of && m < now && m > lsGet("gb-quest", "")) lsSet("gb-quest", m); if (view === "months") renderMonths();
+}
+function showTrophy(id) { var x = trophies().filter(function (y) { return y.id === id; })[0]; $("tropAt").innerHTML = tropSay(x); dlg.querySelectorAll("[data-trophy]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.trophy === id)); }); }
+$("months").addEventListener("click", function (e) { if (e.target.closest("#questBtn")) openQuests(questMonth()); });
+/* a tap on a quest goes to where it is done */
+$("dlgIn").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-quests],[data-quest],[data-trophy]"), d = b && b.dataset; if (!b) return;
+  if (d.trophy) { showTrophy(d.trophy); return; }
+  if (d.quests) { var w = b.getAttribute("aria-label"); openQuests(d.quests); b = dlg.querySelector("[aria-label='" + w + "']"); if (b) b.focus({ preventScroll: true }); return; }
+  if (d.quest === "inv" || d.quest === "books" && (booksOf(d.qm).nums || !mmDue())) { openMonth(d.qm); return; } if (d.quest === "books") { openMM(); return; }
+  closeDlg(); selM = d.qm; selD = ""; dayP = d.quest === "less" ? "kept" : "spent"; setView("days");
+});
+/* a trophy you just earned comes down over the page for a moment, once, and never over an open window */
+var tropFx = {};
+function cheer() {
+  if (dlg.open || turn || document.hidden || view !== "months") return; var x = newTrophies().filter(function (y) { return tropFx[y.id] !== y.tier; })[0]; if (!x) return; newTrophies().forEach(function (y) { tropFx[y.id] = y.tier; });
+  var o = over(document.body, "won", medal(x) + "<b>" + x.n + "</b><span>" + METAL[x.tier] + "</span>", 2400); if (!o) return;
+  ani(o, [{ transform: "translateY(-140px)", opacity: 0 }, { transform: "none", opacity: 1, offset: .16 }, { transform: "none", opacity: 1, offset: .86 }, { transform: "translateY(-30px)", opacity: 0 }], { duration: 2350, fill: "both", easing: "linear" }); ani(o.querySelector(".md"), [{ transform: "perspective(300px) rotateY(0deg)" }, { transform: "perspective(300px) rotateY(720deg)" }], { duration: 1100, easing: "ease-out" });
+}
+dlg.addEventListener("close", function () { setTimeout(cheer, 900); });
 
 /* ---------- Reading files: .xlsx (a zip of XML), .csv and .tsv, all on this device ---------- */
 function unzip(buf) {
