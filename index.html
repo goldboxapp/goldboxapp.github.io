@@ -143,6 +143,7 @@ details.in details.in{background:var(--card);--field:var(--bg);margin:12px -6px 
 .mb{display:flex;margin-top:14px}.mb button{flex:1;min-width:0;height:134px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--mute)}.mb i{width:72%;border-radius:4px}.mb button:hover i,.mb button:active i{filter:brightness(1.15)}.go svg,#whatBack svg,[data-back] svg,[data-bk] svg,[data-safe=bank] svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.moved{display:flex;align-items:center;gap:6px;min-height:44px;margin:0 0 -6px;text-align:left}.go{display:flex;flex:none;color:var(--mute);margin-right:-6px}
 .stn{flex:1;gap:0;margin:-8px 0 0 -12px;justify-content:flex-start}.stn h2{font-size:21px;white-space:nowrap}.stn .ico:disabled{opacity:.25}
 @media(max-width:350px){.stn .ico{width:36px}.huge{font-size:28px}}
+#yearBtn{width:calc(100% - 24px);text-align:left;gap:12px}#yearBtn>.gl{width:26px;height:26px}.yrb i{background:var(--mute);opacity:.65}.yrb i.part{opacity:.3}.yrb i.top{background:var(--coral);opacity:1}.yrb button:disabled{opacity:.4}.yrc .ln{align-items:center;min-height:46px}
 .wch{display:grid;gap:8px;margin-top:12px}.wc{display:grid;grid-template-columns:44px 1fr;gap:0 12px;align-items:center;background:var(--bg);border-radius:14px;padding:10px 14px 12px 10px}.wc>.gl{width:44px;height:44px;padding:10px;border-radius:12px;background:var(--card);box-sizing:border-box}
 .wc.tap{grid-template-columns:44px 1fr 18px;gap:0 10px;width:100%;text-align:left;box-shadow:0 3px 0 var(--edge)}.wc.tap:active{transform:translateY(2px);box-shadow:0 1px 0 var(--edge)}.wc>span{min-width:0}.wc .go{margin:0}.wn{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px}.wn b{font-size:18px;white-space:nowrap}.wc .why{margin:4px 0 0;min-height:0}
 .wb{display:block;height:12px;margin-top:6px;background:color-mix(in srgb,var(--mute) 22%,#0000);-webkit-mask:repeating-linear-gradient(90deg,#000 0 7px,#0000 7px 9px);mask:repeating-linear-gradient(90deg,#000 0 7px,#0000 7px 9px)}.wb i{display:block;height:100%;min-width:7px}.wb .up{background:var(--up)}.wb .down{background:var(--down)}
@@ -1692,7 +1693,7 @@ function renderMonths() {
     var y = x.m.slice(0, 4), ys = s.filter(function (q) { return q.m.slice(0, 4) === y; }), a = ys[0], e = ys[ys.length - 1], list = s.map(function (q) { return q.m; });
     spark(s, list.indexOf(x.m)); lcdNav(x.m, list, go, function () { go(""); }, x === z ? "" : "Latest"); monKnob(x.m, list, go, "Turn for another month", function (k) { var i = list.indexOf(k); head(fmt(s[i][lens]), "At the end of " + monName(k)); spark(s, i); });
     $("bars").innerHTML = "<div class='row'><p class='s'>" + (e.d ? "In " + y + ": " + diff(e.all - (a.d ? a.all - a.dAll : a.all)) + (a.d ? "" : " since " + monName(a.m).split(" ")[0]) : "What you started with") + "</p>" + dueChip() + "</div>" + yearBars(ys, y, x.m);
-    h += "<div class='card' id='monCard'>" + (x.d ? "<b style='font-size:20px'>What changed in " + monName(x.m) + "</b>" + stepRows(x) + aside(x) : "<b style='font-size:20px'>Your first month, " + monName(x.m) + "</b>") + "<button class='btn line wide' data-m='" + x.m + "' style='margin-top:12px'>Edit numbers</button></div>";
+    h += "<div class='card' id='monCard'>" + (x.d ? "<b style='font-size:20px'>What changed in " + monName(x.m) + "</b>" + stepRows(x) + aside(x) : "<b style='font-size:20px'>Your first month, " + monName(x.m) + "</b>") + "<button class='btn line wide' data-m='" + x.m + "' style='margin-top:12px'>Edit numbers</button></div>"; var yc = yearCard(y); h = yearSeason() ? yc + h : h + yc;
   } else { var t = todayKey().slice(0, 7); lcdNav(t, [], go, null, ""); $("bars").innerHTML = dueChip(); monKnob(t, [], go, "Turns once there are two months", function () {}); }
   $("months").innerHTML = h + growSection(); var gc = compare("investments"); if (gc) { also(gc); growChartOn(gc); } gc = versus(); if (gc) growChartOn(gc); replay();
 }
@@ -1769,6 +1770,89 @@ function openMonth(m) {
     closeDlg(); if (out.length) toast("Saved " + monName(m), saveCells(out));
   });
 }
+
+/* ---------- Your year in review ----------
+   One window for a calendar year, opened from Wealth: how much your wealth grew, what you earned, spent and kept, your most expensive month, and what changed since the year before.
+   Nothing here is saved, it is worked out each time. Two years are only compared over months that are whole in both, so a year that isn't over is never held against a full one */
+function reviewYears() { return series().filter(function (x) { return x.d; }).map(function (x) { return x.m.slice(0, 4); }).concat(txMonths().map(function (m) { return m.slice(0, 4); })).filter(function (y, i, l) { return l.indexOf(y) === i; }).sort(); }
+/* {month: money that a pot already held when it was first written down}. It was there before, so it is no growth of that year */
+function wasThere(s) {
+  var o = {}; ["investments", "pension", "bank"].forEach(function (p) {
+    for (var i = 0; i < s.length && !(s[i].has[p] && s[i].v[p] > 0); i++); var x = s[i]; if (!i || !x) return;
+    var v = Math.min(x.v[p], x.start[p] || x.v[p] - (x.paid[p] || 0)); o[x.m] = o[x.m] || { all: 0, bank: 0 }; o[x.m].all += v; if (p === "bank") o[x.m].bank += v;
+  }); return o;
+}
+function yearWealth(l, was) { var o = { n: l.length, dAll: 0, mine: 0, was: 0, noPaid: false }; l.forEach(function (x) { var w = was[x.m] || { all: 0, bank: 0 }; o.dAll += x.dAll - w.all; o.mine += x.mine - w.bank; o.was += w.all; if (x.noPaid) o.noPaid = true; }); return o; }
+/* the entries of some months. What was moved to investments isn't spending, as in How a month went */
+function yearFlow(ms) {
+  var o = { i: 0, e: 0, inv: 0, c: {}, by: {} };
+  ms.forEach(function (m) { var f = flow(m), e = 0; Object.keys(f.c).forEach(function (c) { if (isInv(c)) { o.inv += f.c[c]; return; } e += f.c[c]; o.c[c] = (o.c[c] || 0) + f.c[c]; }); o.i += f.i; o.e += e; o.by[m] = { e: e, c: f.c }; });
+  o.kept = o.i - o.e; return o;
+}
+function yearSpan(l) { var a = MN[l[0].slice(5) - 1], b = MN[l[l.length - 1].slice(5) - 1]; return l.length === 12 ? "The whole year" : l.length === 1 ? "Only " + a : monDiff(l[0], l[l.length - 1]) === l.length - 1 ? a + " to " + b : "The " + l.length + " months both years have"; }
+function yearReview(y) {
+  var s = series(), was = wasThere(s), all = txMonths(), o = { y: y }, back = function (m) { return monAdd(m, -12); };
+  /* a month is whole when it is over and the file was added after it; the very first one only when it has entries from its first days */
+  var whole = function (m) { return all.indexOf(m) >= 0 && wholeMonth(m) && !(m === all[0] && !flow(m).rows.some(function (r) { return +r.d.slice(8) <= 5; })); };
+  o.w = s.filter(function (x) { return x.d && x.m.slice(0, 4) === y; }); o.wealth = yearWealth(o.w, was); o.from = o.w.length ? monAdd(o.w[0].m, -1) : "";
+  o.ms = all.filter(function (m) { return m.slice(0, 4) === y; }); o.f = yearFlow(o.ms); o.full = o.ms.filter(whole);
+  o.last = o.ms.reduce(function (a, m) { return flow(m).rows.reduce(function (b, r) { return r.d > b ? r.d : b; }, a); }, "");
+  if (o.full.length > 2) {
+    var F = yearFlow(o.full), n = o.full.length, t = o.full.slice().sort(function (a, b) { return F.by[b].e - F.by[a].e; })[0], ex = F.by[t].e - F.e / n;
+    var c = Object.keys(F.c).map(function (k) { return { c: k, d: (F.by[t].c[k] || 0) - F.c[k] / n }; }).sort(function (a, b) { return b.d - a.d; })[0];
+    if (Math.round(ex) > 0) o.top = { m: t, e: F.by[t].e, more: ex, c: c && c.d >= .4 * ex ? c.c : "" };
+  }
+  var both = o.full.filter(function (m) { return whole(back(m)); }), wb = o.w.filter(function (x) { return s.some(function (q) { return q.d && q.m === back(x.m); }); });
+  if (both.length) {
+    var A = yearFlow(both), B = yearFlow(both.map(back)); o.cmp = { ms: both, i: A.i - B.i, e: A.e - B.e, kept: A.kept - B.kept };
+    o.cmp.cats = Object.keys(Object.assign({}, A.c, B.c)).map(function (k) { return { c: k, d: (A.c[k] || 0) - (B.c[k] || 0) }; }).filter(function (q) { return Math.abs(q.d) >= Math.max(100, .01 * B.e); }).sort(function (p, q) { return Math.abs(q.d) - Math.abs(p.d); }).slice(0, 3);
+  }
+  if (wb.length) { var bk = wb.map(function (x) { return back(x.m); }); o.wcmp = { ms: wb.map(function (x) { return x.m; }), d: yearWealth(wb, was).dAll - yearWealth(s.filter(function (x) { return bk.indexOf(x.m) >= 0; }), was).dAll }; }
+  o.done = (!o.w.length || o.w[o.w.length - 1].m === y + "-12") && (!o.ms.length || whole(y + "-12"));
+  return o;
+}
+/* a bar for each month, the most expensive one in orange. A month that isn't whole yet is paler; a tap opens the month on Spending */
+function yearSpent(o) {
+  var v = o.ms.map(function (m) { return o.f.by[m].e; }), mx = Math.max.apply(null, v.concat(1));
+  return "<div class='mb yrb'>" + MN.map(function (n, i) {
+    var m = o.y + "-" + pad(i + 1), e = o.f.by[m], k = "<span>" + n[0] + "</span>"; if (!e) return "<button disabled aria-label='" + n + ", no entries'>" + k + "</button>";
+    return "<button data-spend='" + m + "' aria-label='" + n + ", you spent " + fmt(e.e) + "'><i class='" + (o.top && o.top.m === m ? "top" : o.full.indexOf(m) < 0 ? "part" : "") + "' style='height:" + Math.max(3, e.e / mx * 104).toFixed(1) + "px'></i>" + k + "</button>";
+  }).join("") + "</div>";
+}
+function openYear(y) {
+  var ys = reviewYears(), i = ys.indexOf(y); if (i < 0) return;
+  var o = yearReview(y), W = o.wealth, prev = String(y - 1), now = todayKey().slice(0, 7), recent = y + "-12" >= monAdd(now, -1), h, late = recent ? dueNow().late.filter(function (q) { return q.m.slice(0, 4) === y; }) : [];
+  var go = function (d, l) { var q = ys[i + d]; return "<button class='ico' data-year='" + (q || "") + "' aria-label='" + l + "'" + (q ? "" : " disabled") + ">" + ARR(d) + "</button>"; };
+  h = "<div class='row'><div class='row stn'>" + go(-1, "Year before") + "<h2>Your " + y + "</h2>" + go(1, "Year after") + "</div>" + X + "</div>";
+  if (!o.done) { var upTo = [o.w.length ? "your wealth up to the end of " + MN[o.w[o.w.length - 1].m.slice(5) - 1] : "", o.last ? "your entries up to " + dayText(o.last) : ""].filter(Boolean).join(" and "); h += "<p class='s mute'>" + (recent ? "So far, with " : "With ") + upTo + ".</p>"; }
+  if (late.length) h += "<button class='btn wide' id='yrAdd' style='margin-top:10px'>Add " + MN[late[0].m.slice(5) - 1] + "'s numbers</button>";
+  if (o.w.length) {
+    h += "<div class='chg huge' style='margin-top:14px'>" + tri(W.dAll) + diff(W.dAll) + "</div><p class='mute' style='text-align:center'>than at the end of " + (o.from.slice(5) === "12" ? o.from.slice(0, 4) : monName(o.from, true)) + "</p>" + aside(W);
+    if (Math.round(W.was) > 0) h += "<p class='s mute' style='padding:8px 4px 0'>Without " + fmt(W.was) + " you already had when it was first written down.</p>";
+  }
+  if (o.ms.length) {
+    var mx = Math.max(o.f.i, o.f.e, 1), k = o.f.kept, first = +o.ms[0].slice(5);
+    h += "<div class='wch'>" + wcRow("in", "Earned", fmt(o.f.i), o.f.i, mx, "") + wcRow("out", "Spent", fmt(o.f.e), -o.f.e, mx, "") + wcRow("wallet", k < 0 ? "Spent more than earned" : "Kept", fmt(Math.abs(k)), k, mx, !hidden && k > 0 && o.f.i ? "<span class='s mute'>" + Math.round(k / o.f.i * 100) + "% of what you earned</span>" : "") + "</div>";
+    if (first > 1 || o.f.inv > .5) h += "<p class='s mute' style='padding:8px 4px 0'>" + (first > 1 ? "Your entries begin in " + MN[first - 1] + ". " : "") + (o.f.inv > .5 ? fmt(o.f.inv) + " moved to investments isn't counted as spent." : "") + "</p>";
+  }
+  if (hidden) { openDlg(h + "<p class='mute' style='padding:14px 4px 0'>Show your amounts with the eye button to see the rest.</p>"); yearBtn(late); return; }
+  if (o.ms.length) {
+    h += "<div class='kind'><h3>What you spent each month</h3>" + yearSpent(o) + "<div style='padding:8px 0 10px'>" + (o.top ? "<b>" + monName(o.top.m).split(" ")[0] + " was the most expensive, " + fmt(o.top.e) + "</b><span class='s mute' style='display:block'>" + fmt(o.top.more) + " more than your average month" + (o.top.c ? ", mostly <bdi>" + esc(o.top.c) + "</bdi>" : "") + "</span>" : "<span class='s mute'>The most expensive month shows after 3 whole months.</span>") + "</div></div>";
+  }
+  /* spending more is written in red and earning more in green */
+  var say = function (d, bad) { return Math.round(d) ? "<b class='" + (d > 0 !== !!bad ? "up" : "down") + "' style='white-space:nowrap'>" + fmt(Math.abs(d)) + (d > 0 ? " more" : " less") + "</b>" : "<b>The same</b>"; }, C = o.cmp, w = o.wcmp;
+  if (C || w) {
+    var sp = C ? yearSpan(C.ms) : "", ws = w ? yearSpan(w.ms) : "";
+    h += "<div class='kind yrc'><h3>Next to " + prev + "</h3><p class='s mute' style='padding-bottom:8px'>" + (sp || ws) + (C && C.ms.length < 12 || !C && w.ms.length < 12 ? ", in both years" : "") + "</p>" + (C ? line("Earned", say(C.i)) + line("Spent", say(C.e, 1)) + line("Kept", say(C.kept)) : "") + (w ? line("Wealth grew by", say(w.d), sp && ws !== sp ? ws : "") : "") + "</div>";
+    if (C && C.cats.length) h += "<div class='kind yrc'><h3>What changed most in your spending</h3>" + C.cats.map(function (q) { return line("<span class='ct'>" + gl(catGl(q.c)) + "<bdi style='min-width:0;overflow-wrap:anywhere'>" + esc(q.c) + "</bdi></span>", say(q.d, 1)); }).join("") + "</div>";
+  } else if (o.ms.length || o.w.length) h += "<p class='s mute' style='padding:12px 4px 0'>There is no " + prev + " to compare with.</p>";
+  openDlg(h); yearBtn(late);
+}
+function yearBtn(late) { if ($("yrAdd")) $("yrAdd").addEventListener("click", function () { askNext(late.slice()); }); }
+/* the way in, on Wealth: above the month from the middle of December to the end of January, else under it */
+function yearCard(y) { return reviewYears().indexOf(y) < 0 ? "" : "<button class='card row' id='yearBtn' data-year='" + y + "'>" + gl("flag") + "<span style='flex:1'><b style='font-size:20px'>Your " + y + " in review</b><span class='s mute' style='display:block'>What you earned, spent and kept</span></span><span class='go'>" + ARR(1) + "</span></button>"; }
+function yearSeason() { var d = todayKey().slice(5); return d >= "12-15" || d <= "01-31"; }
+[$("months"), $("dlgIn")].forEach(function (e) { e.addEventListener("click", function (ev) { var b = ev.target.closest("[data-year]"); if (b && b.dataset.year) openYear(b.dataset.year); }); });
 
 /* ---------- Days ----------
    The days show only daily money: what was spent (stronger colour = more) and, on a green strip, what came in. Under the machine, the chosen day has one box for each kind.
