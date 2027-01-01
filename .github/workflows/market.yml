@@ -2,7 +2,9 @@
 name: Market figures
 on:
   schedule:
+    # GitHub skips or delays scheduled runs now and then, so the first days of a month get several tries; a run that finds nothing new changes nothing
     - cron: "23 5 1-4,22-24 * *"
+    - cron: "47 7,10,14 1-4 * *"
   workflow_dispatch:
 permissions:
   contents: write
