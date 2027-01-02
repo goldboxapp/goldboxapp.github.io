@@ -221,7 +221,7 @@ nav [aria-current]{background:#C9D6BC;color:#18220F}
 .dl>span:first-child{white-space:nowrap}.dl{display:grid;grid-template-columns:62px minmax(20px,1fr) 62px 74px;gap:0 8px;align-items:center;width:100%;min-height:46px;text-align:left;border-top:1px solid var(--line)}.dl>:last-child{text-align:right;white-space:nowrap}.dl>span:nth-child(3){text-align:right;white-space:nowrap}.db{position:relative;display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--field)}.db i,.key2 i{background:var(--mute);background:color-mix(in srgb,var(--mute) 62%,var(--card))}.db .ot{background:var(--coral);opacity:1}.db i{position:relative}.db u{position:absolute;left:0;top:0;bottom:0;background:var(--mute);opacity:.3;border-radius:6px}.dw{grid-column:span 2}.dl.tdy>span:first-child{font-weight:800}#shiftWeek .dl{grid-template-columns:62px minmax(20px,1fr) 104px}#shiftWeek .dw{grid-column:auto}.pt{font-weight:600;color:var(--mute)}.key2{display:flex;gap:16px;margin-top:10px;font-size:14px;color:var(--mute)}.key2 span{display:flex;align-items:center;gap:6px}.key2 u,.key2 i{width:16px;height:8px;border-radius:4px}.key2 u{background:var(--mute);opacity:.3}.key2 .ot{background:var(--coral)}.db .nx{background:repeating-linear-gradient(115deg,var(--coral) 0 4px,#7A2A00 4px 7px)}.mtag{display:inline-block;font-size:12px;line-height:16px;font-weight:700;padding:0 6px;border-radius:5px;box-shadow:inset 0 0 0 1.5px currentColor}.dl .mtag{display:block;width:max-content;margin:1px 0 0 auto}.wp.four{display:grid;grid-template-columns:1fr 1fr;gap:10px 8px}
 [data-view=slip][data-work=shifts] .lmain{min-height:0;height:54px}#workSeg{padding:8px 0 0}#workSeg[hidden]{display:none}
 [data-view=settings] #deck,[data-view=settings] .lsub,[data-view=settings] #side{display:none}
-.screw{display:none}[data-view=settings] .screw{display:block;width:18px;height:18px;border-radius:9px;background:linear-gradient(45deg,#0000 43%,#5C6166 43% 57%,#0000 57%),#8E949A;position:absolute;left:14px;top:14px}[data-view=settings] .screw+.screw{left:auto;right:14px}[data-view=settings] .ltop{padding-right:22px}#view-settings{position:relative}#view-settings::before,#view-settings::after{content:"";width:18px;height:18px;border-radius:9px;background:linear-gradient(-45deg,#0000 43%,#5C6166 43% 57%,#0000 57%),#8E949A;position:absolute;left:14px;bottom:14px}#view-settings::after{left:auto;right:14px}#verSay{text-align:center;padding:8px 44px 18px!important}
+.screw{display:none}[data-view=settings] .screw{display:block;width:18px;height:18px;border-radius:9px;background:linear-gradient(45deg,#0000 43%,#5C6166 43% 57%,#0000 57%),#8E949A;position:absolute;left:14px;top:14px}[data-view=settings] .screw+.screw{left:auto;right:14px}[data-view=settings] .ltop{padding-right:22px}#view-settings{position:relative}#view-settings::before,#view-settings::after{content:"";width:18px;height:18px;border-radius:9px;background:linear-gradient(-45deg,#0000 43%,#5C6166 43% 57%,#0000 57%),#8E949A;position:absolute;left:14px;bottom:14px}#view-settings::after{left:auto;right:14px}#verBox{text-align:center;padding:8px 44px 18px}#offSay{display:block}
 #view-settings{background:var(--plate);margin:0 12px;border-radius:0 0 22px 22px;padding:10px 0 0}
 #view-settings .grp{background:none;padding:0;margin:0 12px 4px}#view-settings .grp>details{background:var(--card);border:0;border-radius:12px;padding:0 14px;margin-bottom:8px}#view-settings .grp>details>summary{min-height:64px}
 #view-settings summary>.v{background:#C9D6BC;color:#18220F;border-radius:6px;padding:9px 10px;font-weight:700;max-width:48%;line-height:1.2;text-align:center}#view-settings summary>.v:empty{display:none}#view-settings details details .v{background:none;color:var(--mute);padding:0}
@@ -299,7 +299,7 @@ nav [aria-current]{background:#C9D6BC;color:#18220F}
  <details name="set" id="baseSet"><summary><span class="ct" data-gl="wallet">Base salary</span><span class="v" id="baseState"></span></summary><div id="baseH"></div></details>
  <details name="set" id="cantSet"><summary><span class="ct" data-gl="tag">What Goldbox can't check</span><span class="v" id="cantState"></span></summary><div id="cantH"></div></details></div>
 <div class="grp"><details name="set"><summary><span class="ct" data-gl="moon">Look</span><span class="v" id="themeState"></span></summary><div class="chips" id="themeSeg"><button data-th="day">Day</button><button data-th="night">Night</button><button data-th="auto">Auto</button></div></details></div>
- <p class="s mute" id="verSay" style="padding:8px 20px 20px">Goldbox</p>
+ <p class="s mute" id="verBox"><span id="verSay">Goldbox</span> <span id="offSay"></span></p>
 </section>
 </main>
 </div>
@@ -466,12 +466,25 @@ function cloudDel(name, ids) {
   for (var i = 0; i < ids.length; i += 400) { var b = fbDb.batch(); ids.slice(i, i + 400).forEach(function (id) { b.delete(col.doc(id)); }); b.commit().catch(saveFailed); }
   noteDeleted(name, ids);
 }
+/* Firebase's own copy on the device can be gone or behind what the app keeps itself: cleared by the phone, or never there in a private window. Without internet
+   that copy would empty the screen. So the list on the device stays (held) until the account has answered, and a change that is newer than the account's goes up */
+var held = {};
+function merged(name, snap) {
+  var by = {}, gone = {}; snap.docs.forEach(function (d) { by[d.id] = docOf(d); }); snap.docChanges().forEach(function (c) { if (c.type === "removed") gone[c.doc.id] = 1; });
+  return COL[name].get().filter(function (o) { return !by[o.id] && !gone[o.id]; }).concat(Object.keys(by).map(function (k) { return by[k]; }));
+}
+function letGo(name, docs) {
+  var hi = held[name].hi, by = {}, up; delete held[name]; docs.forEach(function (d) { by[d.id] = docOf(d); });
+  up = COL[name].get().filter(function (o) { var s = by[o.id], at = o.updatedAt || 0; return s ? at > (s.updatedAt || 0) : hi && at > hi && syncDels.indexOf(name + "/" + o.id) < 0; });
+  up.forEach(function (o) { by[o.id] = o; });
+  COL[name].set(Object.keys(by).map(function (k) { return by[k]; })); persist(name); renderAll(); if (up.length) cloudSet(name, up);
+}
 function fullSync(name) {
   if (fullBusy[name] || !cloud) return fullBusy[name];
   var col = cloud.cols[name], sk = skOf(name);
   fullBusy[name] = col.get().then(function (s) {
-    if (!s.metadata.fromCache && cloud && cloud.cols[name] === col) { var st = syncGet(sk); st.full = Date.now(); st.hi = syncHi(s.docs, st.hi); st.n = s.size; lsSet(sk, st); }
-  }).catch(function () {}).then(function () { fullBusy[name] = null; });
+    if (!s.metadata.fromCache && cloud && cloud.cols[name] === col) { var st = syncGet(sk); st.full = Date.now(); st.hi = syncHi(s.docs, st.hi); st.n = s.size; lsSet(sk, st); if (held[name]) letGo(name, s.docs); }
+  }).catch(function () {}).then(function () { fullBusy[name] = null; if (held[name] && serverOk && cacheOnly[name]) setTimeout(function () { if (held[name]) fullSync(name); }, 5000); });
   return fullBusy[name];
 }
 function serverSync(name, cacheShort) {
@@ -488,7 +501,7 @@ function serverSync(name, cacheShort) {
 function watchSyncDoc() {
   if (unsubs.sd) unsubs.sd();
   unsubs.sd = cloud.syncDoc.onSnapshot({ includeMetadataChanges: true }, function (d) {
-    if (!d.metadata.fromCache && !serverOk) { serverOk = true; paintSync(); }
+    if (!d.metadata.fromCache && !serverOk) { serverOk = true; paintSync(); Object.keys(held).forEach(function (n) { if (cacheOnly[n]) fullSync(n); }); }
     var x = d.exists ? d.data() : {}; syncDels = Array.isArray(x.dels) ? x.dels : [];
     if (d.metadata.hasPendingWrites || !cloud) return;
     var big = x.bigAt && x.bigAt.toMillis ? x.bigAt.toMillis() : 0, k = "gb-sync-big-" + cloud.uid, s2 = syncGet(k);
@@ -507,21 +520,25 @@ function listenCol(name, before, uploadAll, pend) {
   unsubs[name] = col.onSnapshot(cacheOnly[name] ? { includeMetadataChanges: true, source: "cache" } : { includeMetadataChanges: true }, function (snap) {
     pendN[name] = snap.docs.filter(function (d) { return d.metadata.hasPendingWrites; }).length; paintSync();
     if (!first && !snap.docChanges().length) return;
-    COL[name].set(snap.docs.map(docOf)); persist(name);
-    if (cacheOnly[name]) { var st = syncGet(sk); st.n = snap.size; lsSet(sk, st); }
+    if (first && !uploadAll && before.length && (!cacheOnly[name] || snap.empty || snap.size < (st0.n || 0))) held[name] = { hi: st0.hi || 0 };
+    var hold = !!held[name];
+    if (hold && !cacheOnly[name] && !snap.metadata.fromCache) letGo(name, snap.docs);
+    else { COL[name].set(hold ? merged(name, snap) : snap.docs.map(docOf)); persist(name); }
+    if (!cacheOnly[name] && !snap.metadata.fromCache) { var sv = syncGet(sk); sv.hi = syncHi(snap.docs, sv.hi); lsSet(sk, sv); }
+    if (cacheOnly[name] && !hold) { var st = syncGet(sk); st.n = snap.size; lsSet(sk, st); }
     if (first) {
       first = false;
-      if (cacheOnly[name]) serverSync(name, snap.size < (st0.n || 0));
+      if (cacheOnly[name]) serverSync(name, hold);
       var have = {}; COL[name].get().forEach(function (o) { have[o.id] = 1; });
       var up = before.filter(function (o) { return uploadAll ? !have[o.id] : (pend.sets[name] || []).indexOf(o.id) >= 0; });
-      var dels = (pend.dels[name] || []).filter(function (id) { return have[id]; });
+      var dels = (pend.dels[name] || []).filter(function (id) { return hold || have[id]; });
       if (up.length) cloudSet(name, up);
       if (dels.length) cloudDel(name, dels);
     }
     renderAll();
   }, listenFailed);
 }
-function stopAll() { Object.keys(unsubs).forEach(function (k) { if (unsubs[k]) unsubs[k](); }); unsubs = {}; }
+function stopAll() { Object.keys(unsubs).forEach(function (k) { if (unsubs[k]) unsubs[k](); }); unsubs = {}; held = {}; }
 function attachCloud(user) {
   stopAll();
   var ud = fbDb.collection("users").doc(user.uid), owner = lsRaw("gb-owner");
@@ -4597,6 +4614,17 @@ window.addEventListener("scroll", function () { if (!placeT) placeT = setTimeout
 window.addEventListener("pagehide", keepPlace);
 document.addEventListener("visibilitychange", function () { if (document.hidden) keepPlace(); });
 
+/* ---------- Without internet ----------
+   sw.js keeps the app on the device, and fetches here what is still missing of its parts. Settings says when all of it is there. */
+function getReady() {
+  navigator.serviceWorker.ready.then(function (reg) {
+    var ch = new MessageChannel(); ch.port1.onmessage = function (e) { $("offSay").textContent = e.data ? "Ready to use without internet." : "Not everything is ready for use without internet yet. Open Goldbox once with a good connection."; };
+    reg.active.postMessage("fill", [ch.port2]);
+  }).catch(function () {});
+  /* asks the device not to clear this app's data when it runs low on space */
+  if (nums.length && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+}
+
 /* ---------- New versions ----------
    Asks for a new version on return and every 15 minutes, and starts again by itself, never while a window is open or something is being typed. */
 var busyAt = 0; ["pointerdown", "keydown"].forEach(function (k) { document.addEventListener(k, function () { busyAt = Date.now(); }, true); });
@@ -4693,7 +4721,7 @@ var awayAt = 0; document.addEventListener("visibilitychange", function () { if (
   backToPlace(); paintTheme(); play("on"); setTimeout(newYear, 800);
   try { if (sessionStorage.getItem("gb-signedout")) { sessionStorage.removeItem("gb-signedout"); toast("Signed out. Your numbers are safe in your account."); } } catch (e) {}
   startSync(); takeShared();
-  if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").then(newer).catch(function () {});
+  if ("serviceWorker" in navigator && window.isSecureContext) { navigator.serviceWorker.register("sw.js").then(newer).catch(function () {}); getReady(); window.addEventListener("online", getReady); }
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { renderAll(); paintSync(); } });
 })();
 </script>
