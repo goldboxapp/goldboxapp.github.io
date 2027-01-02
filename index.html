@@ -469,13 +469,15 @@ function cloudDel(name, ids) {
 /* Firebase's own copy on the device can be gone or behind what the app keeps itself: cleared by the phone, or never there in a private window. Without internet
    that copy would empty the screen. So the list on the device stays (held) until the account has answered, and a change that is newer than the account's goes up */
 var held = {};
+/* the last moment this device heard from the account, from all lists together: one that was always empty knows no time of its own */
+function seenTo() { return Math.max.apply(null, COLS.map(function (n) { return syncGet(skOf(n)).hi || 0; })); }
 function merged(name, snap) {
   var by = {}, gone = {}; snap.docs.forEach(function (d) { by[d.id] = docOf(d); }); snap.docChanges().forEach(function (c) { if (c.type === "removed") gone[c.doc.id] = 1; });
   return COL[name].get().filter(function (o) { return !by[o.id] && !gone[o.id]; }).concat(Object.keys(by).map(function (k) { return by[k]; }));
 }
 function letGo(name, docs) {
   var hi = held[name].hi, by = {}, up; delete held[name]; docs.forEach(function (d) { by[d.id] = docOf(d); });
-  up = COL[name].get().filter(function (o) { var s = by[o.id], at = o.updatedAt || 0; return s ? at > (s.updatedAt || 0) : hi && at > hi && syncDels.indexOf(name + "/" + o.id) < 0; });
+  up = COL[name].get().filter(function (o) { var s = by[o.id], at = o.updatedAt || 0; return s ? at > (s.updatedAt || 0) : at > hi && syncDels.indexOf(name + "/" + o.id) < 0; });
   up.forEach(function (o) { by[o.id] = o; });
   COL[name].set(Object.keys(by).map(function (k) { return by[k]; })); persist(name); renderAll(); if (up.length) cloudSet(name, up);
 }
@@ -520,7 +522,7 @@ function listenCol(name, before, uploadAll, pend) {
   unsubs[name] = col.onSnapshot(cacheOnly[name] ? { includeMetadataChanges: true, source: "cache" } : { includeMetadataChanges: true }, function (snap) {
     pendN[name] = snap.docs.filter(function (d) { return d.metadata.hasPendingWrites; }).length; paintSync();
     if (!first && !snap.docChanges().length) return;
-    if (first && !uploadAll && before.length && (!cacheOnly[name] || snap.empty || snap.size < (st0.n || 0))) held[name] = { hi: st0.hi || 0 };
+    if (first && !uploadAll && before.length && (!cacheOnly[name] || snap.empty || snap.size < (st0.n || 0))) held[name] = { hi: seenTo() };
     var hold = !!held[name];
     if (hold && !cacheOnly[name] && !snap.metadata.fromCache) letGo(name, snap.docs);
     else { COL[name].set(hold ? merged(name, snap) : snap.docs.map(docOf)); persist(name); }

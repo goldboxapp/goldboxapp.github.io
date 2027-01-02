@@ -1,5 +1,5 @@
 /* Goldbox offline support. The app itself is cached so it opens without signal; your numbers are kept offline by the page and Firebase, never here. */
-const VERSION = "goldbox-v137";
+const VERSION = "goldbox-v138";
 const SHELL = `${VERSION}-shell`;
 const ASSETS = "goldbox-parts-1"; /* stays from version to version, so an update downloads only the app. Count it up when a file in pdf/ changes */
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./market.json", "./icon-32.png", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
